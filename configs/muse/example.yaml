@@ -1,0 +1,49 @@
+project_name: muse-0.6b-lora
+output_dir: ../../output/muse-0.6b-lora
+
+dataset:
+  dataset_json: ../../datasets/muse-train.jsonl
+  max_duration: 240
+
+trainer:
+  backend: muse
+  vendor_repo: ../../vendor/Muse
+  checkpoints_dir: ../../checkpoints/muse
+  model_variant: Muse-0.6b
+  device: cuda
+  precision: bf16
+  batch_size: 1
+  gradient_accumulation: 8
+  epochs: 8
+  learning_rate: 0.0001
+  warmup_steps: 100
+  save_every: 1
+  log_every: 1
+  sample_every_n_epochs: 1
+  sample_subdir: samples
+  auto_download_checkpoints: true
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+
+muse:
+  train_jsonl: ../../datasets/muse-train.jsonl
+  validation_jsonl: ../../datasets/muse-validation.jsonl
+  mucodec_repo: ../../vendor/MuCodec
+  # Optional inference-only MuCodec decoder interpreter; training uses the shared environment.
+  decoder_python: null
+  max_length: 15000
+  dataset_num_proc: 1
+  num_processes: 1
+  deepspeed: none
+  max_new_tokens: 3000
+  temperature: 0.9
+  repetition_penalty: 1.3
+  decoder_steps: 20
+
+eval:
+  seed: 17
+  duration_seconds: 40.96

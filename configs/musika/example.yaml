@@ -1,0 +1,50 @@
+project_name: musika-music
+output_dir: outputs/musika
+
+run_mode: train
+
+dataset:
+  # One column, audio_path: music of one narrow style (the README's advice for fine-tuning). 44.1 kHz stereo is used as
+  # is; other rates are resampled and mono is duplicated. Each file needs more than max_lat_len latent rows once
+  # cropped (47.5 s at the default 512); longer files give one array per 47.5 s.
+  manifest_csv: datasets/example-manifest.csv
+
+musika:
+  audio_column: audio_path
+  max_lat_len: 512
+  # parse_train.py: 300000 samples make one epoch
+  samples_per_epoch: 300000
+  gp_max_weight: 10.0
+  ema_decay: 0.999
+  # continue the released Adam moments and step count, as musika_train.py --load_path does
+  restore_optimizer: true
+
+  # --- generation ---
+  # bound of the truncated normal for the style and coordinate vectors (upstream's default)
+  truncation: 2.0
+
+trainer:
+  backend: musika
+  model_variant: misc
+  checkpoints_dir: checkpoints
+  device: cuda
+  precision: fp32
+  epochs: 1
+  # parse_train.py's batch size; the README's fine-tuning learning rate (lower to 2e-5 on instability)
+  batch_size: 32
+  gradient_accumulation: 1
+  learning_rate: 0.00004
+  warmup_steps: 0
+  weight_decay: 0.0
+  max_grad_norm: 0.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: the generator and critic are trained whole, as upstream fine-tunes them.
+  target_modules: generator,critic
+
+eval:
+  seed: 0
+  duration_seconds: 30.0
+  candidate_count: 1

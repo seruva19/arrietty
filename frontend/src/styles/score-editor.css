@@ -1,0 +1,539 @@
+/* Score editor: compact piano roll in nodes and the inspector, full editor in a dialog. Colours come from tokens.css,
+   so every theme (dark, paper, moss, ...) applies. */
+
+.score-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.score-field-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.score-field-summary,
+.score-muted {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.score-field-error {
+  color: var(--danger);
+}
+
+.score-field-away {
+  padding: 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.score-field-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.score-field-verdict {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.score-field-verdict.is-ok { color: var(--success); }
+.score-field-verdict.is-failed { color: var(--danger); }
+
+.score-field-help {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.score-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.score-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.score-toolbar--settings,
+.score-toolbar--track {
+  gap: 6px 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.score-button,
+.score-select,
+.score-input {
+  min-height: 26px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--control-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.score-button {
+  padding: 0 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.score-button:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--accent);
+}
+
+.score-button.is-active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+}
+
+.score-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.score-button:focus-visible,
+.score-select:focus-visible,
+.score-input:focus-visible,
+.score-roll:focus-visible,
+.score-chord:focus-visible,
+.score-modal:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 1px;
+}
+
+.score-select {
+  max-width: 11rem;
+  padding: 0 4px;
+}
+
+.score-input { padding: 0 6px; width: 8rem; }
+.score-input--number { width: 4.5rem; }
+.score-input--wide { width: 14rem; max-width: 100%; }
+
+.score-control {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.score-check-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.score-roll {
+  position: relative;
+  overflow: auto;
+  max-width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+
+.score-editor--compact .score-roll { height: 168px; }
+.score-editor--full .score-roll { flex: 1 1 auto; min-height: 240px; }
+
+.score-roll-inner {
+  display: grid;
+  width: max-content;
+}
+
+.score-corner {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-raised);
+  border-right: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 9px;
+}
+
+.score-corner:first-child { top: 0; z-index: 6; }
+
+.score-ruler {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.score-ruler-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding-left: 4px;
+  border-left: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 16px;
+  pointer-events: none;
+}
+
+.score-ruler-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--brass, var(--warning));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--brass, var(--warning)) 65%, transparent);
+  pointer-events: none;
+}
+
+body[data-theme="paper"] .score-ruler-head {
+  background: var(--run-btn-bg, var(--warning));
+}
+
+.score-corner--chords { z-index: 6; }
+.score-chords {
+  position: sticky;
+  z-index: 5;
+  overflow: hidden;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border);
+}
+
+.score-chord,
+.score-chord-input {
+  position: absolute;
+  top: 1px;
+  box-sizing: border-box;
+  min-height: 0;
+  height: calc(100% - 2px);
+  line-height: 1;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  padding: 0 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  cursor: text;
+}
+
+.score-chord.is-downbeat { border-left-color: var(--border-strong); }
+.score-chord:hover { background: var(--accent-dim); }
+.score-chord.has-chord { color: var(--accent-hover); }
+.score-chord-input { background: var(--control-bg); outline: 1px solid var(--accent); z-index: 1; }
+
+.score-keys {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: var(--surface-raised);
+  border-right: 1px solid var(--border-strong);
+}
+
+.score-key {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 3px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  background: color-mix(in srgb, var(--surface-raised) 88%, #ffffff);
+  color: var(--text-muted);
+  font-size: 8px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.score-key.is-black { background: color-mix(in srgb, var(--surface-raised) 70%, #000000); }
+
+.score-grid {
+  position: relative;
+  overflow: hidden;
+  cursor: crosshair;
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(to right, var(--border-strong) 1px, transparent 1px),
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border) 70%, transparent) 1px, transparent 1px);
+  background-size: var(--score-bar) 100%, var(--score-beat) 100%, 100% var(--score-row);
+}
+
+.score-grid.is-selecting { cursor: default; }
+
+.score-note {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--accent) 70%, #000000);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent-hover) calc(45% + 55% * var(--score-velocity, 0.75)), var(--surface));
+  cursor: grab;
+  overflow: hidden;
+}
+
+.score-note::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 4px;
+  cursor: ew-resize;
+  background: color-mix(in srgb, var(--text) 25%, transparent);
+}
+
+.score-note.is-selected {
+  border-color: var(--text);
+  box-shadow: 0 0 0 1px var(--text);
+  z-index: 2;
+}
+
+.score-note.is-drum { border-radius: 50% 2px 2px 50%; }
+
+.score-note--ghost {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--text-muted) 28%, transparent);
+  pointer-events: none;
+}
+
+.score-note--ghost::after { display: none; }
+
+.score-note.is-drawing {
+  opacity: 0.7;
+  pointer-events: none;
+  border-style: dashed;
+}
+
+.score-note-lyric {
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--bg);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.score-editor--full .score-note-lyric { font-size: 10px; }
+
+.score-marquee {
+  position: absolute;
+  border: 1px dashed var(--text);
+  background: var(--accent-dim);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.score-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--warning);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.score-corner--velocity { bottom: 0; }
+
+.score-velocity {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--surface-raised);
+  border-top: 1px solid var(--border-strong);
+}
+
+.score-velocity-bar {
+  position: absolute;
+  bottom: 0;
+  width: 5px;
+  margin-left: -2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent);
+  cursor: ns-resize;
+}
+
+.score-velocity-bar.is-selected { background: var(--text); }
+
+.score-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 30px;
+}
+
+.score-hints {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--warning);
+  font-size: 11px;
+}
+
+.score-status {
+  min-height: 16px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.score-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  list-style: none;
+  font-size: 11px;
+}
+
+.score-checks.is-failed { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
+
+.score-check {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  align-items: baseline;
+}
+
+.score-check-mark { width: 1em; font-weight: 700; text-align: center; }
+.score-check-status { color: var(--text-muted); }
+.score-check-detail { flex-basis: 100%; padding-left: calc(1em + 6px); color: var(--text-secondary); }
+.score-check--passed .score-check-mark { color: var(--success); }
+.score-check--failed .score-check-mark,
+.score-check--failed strong { color: var(--danger); }
+.score-check--warning .score-check-mark { color: var(--warning); }
+.score-check--skipped .score-check-mark { color: var(--text-muted); }
+
+.score-checks--inline { padding: 4px 6px; }
+
+.score-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, #000000 45%, transparent);
+}
+
+.score-modal {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(1280px, 100%);
+  height: min(900px, 100%);
+  max-width: 100%;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: 0 24px 60px var(--context-shadow);
+  color-scheme: var(--color-scheme);
+}
+
+.score-modal .score-editor { flex: 1 1 auto; min-height: 0; }
+
+@media (max-width: 640px) {
+  .score-modal-backdrop { padding: 0; }
+  .score-modal { border-radius: 0; padding: 8px; height: 100%; }
+  .score-toolbar--settings,
+  .score-toolbar--track { gap: 6px; }
+  .score-select { max-width: 8rem; }
+}
+
+/* The Arrietty styles bare inputs, selects and labels for the inspector (full width, stacked); the editor's controls
+   size to their content instead, and shrink rather than overflow at narrow widths. */
+.score-editor .score-select,
+.score-editor .score-input,
+.score-editor .score-button,
+.score-field .score-button {
+  display: inline-block;
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.score-editor .score-input { width: 8rem; }
+.score-editor .score-input--number { width: 4.5rem; }
+.score-editor .score-input--wide { width: min(14rem, 100%); }
+.score-editor .score-select {
+  max-width: min(11rem, 100%);
+  min-width: 4rem;
+  padding-right: 1.5rem;
+  white-space: nowrap;
+}
+
+.score-editor .score-selection .score-lyric {
+  flex-wrap: nowrap;
+  width: auto;
+  white-space: nowrap;
+  gap: 0.5rem;
+}
+
+.score-key:first-child { padding-top: 1px; }
+.score-editor--full .score-roll { scroll-padding-top: 42px; }
+
+.score-editor .score-control,
+.score-editor .score-check-inline {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 100%;
+}
+
+.score-editor .score-check-inline input { width: auto; margin: 0; }
+.score-selection > * { max-width: 100%; }
+.score-editor--compact .score-toolbar .score-select { max-width: 7.5rem; }
+
+/* In the fixed-height dialog only the roll gives up height; toolbars, selection and checks keep theirs. */
+.score-editor > * { flex-shrink: 0; }
+.score-editor--full > .score-roll { flex-shrink: 1; }
+.score-modal,
+.score-modal .score-editor { min-width: 0; box-sizing: border-box; }

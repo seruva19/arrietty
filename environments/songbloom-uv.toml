@@ -1,0 +1,5 @@
+# Backward-compatible SongBloom alias of dac-legacy-uv.toml.
+override-dependencies = [
+  "protobuf>=3.9.2,<3.20",
+  "tensorboard>=2.10,<2.12",
+]

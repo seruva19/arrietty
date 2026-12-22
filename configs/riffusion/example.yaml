@@ -1,0 +1,55 @@
+project_name: riffusion-lora
+output_dir: outputs/riffusion
+run_mode: train
+
+dataset:
+  manifest_csv: datasets/example-manifest.csv
+
+riffusion:
+  # The released SpectrogramParams. These define what a pixel means, so they are not
+  # tuning knobs: change them only alongside a checkpoint retrained on the new
+  # geometry. At a 10 ms hop, 512 columns is 5.12 seconds of audio per example.
+  sample_rate: 44100
+  step_size_ms: 10
+  window_duration_ms: 100
+  padded_duration_ms: 400
+  num_frequencies: 512
+  image_width: 512
+  min_frequency: 0
+  max_frequency: 10000
+  power_for_image: 0.25
+  stereo: false
+
+  audio_column: audio_path
+  caption_column: caption
+
+  prompt: "jazzy piano trio, brushed drums"
+  negative_prompt: ""
+  num_inference_steps: 50
+  guidance_scale: 7.0
+
+  # The model predicts magnitudes only; phase is estimated.
+  num_griffin_lim_iters: 32
+
+trainer:
+  backend: riffusion
+  model_variant: riffusion-base
+  checkpoints_dir: checkpoints
+  device: cuda
+  precision: fp32
+  epochs: 4
+  batch_size: 1
+  gradient_accumulation: 8
+  learning_rate: 0.0001
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: to_q,to_k,to_v,to_out.0
+
+eval:
+  seed: 0

@@ -1,0 +1,34 @@
+project_name: original-diffsinger-opencpop-lora
+output_dir: outputs/diffsinger
+run_mode: train
+
+# Training binarizes raw OpenCpop segments; no generic CSV manifest.
+# Obtain OpenCpop from its rights holder and follow its dataset terms.
+dataset: {}
+
+diffsinger:
+  raw_data_dir: ../../datasets/opencpop/segments
+  input_json: phoneme-input.json
+  max_steps: 100
+
+trainer:
+  backend: diffsinger
+  model_variant: opencpop-midi-b-e2e
+  checkpoints_dir: ../../checkpoints/diffsinger
+  device: cuda
+  precision: fp32
+  batch_size: 1
+  gradient_accumulation: 1
+  learning_rate: 0.0001
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  auto_download_checkpoints: true
+
+lora:
+  rank: 8
+  alpha: 32
+  dropout: 0.05
+  target_modules: denoise_fn,fs2
+
+eval:
+  seed: 42

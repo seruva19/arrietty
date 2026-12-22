@@ -1,0 +1,328 @@
+/* Integrated Center Canvas Dock (inside .studio-footer-center) */
+.canvas-toolbar {
+  position: relative;
+  z-index: 40;
+  min-width: 0;
+  max-width: 100%;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  overflow: visible;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface-raised) 86%, transparent);
+  box-shadow: none;
+}
+
+.canvas-zoom-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.canvas-zoom-actions button {
+  justify-content: center;
+  text-align: center;
+  padding: 0 6px;
+  font-family: var(--font-mono);
+}
+
+.canvas-zoom-menu {
+  min-width: 170px;
+}
+
+.canvas-toolbar-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: 3px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.canvas-toolbar-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.canvas-dock-sep {
+  width: 1px;
+  height: 18px;
+  flex-shrink: 0;
+  margin: 0 3px;
+  background: var(--border);
+}
+
+.canvas-toolbar button,
+.canvas-toolbar label {
+  flex: 0 0 auto;
+  min-height: 28px;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.canvas-toolbar button {
+  padding: 0 9px;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.canvas-toolbar button:hover,
+.canvas-toolbar button.active {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.canvas-toolbar button.active {
+  box-shadow: inset 0 0 0 1px var(--brass-line);
+}
+
+.canvas-toolbar button:disabled {
+  cursor: default;
+  opacity: 0.56;
+}
+
+.canvas-dock-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: color-mix(in srgb, var(--surface-raised) 84%, transparent);
+  border: 1px solid var(--border);
+  color: var(--text) !important;
+}
+
+.canvas-dock-kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--brass);
+}
+
+.canvas-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-left: 8px;
+  border-radius: 8px;
+  background: var(--control-bg);
+}
+
+.canvas-toolbar-field--links { width: 142px; }
+.canvas-toolbar-field--shape { width: 158px; }
+.canvas-toolbar-field--jump {
+  width: clamp(136px, 15vw, 196px);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 4px 0 9px;
+}
+.canvas-toolbar-field--jump .custom-select { min-width: 72px; }
+.canvas-toolbar-field--jump .custom-select-trigger {
+  min-height: 26px;
+  border: none;
+  background: transparent;
+  padding: 0 6px;
+}
+.canvas-more-heading {
+  margin-top: 2px;
+  padding: 0 4px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.canvas-toolbar-field .custom-select { flex: 1 1 auto; min-width: 0; }
+.canvas-toolbar-field .custom-select-trigger { width: 100%; }
+
+.canvas-toolbar label span {
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 10px;
+}
+
+.canvas-toolbar .custom-select { min-width: 96px; }
+
+.canvas-area .node-card.focus-muted {
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.canvas-dock-count {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.canvas-save-state {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.canvas-stage-controls {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--control-bg);
+}
+
+.canvas-stage-controls button {
+  min-height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.canvas-stage-controls button.collapsed {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.canvas-breadcrumb {
+  flex: 0 1 140px;
+  min-width: 48px;
+  overflow: hidden;
+  padding: 0 6px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.canvas-more {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.canvas-more summary {
+  display: grid;
+  min-height: 28px;
+  padding: 0 9px;
+  cursor: pointer;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  list-style: none;
+}
+
+.canvas-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.canvas-more[open] summary {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+/* Opens upward above the floating bottom dock */
+.canvas-more-menu {
+  position: absolute;
+  z-index: 48;
+  bottom: calc(100% + 10px);
+  right: 0;
+  display: grid;
+  width: 286px;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--floating-shadow);
+}
+
+.canvas-more-menu button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  border-radius: 7px;
+}
+
+.canvas-more-menu .canvas-toolbar-field {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+}
+
+.canvas-more-menu .canvas-stage-controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.canvas-more-menu .canvas-stage-controls button {
+  min-width: 0;
+  padding: 0 3px;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-toolbar {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--surface);
+  }
+}
+
+.canvas-stress-graph .canvas-toolbar {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--surface);
+}
+
+@media (max-width: 1080px) {
+  .canvas-toolbar {
+    max-width: calc(100vw - 180px);
+  }
+}
+
+.canvas-more-mobile-only {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+}
+
+@media (max-width: 640px) {
+  .canvas-toolbar {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 2px 4px;
+  }
+  .canvas-toolbar button {
+    padding: 0 7px;
+  }
+  .canvas-toolbar-scroll {
+    padding-right: 4px;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+  .canvas-dock-kbd,
+  .canvas-dock-desktop-only,
+  .canvas-align-popover,
+  .canvas-wire-popover {
+    display: none;
+  }
+  .canvas-more-mobile-only {
+    display: flex;
+  }
+  .canvas-more-menu {
+    max-height: calc(100dvh - 60px);
+    overflow-y: auto;
+  }
+}

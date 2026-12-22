@@ -1,0 +1,675 @@
+{
+  "version": 8,
+  "name": "ACE Music V1 Flash acemusic_flash_fp8 Training",
+  "nodes": [
+    {
+      "id": "dataset-source",
+      "type": "dataset_source",
+      "params": {
+        "manifest_csv": "datasets/example-manifest.csv",
+        "dataset_json": "",
+        "audio_dir": "",
+        "yue_jsonl": ""
+      },
+      "position": {
+        "x": 320.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "dataset-validator",
+      "type": "dataset_validator",
+      "params": {
+        "target_backend": "connected",
+        "check_files": true,
+        "fail_on_error": true,
+        "validation_only": false
+      },
+      "position": {
+        "x": 820.0,
+        "y": -160.0
+      }
+    },
+    {
+      "id": "caption-policy",
+      "type": "caption_policy",
+      "params": {
+        "caption_column": "caption",
+        "custom_tag": "mystyle",
+        "tag_position": "prepend",
+        "genre_ratio": 0,
+        "all_instrumental": true
+      },
+      "position": {
+        "x": 1080.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "clip-window",
+      "type": "clip_window",
+      "params": {
+        "max_duration": 600
+      },
+      "position": {
+        "x": 2120.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "model",
+      "type": "model_acemusic_flash",
+      "params": {
+        "model_variant": "acemusic_flash_fp8",
+        "checkpoints_dir": "checkpoints/acemusic_flash",
+        "lm_dir": "",
+        "dit_dir": "",
+        "decoder_dir": "",
+        "drafter_dir": ""
+      },
+      "position": {
+        "x": 320.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "model-assets",
+      "type": "assets_acemusic_flash",
+      "params": {
+        "download_checkpoints": true,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 620.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "lora",
+      "type": "lora_adapter",
+      "params": {
+        "rank": 32,
+        "alpha": 64,
+        "dropout": 0.05,
+        "target_modules": [
+          "q_proj",
+          "k_proj",
+          "v_proj",
+          "o_proj"
+        ]
+      },
+      "position": {
+        "x": 640.0,
+        "y": 580.0
+      }
+    },
+    {
+      "id": "adapter-targeting",
+      "type": "adapter_targeting",
+      "params": {
+        "target_modules": "q_proj, k_proj, v_proj, o_proj",
+        "attention_type": "both",
+        "bias": "none"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 580.0
+      }
+    },
+    {
+      "id": "optimizer",
+      "type": "optimizer",
+      "params": {
+        "learning_rate": 1e-05,
+        "weight_decay": 0.01
+      },
+      "position": {
+        "x": 640.0,
+        "y": 760.0
+      }
+    },
+    {
+      "id": "scheduler",
+      "type": "lr_scheduler",
+      "params": {
+        "scheduler_type": "cosine",
+        "warmup_steps": 100
+      },
+      "position": {
+        "x": 920.0,
+        "y": 760.0
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "runtime_acemusic_flash",
+      "params": {
+        "device": "cuda",
+        "precision": "bf16",
+        "auto_download_checkpoints": true,
+        "batch_size": 1,
+        "gradient_accumulation": 4,
+        "epochs": 3,
+        "max_grad_norm": 1.0,
+        "gradient_checkpointing": true
+      },
+      "position": {
+        "x": 920.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints"
+      ]
+    },
+    {
+      "id": "model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "gradient_checkpointing": false,
+        "offload_encoder": false,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "precompute-cache",
+      "type": "precompute_cache",
+      "params": {
+        "vae_latents": false,
+        "conditioning_embeddings": false,
+        "cache_dir": "cache/precompute",
+        "reuse": true,
+        "rebuild": false,
+        "offload_after_precompute": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 1060.0
+      },
+      "hidden_fields": [
+        "vae_latents",
+        "conditioning_embeddings"
+      ]
+    },
+    {
+      "id": "training-log",
+      "type": "training_log",
+      "params": {
+        "log_level": "info",
+        "scalar_every": 10,
+        "log_heavy_every": 50,
+        "capture_system_stats": true
+      },
+      "position": {
+        "x": 920.0,
+        "y": 960.0
+      },
+      "hidden_fields": [
+        "log_heavy_every"
+      ]
+    },
+    {
+      "id": "checkpointing",
+      "type": "checkpointing",
+      "params": {
+        "save_every": 1,
+        "resume_from": "",
+        "resume_mode": "native"
+      },
+      "position": {
+        "x": 1200.0,
+        "y": 960.0
+      },
+      "hidden_fields": [
+        "resume_from"
+      ]
+    },
+    {
+      "id": "artifact-output",
+      "type": "output_target",
+      "params": {
+        "output_dir": "output/node-acemusic-flash",
+        "tensor_dir": ""
+      },
+      "position": {
+        "x": 2360.0,
+        "y": 350.0
+      }
+    },
+    {
+      "id": "adapter-quality",
+      "type": "adapter_quality_gate",
+      "params": {
+        "minimum_bytes": 1024,
+        "require_tensors": true,
+        "require_nonzero": true,
+        "require_finite": true,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2080.0,
+        "y": 350.0
+      }
+    },
+    {
+      "id": "inference-adapter-quality",
+      "type": "adapter_quality_gate",
+      "params": {
+        "minimum_bytes": 1024,
+        "require_tensors": true,
+        "require_nonzero": true,
+        "require_finite": true,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2080.0,
+        "y": 530.0
+      }
+    },
+    {
+      "id": "sample-output",
+      "type": "sample_output",
+      "params": {
+        "sample_every_n_epochs": 1,
+        "sample_subdir": "samples"
+      },
+      "position": {
+        "x": 2080.0,
+        "y": 560.0
+      }
+    },
+    {
+      "id": "trainer",
+      "type": "trainer_acemusic_flash",
+      "params": {},
+      "position": {
+        "x": 1780.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "sample-plan",
+      "type": "sample_plan",
+      "params": {
+        "prompt_id": "training-review",
+        "style_prompt": "",
+        "lyrics": "",
+        "reference_audio": "",
+        "seed": 42,
+        "duration_seconds": 10,
+        "steps": 16,
+        "cfg_strength": 2.0
+      },
+      "position": {
+        "x": 2320.0,
+        "y": 760.0
+      }
+    },
+    {
+      "id": "checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "ACE Music V1 Flash acemusic_flash_fp8 Training",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 2340.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "checkpoint-audio-evaluator",
+      "type": "evaluation_matrix",
+      "params": {
+        "evaluate_saved_checkpoints": true,
+        "compare_base": true,
+        "compare_base_once": true,
+        "seeds_per_prompt": 1
+      },
+      "position": {
+        "x": 2620.0,
+        "y": 620.0
+      }
+    },
+    {
+      "id": "audio-quality",
+      "type": "audio_quality_gate",
+      "params": {
+        "minimum_seconds": 0.25,
+        "minimum_rms": 1e-05,
+        "maximum_peak": 1.0,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2900.0,
+        "y": 620.0
+      }
+    },
+    {
+      "id": "generation-prompt",
+      "type": "generation_prompt",
+      "params": {
+        "lyrics": "[Instrumental]",
+        "style_prompt": "An instrumental electronic pop song",
+        "reference_audio": "",
+        "duration_seconds": 10.0,
+        "seed": -1,
+        "steps": 16,
+        "cfg_strength": 2.0,
+        "candidate_count": 1
+      },
+      "position": {
+        "x": 920.0,
+        "y": 940.0
+      }
+    },
+    {
+      "id": "inference",
+      "type": "inference_acemusic_flash",
+      "params": {
+        "audio_output_sample_rate": 0,
+        "audio_output_channels": 0,
+        "compare_base": true,
+        "audio_output": "inference",
+        "output_policy": "run_relative",
+        "workflow_output_dir": "output/node-acemusic-flash"
+      },
+      "position": {
+        "x": 1240.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "sample-stack",
+      "type": "epoch_sample_stack",
+      "params": {
+        "workflow_name": "ACE Music V1 Flash acemusic_flash_fp8 Training",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 3180.0,
+        "y": 620.0
+      }
+    },
+    {
+      "id": "training-monitor",
+      "type": "training_monitor",
+      "params": {
+        "workflow_name": "ACE Music V1 Flash acemusic_flash_fp8 Training",
+        "window_points": 120
+      },
+      "position": {
+        "x": 2620.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "training-preflight",
+      "type": "training_preflight",
+      "params": {},
+      "position": {
+        "x": 2350.0,
+        "y": 1080.0
+      }
+    },
+    {
+      "id": "acemusic-policy",
+      "type": "acemusic_flash_policy",
+      "params": {
+        "caption_column": "caption",
+        "lyrics_column": "lyrics",
+        "max_seq_length": 512,
+        "lm_backend": "vllm",
+        "staged": true,
+        "whole_song": false,
+        "dit_steps": 15,
+        "cfg_scale": 1.0,
+        "abc_mode": false,
+        "score_path": ""
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 80.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "dataset-source",
+      "source_port": "dataset_source",
+      "target": "dataset-validator",
+      "target_port": "dataset_source"
+    },
+    {
+      "source": "dataset-validator",
+      "source_port": "dataset_source",
+      "target": "caption-policy",
+      "target_port": "dataset_source"
+    },
+    {
+      "source": "caption-policy",
+      "source_port": "dataset_recipe",
+      "target": "clip-window",
+      "target_port": "dataset_recipe"
+    },
+    {
+      "source": "clip-window",
+      "source_port": "dataset",
+      "target": "trainer",
+      "target_port": "dataset"
+    },
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "lora",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "trainer",
+      "target_port": "assets"
+    },
+    {
+      "source": "lora",
+      "source_port": "adapter",
+      "target": "adapter-targeting",
+      "target_port": "adapter"
+    },
+    {
+      "source": "adapter-targeting",
+      "source_port": "adapter",
+      "target": "optimizer",
+      "target_port": "adapter"
+    },
+    {
+      "source": "optimizer",
+      "source_port": "optimizer",
+      "target": "scheduler",
+      "target_port": "optimizer"
+    },
+    {
+      "source": "scheduler",
+      "source_port": "scheduler",
+      "target": "trainer",
+      "target_port": "scheduler"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "training-log",
+      "target_port": "runtime"
+    },
+    {
+      "source": "training-log",
+      "source_port": "runtime",
+      "target": "trainer",
+      "target_port": "runtime"
+    },
+    {
+      "source": "checkpointing",
+      "source_port": "checkpointing",
+      "target": "trainer",
+      "target_port": "checkpointing"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "trainer",
+      "target_port": "optimization"
+    },
+    {
+      "source": "precompute-cache",
+      "source_port": "cache",
+      "target": "trainer",
+      "target_port": "precompute_cache"
+    },
+    {
+      "source": "trainer",
+      "source_port": "artifacts",
+      "target": "adapter-quality",
+      "target_port": "artifacts"
+    },
+    {
+      "source": "adapter-quality",
+      "source_port": "artifacts",
+      "target": "artifact-output",
+      "target_port": "artifacts"
+    },
+    {
+      "source": "trainer",
+      "source_port": "samples",
+      "target": "sample-output",
+      "target_port": "samples"
+    },
+    {
+      "source": "sample-plan",
+      "source_port": "plan",
+      "target": "sample-output",
+      "target_port": "plan"
+    },
+    {
+      "source": "artifact-output",
+      "source_port": "artifacts",
+      "target": "checkpoint-stack",
+      "target_port": "artifacts"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "checkpoint-audio-evaluator",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "sample-plan",
+      "source_port": "plan",
+      "target": "checkpoint-audio-evaluator",
+      "target_port": "plan"
+    },
+    {
+      "source": "checkpoint-audio-evaluator",
+      "source_port": "samples",
+      "target": "audio-quality",
+      "target_port": "samples"
+    },
+    {
+      "source": "sample-output",
+      "source_port": "samples",
+      "target": "audio-quality",
+      "target_port": "samples"
+    },
+    {
+      "source": "audio-quality",
+      "source_port": "samples",
+      "target": "sample-stack",
+      "target_port": "samples"
+    },
+    {
+      "source": "sample-plan",
+      "source_port": "plan",
+      "target": "sample-stack",
+      "target_port": "plan"
+    },
+    {
+      "source": "trainer",
+      "source_port": "metrics",
+      "target": "training-monitor",
+      "target_port": "metrics"
+    },
+    {
+      "source": "acemusic-policy",
+      "source_port": "acemusic_policy",
+      "target": "trainer",
+      "target_port": "acemusic_policy"
+    },
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "inference",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "inference-adapter-quality",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "inference-adapter-quality",
+      "source_port": "checkpoints",
+      "target": "inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "generation-prompt",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "generation"
+    },
+    {
+      "source": "acemusic-policy",
+      "source_port": "acemusic_policy",
+      "target": "inference",
+      "target_port": "acemusic_policy"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+# Isolated uv environment constraints for OpenBeats-1 (OpenModel-Labs/OpenBeats-1, CC-BY-NC-4.0 weights).
+# YuE2-3B-based full-song generation with vocals and optional ABC melody conditioning.
+index-strategy = "unsafe-first-match"
+constraint-dependencies = [
+  "torch>=2.5",
+  "torchaudio>=2.5",
+  "numpy>=1.26,<3",
+  "transformers>=4.49",
+  "huggingface-hub>=0.28",
+  "safetensors>=0.5",
+  "einops>=0.8",
+  "soundfile>=0.12",
+  "soxr>=0.5",
+  "tiktoken>=0.7",
+  "sentencepiece>=0.2",
+]
+
+[[index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true

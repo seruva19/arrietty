@@ -1,0 +1,1468 @@
+{
+  "format": "arrietty-songgeneration-source-v1",
+  "repository": "https://github.com/syang1993/SongGeneration",
+  "revision": "b1b03ec93a38ae4a566ad8a22010f51dd49cb803",
+  "license": "SongGeneration custom noncommercial terms",
+  "files": [
+    {
+      "bytes": 19063,
+      "path": "LICENSE",
+      "sha256": "084ffbd77aeb9da446202995841dbdf462bc2863e657228d344f5efcf7de4fa9"
+    },
+    {
+      "bytes": 4620,
+      "path": "UPSTREAM_NOTICE.md",
+      "sha256": "766573b9d294ca07fb948104ede95920e64b23f97ccbe5ed6200a9fa05d3d917"
+    },
+    {
+      "bytes": 356,
+      "path": "codeclm/models/__init__.py",
+      "sha256": "bebc09703fa0505a06f194e0bad2cf031fad2b6780e847461c61f6a9727b9b4d"
+    },
+    {
+      "bytes": 5962,
+      "path": "codeclm/models/builders.py",
+      "sha256": "55b13a0f4eddbc21716c3e0c39c0bfe4b878c532232c1bb86a0e71651dd88726"
+    },
+    {
+      "bytes": 15513,
+      "path": "codeclm/models/codeclm.py",
+      "sha256": "167d5697c703c3ae2165f40e911dab04ddefa2182a1105166cc25b2698be4e20"
+    },
+    {
+      "bytes": 9442,
+      "path": "codeclm/models/levo.py",
+      "sha256": "f034191f7a194b17fd62737a5e7f13e2987fe63a5f05b2b1a61c494e361be9e1"
+    },
+    {
+      "bytes": 2765,
+      "path": "codeclm/models/llama/__init__.py",
+      "sha256": "32ebc63ab478d235699e9a1c1a7f9a095ee681dd0500efe7fcd263ff998a5118"
+    },
+    {
+      "bytes": 9100,
+      "path": "codeclm/models/llama/configuration_llama.py",
+      "sha256": "d420c3814a4fc2e919deed48a36a3d55ef4cc5153c49125fbbaee856e51afc23"
+    },
+    {
+      "bytes": 13549,
+      "path": "codeclm/models/llama/convert_llama_weights_to_hf.py",
+      "sha256": "a3551c7598f65e7cee9f651f47251c151e06497ef04173bea6090ae59250fc77"
+    },
+    {
+      "bytes": 56705,
+      "path": "codeclm/models/llama/modeling_llama.py",
+      "sha256": "6d4eb3f536fed1708da0c49564819fb5accd34c932def773139ddaaadd13b136"
+    },
+    {
+      "bytes": 19286,
+      "path": "codeclm/models/llama/tokenization_llama.py",
+      "sha256": "6d11b327054543113191e0a92c476294907ee51d59128524307328ae1fa87b88"
+    },
+    {
+      "bytes": 11834,
+      "path": "codeclm/models/llama/tokenization_llama_fast.py",
+      "sha256": "629052d2bfd7de5ff1ddf783681f2c0cada6e6545cef5fbbfd04b20b33fe7b7c"
+    },
+    {
+      "bytes": 29021,
+      "path": "codeclm/models/lm_levo.py",
+      "sha256": "0ced0aee4c90451e6908d153be016a8d35b8b7489e2f91811039111cbb44c87b"
+    },
+    {
+      "bytes": 32437,
+      "path": "codeclm/modules/conditioners.py",
+      "sha256": "e7c6456dea2d88d783471ae864e9031011c87f461577bc20c22b1323bc435985"
+    },
+    {
+      "bytes": 19613,
+      "path": "codeclm/modules/pattern.py",
+      "sha256": "b0f177fa9c7a5e7b6de2842f8ecd2c2f81bc87d637dc0ad7882d852ec66f94ce"
+    },
+    {
+      "bytes": 4020,
+      "path": "codeclm/modules/streaming.py",
+      "sha256": "16534f8b475cc5dafc26053a23174d236d4e1b3389886dc4fc7166b4d8e092ae"
+    },
+    {
+      "bytes": 10672,
+      "path": "codeclm/tokenizer/Flow1dVAE/audio.py",
+      "sha256": "5e00f2633cd5dd0afb9b0efd9e4244089628d563bb3ff3dfe9fcde24a98d7705"
+    },
+    {
+      "bytes": 668,
+      "path": "codeclm/tokenizer/Flow1dVAE/cal_token_stat.py",
+      "sha256": "8ce015f1f2b7e02d8961fc74a233fece34491f0c716cd948862193153ec16012"
+    },
+    {
+      "bytes": 313,
+      "path": "codeclm/tokenizer/Flow1dVAE/compare_model_weight.py",
+      "sha256": "91f6241ead4670493f09b732ca71a0110647b5a9eb1c337dc6dd990ec8a7b64c"
+    },
+    {
+      "bytes": 717,
+      "path": "codeclm/tokenizer/Flow1dVAE/configs/models/transformer2D_wocross_inch112_1x4_multi_large.json",
+      "sha256": "2e59ac53ec4bfe4eb2e6133cae9ee9e7ee1db422d147444f72d7d8381f63c0a1"
+    },
+    {
+      "bytes": 351,
+      "path": "codeclm/tokenizer/Flow1dVAE/configs/scheduler/stable_diffusion_2.1_largenoise_sample.json",
+      "sha256": "172b98275f0fb7bc8a059f014e6e2317f59ca01b326e41764f20f83788c434b3"
+    },
+    {
+      "bytes": 4625,
+      "path": "codeclm/tokenizer/Flow1dVAE/extract_codes_stereo_7_1x1_and_sep_npy.py",
+      "sha256": "9805811d7ca37b49906fa432b3ab3872b7ea56d31494280b921664ba44e246c2"
+    },
+    {
+      "bytes": 3005,
+      "path": "codeclm/tokenizer/Flow1dVAE/extract_codes_stereo_7_1x1_sep.py",
+      "sha256": "29d639a6814ab3faafe091d1eed443dbf7e230330bc57a992c44d46d6f8ce952"
+    },
+    {
+      "bytes": 2463,
+      "path": "codeclm/tokenizer/Flow1dVAE/extract_codes_stereo_7_1x2.py",
+      "sha256": "76ad1b8f3629d5a44e05e981287d269131bc222e41f98cecdccb038a86ae72ae"
+    },
+    {
+      "bytes": 1621,
+      "path": "codeclm/tokenizer/Flow1dVAE/extract_codes_stereo_7_1x4.py",
+      "sha256": "7d19f3cb61fb1991ab16b983f5e8968f678b57755d34f8105a850f0364fff838"
+    },
+    {
+      "bytes": 3083,
+      "path": "codeclm/tokenizer/Flow1dVAE/extract_codes_stereo_7_1x4_ds.py",
+      "sha256": "0a0b1978ee951c2e83a1d1f189f17a8cd31f31f6641f7a652625afa7d13a371c"
+    },
+    {
+      "bytes": 14416,
+      "path": "codeclm/tokenizer/Flow1dVAE/generate_1rvq.py",
+      "sha256": "3701d3a75209d01cbb3c83cc407194b4a25b283808da91a5390e525e9e3ebd09"
+    },
+    {
+      "bytes": 13798,
+      "path": "codeclm/tokenizer/Flow1dVAE/generate_2rvq.py",
+      "sha256": "5d55f58ade20a6f9cf907be68bad29164af34fe87da2e2933b1f233de6ca2186"
+    },
+    {
+      "bytes": 13782,
+      "path": "codeclm/tokenizer/Flow1dVAE/generate_4rvq.py",
+      "sha256": "c77329a5d538da7a865806ceee71e8f7c069b0d38b504baf830dd1ea34d669e9"
+    },
+    {
+      "bytes": 15675,
+      "path": "codeclm/tokenizer/Flow1dVAE/generate_septoken.py",
+      "sha256": "bb0d66783c3b80d060fe52a9083cf2fbd92c176a77cd8c1e186efb652abb24c3"
+    },
+    {
+      "bytes": 51033,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/datasets/MusicSoundMixedDataset.py",
+      "sha256": "0a70f0d91eea20db3398f3e8b8ad760179805f24d1fcf4ee9e4e90a56a0f44c8"
+    },
+    {
+      "bytes": 13665,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/datasets/dataset_429.py",
+      "sha256": "ab3deaacda0d8edcfd710d572837e63bf95e58c98f7a90113ab063d23e686a09"
+    },
+    {
+      "bytes": 34140,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/datasets/dataset_combined.py",
+      "sha256": "71180c0319d52509c4f4998b84770dc764a8d79bddc62eaf3d5cfc4427a6393f"
+    },
+    {
+      "bytes": 40538,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/datasets/dataset_combined_withset.py",
+      "sha256": "ff25832c369d51e29991d0804a3501c9451da2f95f5c8d2b0636dcf710aa3822"
+    },
+    {
+      "bytes": 11366,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/datasets/dataset_song.py",
+      "sha256": "b66dc484dd576410cc025f21783afe6c3512b924d24b4ce320eade8eb2269203"
+    },
+    {
+      "bytes": 11364,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/datasets/dataset_song_20s.py",
+      "sha256": "8544da1316d28d6a2cdc920236ba06935e266abdb499cb45ef148f1d19d25dd1"
+    },
+    {
+      "bytes": 10562,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/datasets/dataset_song_new_429.py",
+      "sha256": "a5498fb57b931987775fb475a6d2299d7f8ae2ffa35750a1642fb63e4f08931d"
+    },
+    {
+      "bytes": 18776,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/datasets/dataset_stock.py",
+      "sha256": "be9d9aa67a1c4d3d897c1f611af110933b91d2ccf667b2d43de1e750cc3e8ae7"
+    },
+    {
+      "bytes": 7782,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/fsq/fsq.py",
+      "sha256": "7c6fa2674476c4933b1c5094956be7845d2f1253a20fccc9484cf67bca4784b3"
+    },
+    {
+      "bytes": 13910,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/rvq/core_vq.py",
+      "sha256": "d60cc55e33dba31445b2cb179114ac55b39ccad624cb3b3bd777a76019447237"
+    },
+    {
+      "bytes": 9705,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/rvq/descript_quantize.py",
+      "sha256": "59994e9d48320bc5707a37306f8365d208a882189f58169f446c5ff9c05c6e99"
+    },
+    {
+      "bytes": 11169,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/rvq/descript_quantize2.py",
+      "sha256": "24466f866664997b9cac4516fffb4895c65a3ce5ae443265aadcf9f00b487783"
+    },
+    {
+      "bytes": 11843,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/rvq/descript_quantize3.py",
+      "sha256": "0a522d4ad0299d648430e101e577be1f562d8b5e9a82f31d790ca4fd8e98073a"
+    },
+    {
+      "bytes": 11879,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/rvq/descript_quantize3_4layer.py",
+      "sha256": "0a8bcb1cba648b153697a49cd0bdfec91719918e51b4b48e5603a625413a2712"
+    },
+    {
+      "bytes": 11791,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/rvq/descript_quantize3_4layer_freezelayer1.py",
+      "sha256": "23b52c21d826c1c3ae29356fda1b54665fddc2c5d4a11b83cdeb1afe2fb2060b"
+    },
+    {
+      "bytes": 11972,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/rvq/descript_quantize3_4layer_return_layer.py",
+      "sha256": "d7535df8ddda2579ba6c04eb967b5a58bf192d98c7397ec1c179ae3c2a77f7ea"
+    },
+    {
+      "bytes": 12066,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/rvq/descript_quantize3_4layer_test.py",
+      "sha256": "208fbe52f626fbbb5e5ee440f7e591f585889e5eb813e29494dc93e943c743fa"
+    },
+    {
+      "bytes": 11840,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/rvq/descript_quantize3_nodown.py",
+      "sha256": "9659221cc24bcf4b5d5696d60065480fcb51b2a3cacd667fb33cd67aaebd352a"
+    },
+    {
+      "bytes": 12692,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/rvq/descript_quantize3_randomdrop.py",
+      "sha256": "231c2d58811f1875decbd8dad230faa0f95d7d64b0150ea5f15cda679e62a30b"
+    },
+    {
+      "bytes": 12772,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/rvq/descript_quantize3_randomdrop_freezervq.py",
+      "sha256": "9822695f60e526eda1cf15a3ad1c0e0e3e57b6978955275635d14f5839dd5169"
+    },
+    {
+      "bytes": 11835,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/rvq/descript_quantize3_simple_vq.py",
+      "sha256": "1f1eb455409cfb5760c3178c21035497f914d0e181a7baa03a3e6db851e68811"
+    },
+    {
+      "bytes": 7395,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/rvq/mert_with_kmeans.py",
+      "sha256": "d3c6192708940d28f3afca22ea1016281a12837d03fd7c4c8f0ac103faa4279c"
+    },
+    {
+      "bytes": 8214,
+      "path": "codeclm/tokenizer/Flow1dVAE/libs/rvq/rvq2.py",
+      "sha256": "0768d12c04c6082f6861eadeb2f2e174cfd9062ad65712b34e3584c94c908b18"
+    },
+    {
+      "bytes": 34638,
+      "path": "codeclm/tokenizer/Flow1dVAE/model_1rvq.py",
+      "sha256": "56c0b6803c3aefbbd534b9e5b2976affc1d88feb091d25ae159c88f315b4399f"
+    },
+    {
+      "bytes": 37938,
+      "path": "codeclm/tokenizer/Flow1dVAE/model_2rvq.py",
+      "sha256": "9c285408e0400c51f592c90aed4eb10b0e6ce74cfb82fe67e3d9c41eae121056"
+    },
+    {
+      "bytes": 37928,
+      "path": "codeclm/tokenizer/Flow1dVAE/model_4rvq.py",
+      "sha256": "c210ad31d679d2887f618fd271ded3d0dac92d50e31861fc2bcba41d7059cf3e"
+    },
+    {
+      "bytes": 33461,
+      "path": "codeclm/tokenizer/Flow1dVAE/model_septoken.py",
+      "sha256": "e125af4c9af18976f2a3b6619b8dfdada9ab075739b411541dac0228a4b9d3f2"
+    },
+    {
+      "bytes": 0,
+      "path": "codeclm/tokenizer/Flow1dVAE/models/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 29180,
+      "path": "codeclm/tokenizer/Flow1dVAE/models/attention.py",
+      "sha256": "ed8a4975ddebf97bb53427ce26704bbdd0d44473b53bf233254009d26de5e553"
+    },
+    {
+      "bytes": 32293,
+      "path": "codeclm/tokenizer/Flow1dVAE/models/attention_add_rot_emb.py",
+      "sha256": "dfb65e338a6522746164e5e6b01815532d1520e34814cc57461c3a59c9189094"
+    },
+    {
+      "bytes": 3188,
+      "path": "codeclm/tokenizer/Flow1dVAE/models/test_model.py",
+      "sha256": "1facd733d4825f09d2f7907a8eef3ddc794ae77a56ad2d918f4c31ea25dbbc24"
+    },
+    {
+      "bytes": 25810,
+      "path": "codeclm/tokenizer/Flow1dVAE/models/transformer_2d.py",
+      "sha256": "85dbe0a2622d3e97abc9bfbe0b059e9e3dd7c41ca63cd41498785adae069e138"
+    },
+    {
+      "bytes": 24842,
+      "path": "codeclm/tokenizer/Flow1dVAE/models/transformer_2d_additionalemb.py",
+      "sha256": "8fc6d20981ee9d75d16f12881c6c4b222287f8dc2fc94841b2a7891f3b17e967"
+    },
+    {
+      "bytes": 28564,
+      "path": "codeclm/tokenizer/Flow1dVAE/models/transformer_2d_flow.py",
+      "sha256": "2eb3feafe408709ad0254cd668ec9419d312ba91687cf1bd4470d56c10fec096"
+    },
+    {
+      "bytes": 25822,
+      "path": "codeclm/tokenizer/Flow1dVAE/models/transformer_2d_rot_emb.py",
+      "sha256": "b0503f142133e2cc2b666c9df47e787c778501f9322501eed48248dc0e1bdaf3"
+    },
+    {
+      "bytes": 55133,
+      "path": "codeclm/tokenizer/Flow1dVAE/models/unet_2d_condition_additionalemb.py",
+      "sha256": "bf5ec14d4834e7b5cfc5700a9025d1a447a60f79b2fdf189341130f2700380ca"
+    },
+    {
+      "bytes": 51772,
+      "path": "codeclm/tokenizer/Flow1dVAE/models/unet_2d_condition_flow.py",
+      "sha256": "68efac1015c568b55d6a117144eaebad2a94d84e134af9469cdcc412b852aa43"
+    },
+    {
+      "bytes": 28516,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/attention.py",
+      "sha256": "6960f8dd0d0bcf7745232ad7e485a4c589c555bb0cef61ef4f71cbff278aea98"
+    },
+    {
+      "bytes": 31100,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/attention_add_rot_emb.py",
+      "sha256": "7b1d58ea5e4d0a8895f18d0923a736d50b4ddd1bd65814932a8ae6c55bc1fe7b"
+    },
+    {
+      "bytes": 90343,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2.py",
+      "sha256": "67792ea29f56337ddbe18a004d69317423ed13e58e6a19e550953aa666da61a1"
+    },
+    {
+      "bytes": 12289,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_config.py",
+      "sha256": "0db11f0702c68249b417070b596d92f2d3e4aec200a212035ffce198bf3324a8"
+    },
+    {
+      "bytes": 12289,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_config1.py",
+      "sha256": "0db11f0702c68249b417070b596d92f2d3e4aec200a212035ffce198bf3324a8"
+    },
+    {
+      "bytes": 12332,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_config_flashattn.py",
+      "sha256": "699881ab8e77636d9f4b285858af52f54701d9a2520bf1ce3e02a78434545b1e"
+    },
+    {
+      "bytes": 12357,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_crossattn_config.py",
+      "sha256": "5aaf33c94589007aba9957afc506c42a43aa0a6f3479ea0a1bf8d182e384c27f"
+    },
+    {
+      "bytes": 12356,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_crossattn_config1.py",
+      "sha256": "5230082989c267816fbb29673f42e4d2fa2b7e3fafbe0306936f723d90af3b97"
+    },
+    {
+      "bytes": 12400,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_crossattn_config_flashattn.py",
+      "sha256": "68fa1d07ce6c52adab645b5de273ab6c649c0ed684baee9dc278276f91486859"
+    },
+    {
+      "bytes": 93548,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_rope2.py",
+      "sha256": "ce819b05157dca56108f835b3e2512905e043b8ceacd2e378756e225052fcaf9"
+    },
+    {
+      "bytes": 93578,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_rope2_casual_mask.py",
+      "sha256": "81eae5d93709d47db20b90c3e40ab6187d06fc2529e97e0700e256528f5a9d7f"
+    },
+    {
+      "bytes": 94678,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_rope2_time.py",
+      "sha256": "e20e42542cbda8b404c7b4d7556ae67a10e5bc5587e3e4f7ab7972d59cb062ac"
+    },
+    {
+      "bytes": 95194,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_rope2_time_new copy.py",
+      "sha256": "8bb8211a74a333e6cc03dd948ea5002624e87ef0a924909a48697a9863eb5a1d"
+    },
+    {
+      "bytes": 95194,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_rope2_time_new.py",
+      "sha256": "8bb8211a74a333e6cc03dd948ea5002624e87ef0a924909a48697a9863eb5a1d"
+    },
+    {
+      "bytes": 95760,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_rope2_time_new_correct_mask.py",
+      "sha256": "f9395bac1844105b34ef3d9f87556b303fc05f5589a91f1841ce47ab62d0d90a"
+    },
+    {
+      "bytes": 95789,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_rope2_time_new_correct_mask_noncasual.py",
+      "sha256": "5234f3ec204d0a693f1796a78abacc8e507a2b85420c6fbfdd859fe4f6734fb3"
+    },
+    {
+      "bytes": 96209,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_rope2_time_new_correct_mask_noncasual_flashattn.py",
+      "sha256": "4a3f0de2ec945f99bb72bbe9d829e020e12aab8bbd305b5c7481c3d6e7d05a17"
+    },
+    {
+      "bytes": 100162,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_rope2_time_new_correct_mask_noncasual_reflow.py",
+      "sha256": "50069c3e4d8543b26a31195b0149d7b753df435a209842bb34eb41fac206f570"
+    },
+    {
+      "bytes": 95723,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_rope2_time_new_flashattn.py",
+      "sha256": "2a1fb100adeb8da00162d4cfabf087bafa8bbc7f06f3730625da157abd03eb8b"
+    },
+    {
+      "bytes": 93588,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_rope3.py",
+      "sha256": "ac9de3a24ba2d99bccfda81547555bc509830daacb46c7f107b75d094cf9ac26"
+    },
+    {
+      "bytes": 12288,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_textemb_config.py",
+      "sha256": "7ac0f5bd9f81079e73719d52cecbdddc4574417a2d5ec05eab09a5d1accf1ea7"
+    },
+    {
+      "bytes": 12288,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_textemb_config_128.py",
+      "sha256": "c14de6edf7dbf692900732ac8cdb8e961c44895a9dc5f683ed57ad7615e10f77"
+    },
+    {
+      "bytes": 12288,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/gpt2_textemb_config_769.py",
+      "sha256": "45ed3fb680fe8f139581e3061091e4086a97860b4747ff05edf31ce7aee50282"
+    },
+    {
+      "bytes": 77470,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/llama.py",
+      "sha256": "f0fff2c7b7963f032aec041fcb7904f831ae85c842fa79acfe3b703ea8d36269"
+    },
+    {
+      "bytes": 9754,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/llama_ca_config.py",
+      "sha256": "913725c0cac8436f371be8ee3b3dde706b41e0ad89d75c39c1ff9f944a3b2ee0"
+    },
+    {
+      "bytes": 9754,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/llama_config.py",
+      "sha256": "913725c0cac8436f371be8ee3b3dde706b41e0ad89d75c39c1ff9f944a3b2ee0"
+    },
+    {
+      "bytes": 101938,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/llama_crossattn.py",
+      "sha256": "cd63130b2e3ce641cc15b57cc226d8c3e7b0030cbd21d19dec60ad1cc24c94d1"
+    },
+    {
+      "bytes": 103877,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/llama_crossattn_timeemb.py",
+      "sha256": "f2fc71e96650a250148d4a2e839435713e9a7194a7dccc64f67ed5af80edd679"
+    },
+    {
+      "bytes": 103505,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/llama_crossattn_timeemb_3rope.py",
+      "sha256": "41ae9ec2ea660c921e033483164c35327fabbc1ea740c7d3f1e933529fe1ff38"
+    },
+    {
+      "bytes": 102802,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/llama_crossattn_timeemb_ori.py",
+      "sha256": "0f272158a7471a14b500c0b676f04cece0640624a95dd33ea366699fe6dcf748"
+    },
+    {
+      "bytes": 103899,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/llama_crossattn_timeemb_wo_all.py",
+      "sha256": "1e72e13a9a4ea92125155925415362fdb0e12c9e8bc90993a6c50b8800083671"
+    },
+    {
+      "bytes": 103897,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/llama_crossattn_timeemb_wo_all_valuerope.py",
+      "sha256": "9d5b4c8b1204bd9278bf1250bd8fd3028c8637dde6535cca0ca2c95cacc0e516"
+    },
+    {
+      "bytes": 103881,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/llama_crossattn_timeemb_wo_mask.py",
+      "sha256": "e66313604b852f86b1d77fb79527b7246ee8960488e9672d6449c6455bdf5654"
+    },
+    {
+      "bytes": 103895,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/llama_crossattn_timeemb_wo_rope.py",
+      "sha256": "5f71d0ab20caefd26366efdfc7d4e9a67b9f4e04d7cab0b9af716d57fdcb745d"
+    },
+    {
+      "bytes": 10904,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/tokenizer/pinyin/__init__.py",
+      "sha256": "5fa6033422aaa0c13b718bf5b2c2b798fa7847c5db7ddb89edb5d919b2f0ae7b"
+    },
+    {
+      "bytes": 4943,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/tokenizer/pinyin/pinyin.py",
+      "sha256": "cdb527e65aab735063c5bce90175a61492ebee3760c9b46d82e3c89a9f83ace0"
+    },
+    {
+      "bytes": 862,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/tokenizer/pinyin/symbols.py",
+      "sha256": "46481ec65a7573f2aa08e335a164d8e55d3b5ae9ba9d1f4deb475df55de191c4"
+    },
+    {
+      "bytes": 128,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/tokenizer/structure.yaml",
+      "sha256": "e10cd076bdb1c3c5184b187f928fcd96f0f11c7d4a17a14ba9a8ed17a552f1cf"
+    },
+    {
+      "bytes": 3366,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/tokenizer/tokenizer1.py",
+      "sha256": "78d384a404c34e3f9a12dd694a5a5bda51f4b69d9349b1ebd44cd35a249643ed"
+    },
+    {
+      "bytes": 21328,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/tokenizer/vocab.yaml",
+      "sha256": "7d6ea323a525d7beb30a9ad6a14b27a7a34f5935c176a5472cf495d30b710a91"
+    },
+    {
+      "bytes": 25902,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/transformer_2d.py",
+      "sha256": "79209166695f03693216bfd13f89e8518684164f04767262968f81326c9d83d0"
+    },
+    {
+      "bytes": 28564,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/transformer_2d_flow.py",
+      "sha256": "2eb3feafe408709ad0254cd668ec9419d312ba91687cf1bd4470d56c10fec096"
+    },
+    {
+      "bytes": 31226,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/transformer_2d_flow_diff_height_width.py",
+      "sha256": "3ac132d20f0c7d155b512f495d7b7318b60a77068f00a64c90c8135038b94a88"
+    },
+    {
+      "bytes": 25914,
+      "path": "codeclm/tokenizer/Flow1dVAE/models_gpt/models/transformer_2d_rot_emb.py",
+      "sha256": "bf0da5e43e2c327d0f7971ab668774ce67a26f70a4edc08a861fa3af11f2c499"
+    },
+    {
+      "bytes": 2369,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/EAT_pretraining_AS2M.yaml",
+      "sha256": "21a16bfd34abe3f0eeb4e5f1aa5bd2508c21e771f8d30fb27f2c2a84ef4e0f2b"
+    },
+    {
+      "bytes": 2451,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/EAT_pretraining_music_multinodes.yaml",
+      "sha256": "79c7bfcab2e8d36a19fe711027c6acbcaef2a8b583adfde4ab36983d25f0a175"
+    },
+    {
+      "bytes": 2939,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_330M.yaml",
+      "sha256": "0f405bb31a58cd17fff3ba4e20b6165b92af50d77d2a9e54b8cfc5c439faf679"
+    },
+    {
+      "bytes": 2932,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_330M_multinodes.yaml",
+      "sha256": "85eb0ec7d8dcfa976769d242f28aa6529a545a5e8d9071c334d5d4321073e2b5"
+    },
+    {
+      "bytes": 2904,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_330M_multinodes_debug1node.yaml",
+      "sha256": "19bade7ac43e457d708d4c882ee83a3762ea701335a5209fc3d59874909f5bf6"
+    },
+    {
+      "bytes": 2928,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_330M_multinodes_debug2node.yaml",
+      "sha256": "2d34b96d37a7d8d1c286b70340170964c59f62b509b8b65c5f0c5e623bc12858"
+    },
+    {
+      "bytes": 2890,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_330M_orig.yaml",
+      "sha256": "070552c89abe1c6a8422f403b68277d1b6648403a2f2d39fc9262ba358d2381b"
+    },
+    {
+      "bytes": 2963,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_330M_tune.yaml",
+      "sha256": "0d114c2ad50ab8363806ac2c019cff56e0991a816a3593b9c14cfd7b7852f06b"
+    },
+    {
+      "bytes": 2406,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_95M.yaml",
+      "sha256": "3d1c58e6d6543340e062c48cb4de36b2bf56ec3e50dd6e065f2d8c8bacddf72a"
+    },
+    {
+      "bytes": 2723,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_95M_bestrq.yaml",
+      "sha256": "673fd3eef3e6fb27a7dac168255f058b12133002d0048c3b8ea94df5d11de0f6"
+    },
+    {
+      "bytes": 2807,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_95M_bestrq_chroma_multinodes.yaml",
+      "sha256": "8cfd66db7e51f3725c95fdea5ef399c9b1b19b29a1334a0893d3fed336172f31"
+    },
+    {
+      "bytes": 2739,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_95M_bestrq_multinodes.yaml",
+      "sha256": "ccb44ed8bc78507c692bdf1632d1031f3772ef6f78f5e9d1b0100148bd3a973e"
+    },
+    {
+      "bytes": 2808,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_95M_bestrq_norm_multinodes.yaml",
+      "sha256": "c9b6878661c9876d5023cd6ecfecd7b394d82917b9b4f0def2d4289837427411"
+    },
+    {
+      "bytes": 2818,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_95M_bestrq_norm_speech_multinodes.yaml",
+      "sha256": "bd6c9b752928d4a407094f06f533f3910a662bd10d609ebed52f313c6f53c1dd"
+    },
+    {
+      "bytes": 2515,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_95M_bestrvq_multinodes.yaml",
+      "sha256": "c3c52944ac1350b935a1afcb74f7609f37f01740306726548e688559d4c105db"
+    },
+    {
+      "bytes": 0,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_95M_dac.yaml",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 2542,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_95M_dac_multinodes.yaml",
+      "sha256": "cc989c15538f4c2edadf62210254affb2da0e621e6615b658b0d902fb9e0e4c3"
+    },
+    {
+      "bytes": 2718,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_95M_groupbestrq_multinodes.yaml",
+      "sha256": "f94b22c3c747ad454e27072fb3e8738d2f591683fd5087b38a67cb6802c18dd8"
+    },
+    {
+      "bytes": 2682,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MERT_RVQ-VAE_CQT_95M_mel_multinodes.yaml",
+      "sha256": "cd9ad73ab257a068f4e2464dc47b46f7ec9b0a270a3c2e6fca5361da9b3e7d71"
+    },
+    {
+      "bytes": 2186,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MusicFM_95M_bestrvq_multinodes.yaml",
+      "sha256": "5a527055355f7cf50c95b5485b8b50c91fb74e3009f23372730fbd8d5fa9ba77"
+    },
+    {
+      "bytes": 2119,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MusicFM_95M_multinodes.yaml",
+      "sha256": "1858ef8777b9b93e206ea6e43b08e91e671ea4a1c382d15048fbb0927806eb81"
+    },
+    {
+      "bytes": 2137,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/MusicFM_95M_speech_multinodes.yaml",
+      "sha256": "2a3975e0dfcb79df55751558b2101081df0ac89d6ed32cc2bae279ce79e9cfc2"
+    },
+    {
+      "bytes": 490,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/config/pretrain/run/submitit_reg.yaml",
+      "sha256": "818a63e6d579f72105706b5d4f35f3b86f339c8af9171fb6194cc6361e0aab3f"
+    },
+    {
+      "bytes": 62,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/data/__init__.py",
+      "sha256": "6a6467f563957e77ca930e84a72109807cc9bf30974880132a5c8d2f436f3dda"
+    },
+    {
+      "bytes": 3599,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/data/ark_dataset.py",
+      "sha256": "231dc6a6a6743c8335a9f6e1f2a9cc13f6369736afbc4db0ad120b89dd38b5c3"
+    },
+    {
+      "bytes": 573,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/data/eat_data/__init__.py",
+      "sha256": "e3a89b251fbb7cf526b133d6fec9ec6bd38ed2b07cd361866b67208b9beb8eb5"
+    },
+    {
+      "bytes": 1985,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/data/eat_data/add_class_target_dataset.py",
+      "sha256": "f6b6e854a4ce7a1732e71c3a69f5c2223826c912b2337cc3d2070101271492e5"
+    },
+    {
+      "bytes": 10380,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/data/eat_data/mae_image_dataset.py",
+      "sha256": "155ff9658ddf98464f64fc6b137dde7ce36e3c032f7e6706cf2dfc073ee8ed3b"
+    },
+    {
+      "bytes": 19962,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/data/eat_data/raw_audio_dataset.py",
+      "sha256": "a762ceec625a2e44c2c28eda966950b03239934e76d693883efd4b6f0fc4fd0b"
+    },
+    {
+      "bytes": 26062,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/data/mert_dataset.py",
+      "sha256": "d77f5c02d6fcfc3dfc53ba0d0cd1a8a1b165024cc5a8f758bd32c9dd73511bc2"
+    },
+    {
+      "bytes": 17753,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/data/utils/data_utils.py",
+      "sha256": "f14d367cf4d17fd05a5d84d555832606edff58f130df48370d26f9da311e7428"
+    },
+    {
+      "bytes": 10406,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/data/utils/mixup.py",
+      "sha256": "f4d2f42be59056f77791fdcc612d4fd0436a1e787332d59c77881e242adfa1e3"
+    },
+    {
+      "bytes": 19982,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/eat/EAT_audio_classification.py",
+      "sha256": "8f6f9828792c62cf12911b533e30a1907a11e2b1f710c9bef05d5b56b138778a"
+    },
+    {
+      "bytes": 31914,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/eat/EAT_pretraining.py",
+      "sha256": "b68088369c52a84c8d14bae0d78e5b294caf8c9431a8f1204d9d23595b221e40"
+    },
+    {
+      "bytes": 188,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/eat/__init__.py",
+      "sha256": "af4630c964d785fd953e64fa42ad93e88b27638717a48446e1c073e70e7d12c0"
+    },
+    {
+      "bytes": 23076,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/eat/base.py",
+      "sha256": "90f2fb4c70092e002ee6f4beb2f7b1cdc0c37cb530cbf02b6576fbd2288c01f1"
+    },
+    {
+      "bytes": 9309,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/eat/images.py",
+      "sha256": "2a75c8747d3b8ec6396f8d912e064f621b1328a66888df6df5b45a6bceba3cc6"
+    },
+    {
+      "bytes": 31061,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/eat/mae.py",
+      "sha256": "aa13b835010348ac7b7493ba650aabadfbc736c8d8fcec0fb4c264a7583ec30b"
+    },
+    {
+      "bytes": 18644,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/eat/modules.py",
+      "sha256": "67f8418e806cfe1171bcadca53578ba773122d4aa8b8e5cb56e3fc14ce0f9097"
+    },
+    {
+      "bytes": 216,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/mert/__init__.py",
+      "sha256": "27e5c7784b1c616c817218ee753f78af655470cb86b2530a55895d970be640a6"
+    },
+    {
+      "bytes": 10594,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/mert/chroma_torch.py",
+      "sha256": "0dea77757869b0d9462517b82ccc165ac2a681ceb8b0c168b67f476797b11548"
+    },
+    {
+      "bytes": 89524,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/mert/mert_model.py",
+      "sha256": "ad35e624bbe1e2e2173c32f1589e278fb21798cc2fa0e423074638bf78cd46aa"
+    },
+    {
+      "bytes": 23549,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/mert/rvq.py",
+      "sha256": "f476f1d693477852c3184ab0e876ca545219b98b74888d4f0205083677a364e6"
+    },
+    {
+      "bytes": 28,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/musicfm/__init__.py",
+      "sha256": "79891eb489dc686445b5f1317b9bf8f0ad4813b0938a9b845c85f5de090eb8da"
+    },
+    {
+      "bytes": 4,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/musicfm/model/__init__.py",
+      "sha256": "dba5166ad9db9ba648c1032ebbd34dcd0d085b50023b839ef5c68ca1db93a563"
+    },
+    {
+      "bytes": 12854,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/musicfm/model/musicfm_25hz.py",
+      "sha256": "3423b19f00d7547bdca59e098a5829a7d28d871c2060c2bc307a8f36fd5aaa95"
+    },
+    {
+      "bytes": 23549,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/musicfm/model/rvq.py",
+      "sha256": "f476f1d693477852c3184ab0e876ca545219b98b74888d4f0205083677a364e6"
+    },
+    {
+      "bytes": 11844,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/musicfm/model/rvq_musicfm.py",
+      "sha256": "2867ae65be4a92ff9c34e5de0ebeffde058943f8d508fa7a14e39f1f8bddc5c4"
+    },
+    {
+      "bytes": 2352,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/musicfm/model/w2v2_config.json",
+      "sha256": "be066c248382ce4af121445dae5537b5a77146688471057e270abea9a709d671"
+    },
+    {
+      "bytes": 4,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/musicfm/modules/__init__.py",
+      "sha256": "dba5166ad9db9ba648c1032ebbd34dcd0d085b50023b839ef5c68ca1db93a563"
+    },
+    {
+      "bytes": 3236,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/musicfm/modules/conv.py",
+      "sha256": "081728976a1218f37dfba8d00e8ab58f9f16136cb9838f64381dec6d5feb5edc"
+    },
+    {
+      "bytes": 1914,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/musicfm/modules/features.py",
+      "sha256": "83b73444f13ec38623cfe8ae36efe80fa6148229f8be8cd9df3ff781e64f3b61"
+    },
+    {
+      "bytes": 97619,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/musicfm/modules/flash_conformer.py",
+      "sha256": "97e7ae1e586d04a2c70407dbf146b5416431feb85f31d72e4e271f3ff59c5dc9"
+    },
+    {
+      "bytes": 3138,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/musicfm/modules/random_quantizer.py",
+      "sha256": "c61838ef7c7e5f77cc413410aa8e503af1d2b575980268f40a88490f491dd706"
+    },
+    {
+      "bytes": 2952,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/models/musicfm/musicfm_model.py",
+      "sha256": "0f62bb2c4b61dc6e8c7452454d0b10abe86d8b45df2a0de36b7a6deff674ed5d"
+    },
+    {
+      "bytes": 16179,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/tasks/mert_pretraining.py",
+      "sha256": "798cc447fef7fd691affa2348c0b288bc37b07699713acae6c3e2ceffea651bf"
+    },
+    {
+      "bytes": 5946,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/mert_fairseq/tasks/pretraining_AS2M.py",
+      "sha256": "1d3e65b3efc6ff563278daea2884b46d6f5dd3816c1859bc3324b3c21274cda1"
+    },
+    {
+      "bytes": 669,
+      "path": "codeclm/tokenizer/Flow1dVAE/our_MERT_BESTRQ/test.py",
+      "sha256": "7148775ba3a676e9175a1ce7f1b79e576c24541bf4ef1f4f0644831a653984fd"
+    },
+    {
+      "bytes": 0,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1767,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/check_stereo.py",
+      "sha256": "d7f8e4e8abdf9679c5b41c32ab125504ad66e00746eab55db4001314821c0ae4"
+    },
+    {
+      "bytes": 611,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/compare_2models.py",
+      "sha256": "a2abf8f7c59e2354cf29ec616bf09b7316387f4487fce7ec0d2708bc3d10db78"
+    },
+    {
+      "bytes": 2201,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/creat_jsonl.py",
+      "sha256": "06dce1c359ab860af0b3e45abf32b12d3d48247ad33f01650c3abfc95c156480"
+    },
+    {
+      "bytes": 315,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/extract_rvq.py",
+      "sha256": "b3713b9fd6a6339064292af441b85a8e2acb263079593209d4be1b372c706e4d"
+    },
+    {
+      "bytes": 486,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/get_1dvae.py",
+      "sha256": "5ee6989a02cf11792a6b2a0e4c86b37496b4ff9da879997fc9655ec302f05eda"
+    },
+    {
+      "bytes": 486,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/get_1dvae_1920.py",
+      "sha256": "5ee6989a02cf11792a6b2a0e4c86b37496b4ff9da879997fc9655ec302f05eda"
+    },
+    {
+      "bytes": 522,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/get_1dvae_large.py",
+      "sha256": "6d41d0284c629963eb9d22f14613f1ab16cff537123b5022f018371c136a1012"
+    },
+    {
+      "bytes": 520,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/get_1dvae_large_melvae.py",
+      "sha256": "7073bf0d9a77bf158c71547c23e6de22eecf3bae0f92c96e6fc6ba11323a9311"
+    },
+    {
+      "bytes": 17258,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/get_bsrnnvae.py",
+      "sha256": "47748af7e26ff22263be7783e13c8aa7c7d2333e5fb75bbe72e0b1df69de751f"
+    },
+    {
+      "bytes": 17916,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/get_bsrnnvae_old.py",
+      "sha256": "8babeff4146e4964324d1135853d64a2f66044b0b265e10552448f30445b5ae8"
+    },
+    {
+      "bytes": 54622,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/get_melvaehifigan48k.py",
+      "sha256": "0f0eb56a5e07a11e211abac93212f79ee96c615f22d24170ab48243ada2e109b"
+    },
+    {
+      "bytes": 4375,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/get_mert_embedding.py",
+      "sha256": "913a06f02fa63a99b4ac561ca0a88a5d5a52e8de928bc64e426c507e2338746e"
+    },
+    {
+      "bytes": 3635,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/get_mulan.py",
+      "sha256": "b114e87340df9ba954bd1ebc903350ebad714494faef8aff07851607f305899e"
+    },
+    {
+      "bytes": 788,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/get_whisper_encoder.py",
+      "sha256": "5947400733690a1195eacf90ad52fb2e654f1774d4790395cf7681ef585a9221"
+    },
+    {
+      "bytes": 2539,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/infer_bsrnnvae441k.py",
+      "sha256": "80281daffe2a00839c85ba934395aebae9d1afadb96812d3cc2b19a1ff72270d"
+    },
+    {
+      "bytes": 2539,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/infer_bsrnnvae441k_vocal.py",
+      "sha256": "01c9d468e3f0abbd20e58dee5198373301086d651166b34a4e1464bcb5920d84"
+    },
+    {
+      "bytes": 1924,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/infer_encodec.py",
+      "sha256": "019dbd74b2b02dde33da51073ab23560bf03af5bd6d0f971e63d4e218a3c4acb"
+    },
+    {
+      "bytes": 1981,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/infer_encodec_speech.py",
+      "sha256": "144dde26014c8f46367f52dd0086e2c835430b00ac716288f63eb5168c18fa20"
+    },
+    {
+      "bytes": 1988,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/infer_encodec_vocal.py",
+      "sha256": "23f50e0d955bb596eacbc1dde27c9889d7c84c0f5f07fa2e67e3f576f43cafe1"
+    },
+    {
+      "bytes": 2932,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/infer_hifigan48k_speech.py",
+      "sha256": "0478785a37b5ee6410f9f781a86146adc0241c4ebf1e45318a970325eda3d203"
+    },
+    {
+      "bytes": 3048,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/infer_hifigan48k_vocal.py",
+      "sha256": "b16be3ee4f89f54863d37cb80ebb23c26adb6e07fe1443009a23d39267b00b3e"
+    },
+    {
+      "bytes": 3199,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/infer_vaehifigan48k.py",
+      "sha256": "a1deafdc5087a7fc99e22a5c6293b2a1f5684a9a575ea3776219a745a482e14d"
+    },
+    {
+      "bytes": 3262,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/infer_vaehifigan48k_soundmusic.py",
+      "sha256": "b103526897f5cdf2f1247a495b93fcb2fe5fe86fad6d30e468c2cb1ba4f72ed7"
+    },
+    {
+      "bytes": 3128,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/infer_vaehifigan48k_speech.py",
+      "sha256": "534d3089cda98a88261feaa7b03fcb97d8cc1910588abbae142cf6adce481fab"
+    },
+    {
+      "bytes": 3244,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/infer_vaehifigan48k_vocal.py",
+      "sha256": "2d8994daad9f66f9e84db7738f544eaa91854a759c6f4b3ba417ae1ee9c5fbc4"
+    },
+    {
+      "bytes": 1792,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/mix.py",
+      "sha256": "2a7e8bd9576deaf89bef367d9e1186050eaf9af023f1ea669b76dd56e6cc1a7c"
+    },
+    {
+      "bytes": 351,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/safetensor2torch.py",
+      "sha256": "1e3a7bb35451e4e46a13b1ab534059d4833443dc99eb40fe14753d190b635b07"
+    },
+    {
+      "bytes": 9187,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/stft.py",
+      "sha256": "7480cdc8a266ee48fc106f39f1bb962f7253f3d50b386eb2493ee4f984f252cb"
+    },
+    {
+      "bytes": 4935,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/torch_tools.py",
+      "sha256": "99afb87b29fc50e8300f293b8acc297b268cde62e45e9306442f8ab33d6ce0bb"
+    },
+    {
+      "bytes": 964,
+      "path": "codeclm/tokenizer/Flow1dVAE/tools/transmodelnorm.py",
+      "sha256": "7e355cbb6730d3537998b5ff6c9cacb3d94d5c0103a9d957ef9dc236b0e9c5f4"
+    },
+    {
+      "bytes": 22,
+      "path": "codeclm/tokenizer/__init__.py",
+      "sha256": "a5b66798fc753cfe55795df8e346213f75829bc5a2abe073eceed0a2a0884be4"
+    },
+    {
+      "bytes": 8826,
+      "path": "codeclm/tokenizer/audio_tokenizer.py",
+      "sha256": "95f49870e8ee1d5666ff798b149dae486a4785f3bb733c1b1902cda2a8751334"
+    },
+    {
+      "bytes": 5428,
+      "path": "codeclm/trainer/codec_song_pl.py",
+      "sha256": "6d0e1e658af1321c7b1d3fe49df68a1fbe437b337869e46294d392eac6f49459"
+    },
+    {
+      "bytes": 1295,
+      "path": "codeclm/utils/autocast.py",
+      "sha256": "ba23834c62d978c0f9db252b0c0e6ab1ca0ac2dae4076b8253c6320878f0f571"
+    },
+    {
+      "bytes": 22366,
+      "path": "codeclm/utils/offload_profiler.py",
+      "sha256": "ae4c7bccabedb94f4ac1cc2cf053cb8b8b15b0740d3ec92eaa20cdbbd42165da"
+    },
+    {
+      "bytes": 8300,
+      "path": "codeclm/utils/utils.py",
+      "sha256": "7b90f1a542330f8ad7f7205a2cdc7ed1ea9f8c9ad07a2186515846b6faa7b257"
+    },
+    {
+      "bytes": 224,
+      "path": "conf/vocab.yaml",
+      "sha256": "f1a64df2644700c6d5cfb995d688a8549e47fbf7edb55473af2581f284dad8a7"
+    },
+    {
+      "bytes": 28515,
+      "path": "generate.py",
+      "sha256": "17ee107ebe5c298bbba7de114ee92986ae3e3d74929793228e6e39a0abc7d38e"
+    },
+    {
+      "bytes": 463,
+      "path": "requirements.txt",
+      "sha256": "b19716137acefee8c05bbb90f892a0bccfd7618b61d163f775bae7ceb6bebe7c"
+    },
+    {
+      "bytes": 212,
+      "path": "requirements_nodeps.txt",
+      "sha256": "9a1abad0c0be2afb635275342a25ef8fd5df045d5cd4487c8a49dcad81bc449a"
+    },
+    {
+      "bytes": 0,
+      "path": "third_party/demucs/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "path": "third_party/demucs/models/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 12682,
+      "path": "third_party/demucs/models/apply.py",
+      "sha256": "206bb1884860feac2321bb554e8ab90eb0da04ff3e3ec216fc8f3e3af0d04de4"
+    },
+    {
+      "bytes": 10325,
+      "path": "third_party/demucs/models/audio.py",
+      "sha256": "5c471736f0bfb1468209b77745371428085013efcd7a6268c3d174d852d3057e"
+    },
+    {
+      "bytes": 17472,
+      "path": "third_party/demucs/models/demucs.py",
+      "sha256": "23bcbab989db4fec835179923a110f2a941703cb8fc23fe12459f72a5ca58ae0"
+    },
+    {
+      "bytes": 37975,
+      "path": "third_party/demucs/models/htdemucs.py",
+      "sha256": "6b046327ee0cf6541da27d28c8d989581d519430da60c62a43a8889194990cb4"
+    },
+    {
+      "bytes": 1110,
+      "path": "third_party/demucs/models/pretrained.py",
+      "sha256": "554f8976cca7f8db57a26fef7e6ba0e1efea943cf65f982b3874646070f2d6c4"
+    },
+    {
+      "bytes": 1436,
+      "path": "third_party/demucs/models/spec.py",
+      "sha256": "6e572cdbc778ed2286056d3e43a3a4bf0c248b63976e4a439d95ae1288ba7154"
+    },
+    {
+      "bytes": 4141,
+      "path": "third_party/demucs/models/states.py",
+      "sha256": "09159ed3fb789ea84c26fa7160bb3a20cb4d1a3e24f58f361afe7b6dc04e9aa1"
+    },
+    {
+      "bytes": 25787,
+      "path": "third_party/demucs/models/transformer.py",
+      "sha256": "130a387f6245120cb0892c78d7363db01360dda5d00a852c50f87d5df774f2e2"
+    },
+    {
+      "bytes": 3693,
+      "path": "third_party/demucs/models/utils.py",
+      "sha256": "18cfd73799f3db5d04db1a78a9a6e3a92204630008657ffe30358562fff05107"
+    },
+    {
+      "bytes": 3262,
+      "path": "third_party/stable_audio_tools/.gitignore",
+      "sha256": "3de2a31c91aaf56d59a421b6ef06550dc332188ccf572e3d302c62cda3008170"
+    },
+    {
+      "bytes": 1090,
+      "path": "third_party/stable_audio_tools/LICENSE",
+      "sha256": "d64b03443eebf41b3d02b13f5d325414f1191d7e2f911371bfdfd84ba89551e4"
+    },
+    {
+      "bytes": 1087,
+      "path": "third_party/stable_audio_tools/LICENSES/LICENSE_ADP.txt",
+      "sha256": "5d6788254808ec66b56686be55669bdc62c13f195615da9a2364d2fd0c499da5"
+    },
+    {
+      "bytes": 11556,
+      "path": "third_party/stable_audio_tools/LICENSES/LICENSE_AURALOSS.txt",
+      "sha256": "5ad8c213095c573921d7388edf93f6a9f54490b8ebf3b165ae8ef1947cf70846"
+    },
+    {
+      "bytes": 1093,
+      "path": "third_party/stable_audio_tools/LICENSES/LICENSE_DESCRIPT.txt",
+      "sha256": "d98ea1a1aeab7edc84add2d340fee60ef98036fd56f5a07d6063f81193f7d95a"
+    },
+    {
+      "bytes": 1107,
+      "path": "third_party/stable_audio_tools/LICENSES/LICENSE_META.txt",
+      "sha256": "98d5cea9c8ead20362a25feca7268effc2dd31baabdfe45c20d09020ab41e7b4"
+    },
+    {
+      "bytes": 1096,
+      "path": "third_party/stable_audio_tools/LICENSES/LICENSE_NVIDIA.txt",
+      "sha256": "d766006d0f14720c3e0a0225a7ce82fa34cf97ac99c85e83b3c599b3a7c19cb6"
+    },
+    {
+      "bytes": 1085,
+      "path": "third_party/stable_audio_tools/LICENSES/LICENSE_XTRANSFORMERS.txt",
+      "sha256": "b6dfc5d75119fa1be9d05621d99de56123fb56b0e76dea3d69abb3764f0c3e77"
+    },
+    {
+      "bytes": 3735,
+      "path": "third_party/stable_audio_tools/config/model_1920.json",
+      "sha256": "97164ccdfa02b7e1297cf1cb9547ea4abc48db0061452d589e9240dc10c31eb4"
+    },
+    {
+      "bytes": 3733,
+      "path": "third_party/stable_audio_tools/config/model_config.json",
+      "sha256": "cea3122f302c0a5871a611b78a3b526a24905f6ef1472cb680388ab158a34deb"
+    },
+    {
+      "bytes": 1210,
+      "path": "third_party/stable_audio_tools/defaults.ini",
+      "sha256": "8d4c15da9139df05bc973ea42591e72ef23677df10b74602a656441089c963ee"
+    },
+    {
+      "bytes": 82,
+      "path": "third_party/stable_audio_tools/pyproject.toml",
+      "sha256": "0fafa3acbe492062852b8ffcdd77fed5fc9813b2d616dcf2b612bb0d24606f8a"
+    },
+    {
+      "bytes": 1604,
+      "path": "third_party/stable_audio_tools/run_gradio.py",
+      "sha256": "312bb5ccfe356477cf66166d552fd1a32a7f7e8278ccaac832bc528f73526ebf"
+    },
+    {
+      "bytes": 630,
+      "path": "third_party/stable_audio_tools/scripts/ds_zero_to_pl_ckpt.py",
+      "sha256": "4a5cc5e4b7598bbac9a34777fcc5a89960de96a1c5e1867aba91a3c3f999e566"
+    },
+    {
+      "bytes": 1333,
+      "path": "third_party/stable_audio_tools/setup.py",
+      "sha256": "4f8f68d058ea7c795c35a8c80976c82876484400931be745890160cd9a61ce68"
+    },
+    {
+      "bytes": 136,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/__init__.py",
+      "sha256": "3615c2a5ae16b22b77c6f23802e37187ff76de9ccfa3359cb26737c2fa720fa1"
+    },
+    {
+      "bytes": 118,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/configs/dataset_configs/custom_metadata/custom_md_example.py",
+      "sha256": "642cf7f29a0efe8e85a8da237065efadfbe7ac908e6f547a8d49707e68a8105c"
+    },
+    {
+      "bytes": 243,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/configs/dataset_configs/local_training_example.json",
+      "sha256": "04d78bcb9904801eada075ba50a7258e55da7c18dc7f66763b8b6369b6203fd6"
+    },
+    {
+      "bytes": 203,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/configs/dataset_configs/s3_wds_example.json",
+      "sha256": "feae22fe85d3cc2b05a56b50d34740749cf07c2e1cef3f0564ed2e4b7ebcfbcf"
+    },
+    {
+      "bytes": 2064,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/configs/model_configs/autoencoders/dac_2048_32_vae.json",
+      "sha256": "d71f665465a7efb348e908e0126603c1b8d05de25d13098cdbc735aa5f56ddaf"
+    },
+    {
+      "bytes": 2628,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/configs/model_configs/autoencoders/encodec_musicgen_rvq.json",
+      "sha256": "11451b4cf40dd2f07cf962f65f562513bbfd51f390edbfeb70e7b0a7b16e3377"
+    },
+    {
+      "bytes": 3256,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/configs/model_configs/autoencoders/stable_audio_1_0_vae.json",
+      "sha256": "8a04a973a1c866ec8543c8b4eefc06ef9493b477e2af8763a42445887852c78e"
+    },
+    {
+      "bytes": 3733,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/configs/model_configs/autoencoders/stable_audio_2_0_vae.json",
+      "sha256": "773a5bf251f484c9d9d28c14fe1119d790c3aaccccea0d5bb09017912fd8b9ba"
+    },
+    {
+      "bytes": 3528,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/configs/model_configs/autoencoders/stable_audio_vae_1920.json",
+      "sha256": "f2bb91761a4d4bdf65c3c65397d0abf7e94455b3cffd9b68e72ed90f8e7c0142"
+    },
+    {
+      "bytes": 363,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/configs/model_configs/dance_diffusion/dance_diffusion_base.json",
+      "sha256": "deeb971d8f0af618405d2542ea0bafdf5da6c23c45a69947617f2495d39f8948"
+    },
+    {
+      "bytes": 363,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/configs/model_configs/dance_diffusion/dance_diffusion_base_16k.json",
+      "sha256": "f18282e3cc0eb620a28e547a967add6058c45b002da1a317e00feb83a59aa3e6"
+    },
+    {
+      "bytes": 363,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/configs/model_configs/dance_diffusion/dance_diffusion_base_44k.json",
+      "sha256": "4db10d690708fa4246666da437bba3a36305894aaa2a95ea5272f7d7282d11a0"
+    },
+    {
+      "bytes": 364,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/configs/model_configs/dance_diffusion/dance_diffusion_large.json",
+      "sha256": "cd7c5c400b4d1e89fcf8c424dce8907624865dd4565a3391dbe88f4cb724ceb4"
+    },
+    {
+      "bytes": 3984,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/configs/model_configs/txt2audio/stable_audio_1_0.json",
+      "sha256": "770d89b95325b64a983991915280e0aba6521d38db03e76e941414ccf72acccc"
+    },
+    {
+      "bytes": 4641,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/configs/model_configs/txt2audio/stable_audio_2_0.json",
+      "sha256": "fa76f353d0e46d8c262dd2ba70a0bbe31c8b5c6abc39627519a2b6884095233e"
+    },
+    {
+      "bytes": 0,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/data/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 25095,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/data/dataset.py",
+      "sha256": "4f94650ab8a162cc6df04ac74f5e602ec506d686fade4d91932dca0d52ee3b04"
+    },
+    {
+      "bytes": 3331,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/data/utils.py",
+      "sha256": "6665e1f5c1f9c7c8e593c1633a2a00feaa71dc4968866d2aad9fedca453a68c5"
+    },
+    {
+      "bytes": 0,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/inference/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 12364,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/inference/generation.py",
+      "sha256": "efff46a2d9dc7cf844ab7621b00ad8e6e111975b0108fd501428dcc1dff0ea45"
+    },
+    {
+      "bytes": 9565,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/inference/sampling.py",
+      "sha256": "9f9beafc961774afad8084829120f31a0d981f283dce6b667478f36ded8b5af1"
+    },
+    {
+      "bytes": 1013,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/inference/utils.py",
+      "sha256": "a12ace66bb3972c44c32e15a6c17976088b056d08427897f009d2a9ed4b97f8a"
+    },
+    {
+      "bytes": 0,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/interface/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 27740,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/interface/gradio.py",
+      "sha256": "1d2d1878a2e0d1fdbb3f4dd4e6de430e7a7971a49a1add0e72eb9c8bf0a47bd8"
+    },
+    {
+      "bytes": 76,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/__init__.py",
+      "sha256": "a2b31933f3dc05807497a1454438a0231563c0c098e94373e08d958395324ffb"
+    },
+    {
+      "bytes": 57001,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/adp.py",
+      "sha256": "355738b28c3b0ce37eadf04ee36bcc38cace3b80ef5102cb82f40f3b478d3bd8"
+    },
+    {
+      "bytes": 32956,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/autoencoders.py",
+      "sha256": "556a34bbf96db454eecb7e80004738ae36946b887e9bceeafcd8979852a73f64"
+    },
+    {
+      "bytes": 11864,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/blocks.py",
+      "sha256": "a2e05de48a7fea466ef8c7327d93077c3ee1c7c34dfda444bebbc21153e1e190"
+    },
+    {
+      "bytes": 10804,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/bottleneck.py",
+      "sha256": "ed7b27bf882edb40ea402026f2461a1fec4d87c99e7284b2ce9ae1e0a4ea8acf"
+    },
+    {
+      "bytes": 28752,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/codebook_patterns.py",
+      "sha256": "d9014fb7d996f15fcf996593d812d74027e16e3bf8c8b350bad291bfda8b4db6"
+    },
+    {
+      "bytes": 22015,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/conditioners.py",
+      "sha256": "9417e9c977a0069cb269c9739d819ee4bad62d05b8437c135cf691c6c47b75bd"
+    },
+    {
+      "bytes": 25554,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/diffusion.py",
+      "sha256": "abae6ca85783d63e3088914983ee905edf5ba7f2b00e7a4a59840ce3aa5ba2a9"
+    },
+    {
+      "bytes": 2620,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/diffusion_prior.py",
+      "sha256": "0370cf1fc01996a67d25bf7bd329a93b522580f0f22fb204122f5231eb5deebe"
+    },
+    {
+      "bytes": 18128,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/discriminators.py",
+      "sha256": "bf70f5589a3eaf59c81a6f251a9996bc9b2bc3c45f670824b6ea2a7bddd37537"
+    },
+    {
+      "bytes": 15078,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/dit.py",
+      "sha256": "9b168cc0468293ea0b92df21fe7d9e10ec769fdab7e183e34d5ed7d98979e0ab"
+    },
+    {
+      "bytes": 6458,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/factory.py",
+      "sha256": "bc7da2701fb52e16852cd02743b2f108e2ee12710700534369ec424b890f0123"
+    },
+    {
+      "bytes": 22118,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/lm.py",
+      "sha256": "b0d6a3868a5a2ef6cf3402860f49e6b6d679ea3b8835dd85ec6c1cc59b7dcc54"
+    },
+    {
+      "bytes": 6087,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/lm_backbone.py",
+      "sha256": "f6c60fccb80f36d0ae879d95ad7dc2b24315392fa77dc684922f850b20d36923"
+    },
+    {
+      "bytes": 8566,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/local_attention.py",
+      "sha256": "6862e80303f5ec06c70527a2784f4f96036997ed4f572e2be524358ecbefd980"
+    },
+    {
+      "bytes": 13630,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/pqmf.py",
+      "sha256": "14f8b400d8368dfffa5f97ac778944a9d05c6a739733f3626087b47c820ea995"
+    },
+    {
+      "bytes": 861,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/pretrained.py",
+      "sha256": "cc619aac39505140ea69dae09fafb421c37cac3c222730f0f2b268f7dbd195c6"
+    },
+    {
+      "bytes": 8694,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/pretransforms.py",
+      "sha256": "48cab383773c4d5da326fd4079ae3b893433774956a52e2b0bbd6dff292323c6"
+    },
+    {
+      "bytes": 27305,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/transformer.py",
+      "sha256": "31905fc7ce09a17bb1c1da756acd93b4ab9f71de2014f45548a9fa15f1b6b25c"
+    },
+    {
+      "bytes": 3491,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/utils.py",
+      "sha256": "f44b9080c3bdb3bf1326de43378d7b695d5dd774d73c9676e617da74c32c0c48"
+    },
+    {
+      "bytes": 3321,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/models/wavelets.py",
+      "sha256": "fec03ac11403eecc5b00a74dbcf5e47f7ea0c5977b5ac18d1d8edcdf848b3c1b"
+    },
+    {
+      "bytes": 92,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/training/__init__.py",
+      "sha256": "1feed7b95f2c5400937f7ad9cb0512a7c314a767c6fd99816a49d890df134dba"
+    },
+    {
+      "bytes": 18862,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/training/autoencoders.py",
+      "sha256": "c07c026decb96aa6f1d3ac7f25c0d36805a2a947f35e08fb2f915f2d10787eb0"
+    },
+    {
+      "bytes": 58048,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/training/diffusion.py",
+      "sha256": "ba0b649ece29d5d5167686ba47ebcfd0662899eb5e27ecf19834730ad9a3d515"
+    },
+    {
+      "bytes": 11121,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/training/factory.py",
+      "sha256": "5578f8e7a833ad5b952faf9cc5c46e0a81219d66ab1b9e5e381588fb7776a19c"
+    },
+    {
+      "bytes": 10341,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/training/lm.py",
+      "sha256": "cf9fd9f0d4709b8e206c4dbfaedfb349c26aba57775026df3ffd0fd748931cfa"
+    },
+    {
+      "bytes": 21,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/training/losses/__init__.py",
+      "sha256": "b9ee97e89e05f6dbbe4b10207be8f24e76422784f6f4a64fb040ca7e805ec276"
+    },
+    {
+      "bytes": 24233,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/training/losses/auraloss.py",
+      "sha256": "543eb0ff2c16dbe0c9b87e26e9c940f9306a717eebc29940145dd1fbc9435584"
+    },
+    {
+      "bytes": 3029,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/training/losses/losses.py",
+      "sha256": "e62be3dc59a052785c8cdc04f808d604b85e33adc6d43e09ba749d43831bfacb"
+    },
+    {
+      "bytes": 4256,
+      "path": "third_party/stable_audio_tools/stable_audio_tools/training/utils.py",
+      "sha256": "0efa242eec20fdeca72bc3ac11a2538afe117cccf3a0dc004800a2f00e8e41de"
+    },
+    {
+      "bytes": 4931,
+      "path": "third_party/stable_audio_tools/train.py",
+      "sha256": "2cb2ab9c5b6f2cd9e3874859afc135682745864fcaf454580c766f3b0e9122ff"
+    },
+    {
+      "bytes": 5644,
+      "path": "third_party/stable_audio_tools/unwrap_model.py",
+      "sha256": "c4dcf465f24f93846e88c7ba3c157336e7d20c856a24f10203bc1efb30a59910"
+    }
+  ]
+}

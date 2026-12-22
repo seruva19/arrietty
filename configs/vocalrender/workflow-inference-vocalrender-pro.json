@@ -1,0 +1,172 @@
+{
+  "version": 8,
+  "name": "VocalRender vocalrender_pro Inference",
+  "nodes": [
+    {
+      "id": "model",
+      "type": "model_vocalrender",
+      "params": {
+        "model_variant": "vocalrender_pro",
+        "checkpoints_dir": "checkpoints/vocalrender"
+      },
+      "position": {
+        "x": 320.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "model-assets",
+      "type": "assets_vocalrender",
+      "params": {
+        "download_checkpoints": false,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 620.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "runtime_vocalrender",
+      "params": {
+        "device": "cpu",
+        "precision": "fp32",
+        "auto_download_checkpoints": false,
+        "batch_size": 1,
+        "gradient_accumulation": 1,
+        "epochs": 4,
+        "max_grad_norm": 1.0
+      },
+      "position": {
+        "x": 920.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "offload_encoder",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "VocalRender vocalrender_pro Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "",
+        "selected_checkpoint_step": null
+      },
+      "position": {
+        "x": 2340.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "inference",
+      "type": "inference_vocalrender",
+      "params": {
+        "audio_output_sample_rate": 0,
+        "audio_output_channels": 0,
+        "compare_base": false,
+        "audio_output": "inference",
+        "output_policy": "run_relative",
+        "workflow_output_dir": "output/node-vocalrender"
+      },
+      "position": {
+        "x": 1240.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "condition",
+      "type": "vocalrender_condition",
+      "params": {
+        "engine": "cpu",
+        "midi_path": "",
+        "upstream_source": "",
+        "native_checkpoint": "",
+        "prompt": "One solo singer, softly and clearly",
+        "lyrics": "Dawn is breaking",
+        "reference_audio": "",
+        "score_path": ""
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 80.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "inference",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "condition",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "prompt"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "inference",
+      "target_port": "checkpoints"
+    }
+  ]
+}

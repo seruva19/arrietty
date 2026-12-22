@@ -1,0 +1,6 @@
+# CPU runtime for the folk-rnn backend.
+constraint-dependencies = ["torch==2.8.0+cpu", "torchaudio==2.8.0+cpu"]
+
+[[index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"

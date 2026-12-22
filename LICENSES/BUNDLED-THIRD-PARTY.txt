@@ -1,0 +1,16 @@
+LicenseRef-Arrietty-Bundled-Third-Party
+
+Arrietty source and wheel releases contain third-party material under separate,
+component-scoped terms. This LicenseRef identifies that bundled collection for
+package metadata. It is not a license grant and does not replace, combine, or expand
+the rights provided by any component's terms.
+
+THIRD_PARTY_NOTICES.md maps each component to its origin, retained source location,
+and declared terms. The authoritative license and notice texts remain beside their
+components under vendor/ and src/arrietty/vendors/. Installed wheels retain those
+texts in package metadata and carry the vendored source under arrietty/_vendor/.
+
+Some component terms restrict use or redistribution. vendor/Shao has no published
+upstream source-code license; this LicenseRef grants no rights to it. Review the
+applicable retained texts before using, modifying, or redistributing any bundled
+third-party material.

@@ -1,0 +1,20 @@
+project_name: melodyflow-fit
+output_dir: ../../outputs/melodyflow
+dataset:
+  manifest_csv: samples.csv
+trainer:
+  backend: melodyflow
+  model_variant: melodyflow_t24_30secs
+  checkpoints_dir: ../../checkpoints/melodyflow
+  device: cpu
+  precision: fp32
+  epochs: 4
+  learning_rate: 0.03
+  batch_size: 1
+  auto_download_checkpoints: false
+lora:
+  rank: 4
+  alpha: 4
+  target_modules: waveform_projection
+audio_midi:
+  engine: cpu

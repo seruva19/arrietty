@@ -1,0 +1,59 @@
+project_name: musecoco-lora
+output_dir: outputs/musecoco
+
+run_mode: train
+
+dataset:
+  # Columns: id, midi_path. Multitrack MIDI; upstream's extractor transposes each song to C major / A minor, cuts it
+  # into pieces of up to 16 bars and reads instruments, tempo, meter, key, bars, pitch range, rhythm and duration.
+  manifest_csv: datasets/example-manifest.csv
+
+musecoco:
+  midi_column: midi_path
+
+  # --- generation: an English description, and/or attributes that override what the classifier reads from it ---
+  prompt: ""                  # e.g. "A slow minor-key waltz for piano and strings, about 8 bars."
+  instruments: []             # piano, keyboard, percussion, organ, guitar, bass, violin, viola, cello, harp, strings, voice,
+                              # trumpet, trombone, tuba, horn, brass, sax, oboe, bassoon, clarinet, piccolo, flute, pipe,
+                              # synthesizer, ethnic_instruments, sound_effects, drum
+  genres: []                  # new_age, electronic, rap, religious, international, easy_listening, avant_garde, rnb, latin,
+                              # children, jazz, classical, comedy_spoken, pop_rock, reggae, stage, folk, blues, vocal,
+                              # holiday, country, symphony
+  tempo: ""                   # slow (<= 76 BPM) | moderate | fast (>= 120 BPM)
+  time_signature: ""          # 4/4 | 2/4 | 3/4 | 1/4 | 6/8 | 3/8
+  key: ""                     # major | minor
+  bars: ""                    # 1-4 | 5-8 | 9-12 | 13-16
+  rhythm_intensity: ""        # low | medium | high
+  num_samples: 1
+  top_k: 15
+  temperature: 1.0
+  min_length: 512
+  max_length: 2560
+  positions: upstream_inference   # upstream_inference (as upstream generates) | training (as it was trained)
+  soundfont_path: ""
+
+trainer:
+  backend: musecoco
+  model_variant: musecoco-1billion
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/MuseCoco
+  device: cuda
+  precision: bf16
+  epochs: 4
+  batch_size: 2
+  gradient_accumulation: 1
+  learning_rate: 0.0002
+  warmup_steps: 0
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, out_proj]
+
+eval:
+  seed: 0

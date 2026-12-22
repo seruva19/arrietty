@@ -1,0 +1,20 @@
+project_name: auffusion-fit
+output_dir: ../../outputs/auffusion
+dataset:
+  manifest_csv: samples.csv
+trainer:
+  backend: auffusion
+  model_variant: auffusion_full
+  checkpoints_dir: ../../checkpoints/auffusion
+  device: cpu
+  precision: fp32
+  epochs: 4
+  learning_rate: 0.03
+  batch_size: 1
+  auto_download_checkpoints: false
+lora:
+  rank: 4
+  alpha: 4
+  target_modules: waveform_projection
+audio_midi:
+  engine: cpu

@@ -1,0 +1,46 @@
+project_name: arrietty-mupt
+output_dir: ../../output/mupt
+run_mode: train
+
+dataset:
+  # One row per ABC score. Paths resolve against this CSV.
+  manifest_csv: ../../datasets/example-manifest.csv
+
+mupt:
+  abc_column: abc_path
+  context_length: 2048
+  max_new_tokens: 1024
+  top_k: 0
+  top_p: 0.95
+  temperature: 1.0
+  # Refuses a corpus the released vocabulary does not cover rather than training on noise.
+  max_unknown_ratio: 0.02
+  soundfont_path: ""
+
+trainer:
+  backend: mupt
+  model_variant: mupt-190m
+  checkpoints_dir: ../../checkpoints/mupt
+  device: cuda
+  precision: bf16
+  epochs: 4
+  batch_size: 1
+  gradient_accumulation: 8
+  learning_rate: 0.0001
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj
+
+eval:
+  # MuPT continues a score, so the prompt is an ABC header rather than a description.
+  style_prompt: "X:1\nL:1/8\nQ:1/4=120\nM:4/4\nK:C\nV:1\n"
+  seed: 0
+  adapter_path: ../../output/mupt/final_adapter
+  audio_output: ../../output/mupt/sample.wav

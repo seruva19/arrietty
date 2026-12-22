@@ -1,0 +1,19 @@
+# Isolated uv environment constraints for VoxCPM2 (openbmb/VoxCPM2, Apache-2.0).
+# Native 48 kHz tokenizer-free continuous voice synthesis, cloning, and VoiceDesign across 30+ languages.
+index-strategy = "unsafe-first-match"
+constraint-dependencies = [
+  "torch>=2.5",
+  "torchaudio>=2.5",
+  "numpy>=1.26,<3",
+  "transformers>=4.51",
+  "huggingface-hub>=0.28",
+  "safetensors>=0.5",
+  "soundfile>=0.12",
+  "soxr>=0.5",
+  "einops>=0.8",
+]
+
+[[index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true

@@ -1,0 +1,55 @@
+project_name: vampnet-lora
+output_dir: outputs/vampnet
+run_mode: train
+
+dataset:
+  # Audio and nothing else - VampNet has no text encoder.
+  manifest_csv: datasets/example-manifest.csv
+
+vampnet:
+  audio_column: audio_path
+  clip_seconds: 10.0
+  # One stage at a time, so the adapter records which of the two it belongs to.
+  # `coarse` writes the first four codebooks; `coarse2fine` fills the other ten.
+  stage: coarse
+
+  # The mask is the control surface - there is no prompt.
+  # Keep every 7th timestep: the rhythm and broad harmony survive, the texture is
+  # rewritten. Set to 0 to resample everything.
+  periodic_prompt: 7
+  # Hold the first three codebooks fixed, so only the finer detail changes. At 4 the
+  # coarse model has nothing left to write and hands back the source.
+  upper_codebook_mask: 3
+  prefix_seconds: 0.0
+  suffix_seconds: 0.0
+  mask_dropout: 0.0
+
+  sampling_steps: 12
+  temperature: 1.0
+  typical_filtering: true
+  typical_mass: 0.15
+  top_p: 0.0
+
+trainer:
+  backend: vampnet
+  model_variant: vampnet-base
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/VampNet
+  device: cuda
+  precision: fp32
+  epochs: 8
+  batch_size: 2
+  gradient_accumulation: 4
+  learning_rate: 0.0001
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: w_qs,w_ks,w_vs,fc
+
+eval:
+  seed: 0

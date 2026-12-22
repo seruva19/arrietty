@@ -1,0 +1,65 @@
+project_name: prompt-singer-voice
+output_dir: outputs/prompt_singer
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path, phones, phone_durations, gender, and optionally pitch, volume, prompt.
+  # Mandarin singing up to 13 s. phones are pinyin initials and finals with AP (breath) and SP (silence), space-separated,
+  # with phone_durations in seconds, one per phone (GTSinger's ph / ph_durs fit directly; _zh, <AP>, <SP> are accepted).
+  # gender: male | female. pitch (vocal range for that gender): high | low. volume: low | medium | high - without it,
+  # every step draws a volume and rescales the recording to it, as upstream does.
+  manifest_csv: datasets/example-manifest.csv
+
+prompt_singer:
+  audio_column: audio_path
+  phones_column: phones
+  phone_durations_column: phone_durations
+  gender_column: gender
+  pitch_column: pitch
+  volume_column: volume
+  prompt_column: prompt
+  f0_extractor: harvest
+  # upstream drops one or two prompt attributes with this probability when a row has no volume label;
+  # its README reports that 0 can control better
+  attribute_drop: 0.05
+
+  # --- generation: the score and the prompt ---
+  phones: ""
+  phone_durations: ""
+  notes: ""              # MIDI per phone (0 unvoiced); or leave empty and set melody_path
+  melody_path: ""        # a sung recording whose pitch contour to follow
+  prompt: ""             # e.g. "Can you compose a song with a female vocalist?"
+  gender: ""             # or compose the prompt from labels with upstream's templates
+  pitch: ""
+  volume: ""
+  pitch_from: prompt     # prompt: the model picks the register; score: the notes' average pitch is written in
+  pitch_shift: 0         # semitones, with pitch_from: score
+  temperature: 0.8
+  top_k: 0
+
+trainer:
+  backend: prompt_singer
+  model_variant: prompt-singer-flant5-large
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/PromptSinger
+  device: cuda
+  precision: bf16
+  epochs: 10
+  batch_size: 4
+  gradient_accumulation: 1
+  learning_rate: 0.0001
+  warmup_steps: 0
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 16
+  dropout: 0.0
+  target_modules: [c_attn, attn.c_proj]
+
+eval:
+  seed: 0

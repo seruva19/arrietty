@@ -1,0 +1,25 @@
+# Isolated uv environment constraints for STAGE (giorgioskij/stage, arXiv:2504.05690).
+# Upstream pins x-transformers==1.26.0 alongside torch>=2.7.1 and transformers>=4.53.1.
+index-strategy = "unsafe-first-match"
+constraint-dependencies = [
+  "torch>=2.7.1",
+  "torchaudio>=2.7.1",
+  "torchvision>=0.22.1",
+  "transformers>=4.53.1",
+  "x-transformers==1.26.0",
+  "lightning>=2.5.2",
+  "laion-clap>=1.1.7",
+  "librosa>=0.11.0",
+  "pylibrb>=0.1.2",
+  "loralib>=0.1.2",
+  "frozendict>=2.4.6",
+  "sentencepiece>=0.2.0",
+  "soundfile>=0.13.1",
+  "safetensors>=0.4",
+  "matplotlib>=3.7",
+]
+
+[[index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true

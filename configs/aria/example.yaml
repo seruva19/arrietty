@@ -1,0 +1,53 @@
+project_name: aria-medium-transfer
+output_dir: outputs/aria
+run_mode: train
+
+dataset:
+  # CSV column `midi_path`: expressive MIDI performances. Aria was trained
+  # primarily on solo piano; other General MIDI tracks tokenize but are OOD.
+  manifest_csv: datasets/example-manifest.csv
+
+aria:
+  midi_column: midi_path
+  max_seq_len: 2048
+  pitch_augmentation: 5
+  apply_augmentation: true
+
+  # Required for `run_mode: generate`.
+  prompt_midi: ""
+  prompt_duration_seconds: 15.0
+  max_new_tokens: 2048
+  temperature: 0.98
+  min_p: 0.035
+  top_p: null
+  force_end: true
+  num_outputs: 1
+  soundfont_path: ""
+
+trainer:
+  backend: aria
+  # The generation-tuned checkpoint is the default; medium-base is also pinned.
+  model_variant: medium-gen
+  checkpoints_dir: checkpoints/aria
+  device: cuda
+  precision: bf16
+  epochs: 3
+  batch_size: 1
+  gradient_accumulation: 8
+  learning_rate: 0.0003
+  warmup_steps: 200
+  weight_decay: 0.1
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  save_every: 1
+
+lora:
+  rank: 8
+  alpha: 16
+  dropout: 0.05
+  # All five real attention/MLP projection families, 80 modules total.
+  target_modules: mixed_qkv,att_proj_linear,ff_gate_proj,ff_up_proj,ff_down_proj
+
+eval:
+  seed: 0
+

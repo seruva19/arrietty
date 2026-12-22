@@ -1,0 +1,15 @@
+# YuE2 requires matching PyTorch and Torchaudio 2.10 wheels.
+index-strategy = "unsafe-first-match"
+constraint-dependencies = [
+  "torch==2.10.0+cu126",
+  "torchaudio==2.10.0+cu126",
+]
+
+[[index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+
+[[index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true

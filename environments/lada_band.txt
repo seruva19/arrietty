@@ -1,0 +1,9 @@
+accelerate==1.14.0
+huggingface_hub==1.7.0
+numpy==1.26.4
+peft==0.18.1
+safetensors==0.8.0
+soundfile==0.14.0
+torch==2.7.1+cu126
+torchaudio==2.7.1+cu126
+transformers==5.12.0

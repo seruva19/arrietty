@@ -1,0 +1,20 @@
+{
+  "emb_size": 512,
+  "rnn_hidden": 1024,
+  "rnn_layers": 2,
+  "kind": "gru",
+  "mlp_layers": 2,
+  "dropout": 0.1,
+  "norm": "layer",
+  "num_pitches": 128,
+  "num_instruments": 320,
+  "time_sines": 128,
+  "vel_sines": 128,
+  "time_bounds": [
+    0,
+    10
+  ],
+  "time_components": 32,
+  "time_res": 0.01,
+  "vel_components": 16
+}

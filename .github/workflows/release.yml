@@ -1,0 +1,198 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Create/upload GitHub Release assets (only valid on a v*.*.* tag)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build-distributions:
+    name: Build & verify wheel, sdist, and checksums
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Build and verify frontend bundle
+        run: |
+          python -m pip install --upgrade pip pyyaml
+          npm ci
+          npm run check
+          npm run licenses:frontend -- --check
+          npm run test:ui
+          npm run build
+
+      - name: Build wheel and sdist with UTF-8 parity verification
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build --sdist --wheel --outdir dist
+          python -m twine check dist/*
+          mkdir -p .sdist-rebuild rebuilt-dist package-receipts
+          python - <<'PY'
+          import glob, tarfile
+          sdist = glob.glob("dist/*.tar.gz")[0]
+          with tarfile.open(sdist, "r:gz") as archive:
+              archive.extractall(".sdist-rebuild", filter="data")
+          PY
+          sdist_root=$(find .sdist-rebuild -mindepth 1 -maxdepth 1 -type d -print -quit)
+          test -n "$sdist_root"
+          python -m build --wheel --outdir rebuilt-dist "$sdist_root"
+          python -m twine check rebuilt-dist/*.whl
+          python scripts/compare_wheel_payloads.py \
+            --direct dist/*.whl \
+            --rebuilt rebuilt-dist/*.whl \
+            --sdist dist/*.tar.gz \
+            --receipt package-receipts/wheel-payload-parity.json
+
+      - name: Verify version parity and release tag
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import tomllib
+          from pathlib import Path
+
+          py_ver = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+          fe_ver = json.loads(Path("package.json").read_text(encoding="utf-8"))["version"]
+          if py_ver != fe_ver:
+              raise SystemExit(f"Version mismatch: pyproject.toml={py_ver} vs package.json={fe_ver}")
+          ref_name = os.environ.get("GITHUB_REF_NAME", "")
+          if os.environ.get("GITHUB_REF", "").startswith("refs/tags/v"):
+              tag_ver = ref_name.removeprefix("v")
+              if tag_ver != py_ver:
+                  raise SystemExit(f"Tag version {tag_ver} != pyproject.toml version {py_ver}")
+          print(f"Verified release version: {py_ver}")
+          PY
+
+      - name: Generate SHA256SUMS and stage release assets
+        run: |
+          rm -rf release-stage
+          mkdir -p release-stage
+          cp dist/*.whl dist/*.tar.gz \
+            environments/runtime-uv.toml \
+            environments/dac-legacy-uv.toml \
+            environments/songbloom-uv.toml \
+            package-receipts/wheel-payload-parity.json \
+            release-stage/
+          (
+            cd release-stage
+            sha256sum *.whl *.tar.gz *.toml wheel-payload-parity.json > SHA256SUMS
+          )
+          cat release-stage/SHA256SUMS
+          ls -la release-stage
+
+      - name: Upload release distribution artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: arrietty-release-dist
+          path: release-stage/*
+          if-no-files-found: error
+
+  docker-build:
+    name: Build Docker image smoke check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: build-distributions
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Arrietty Docker image (local smoke, no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          load: true
+          tags: arrietty:release-check
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke-test container CLI version and non-root user
+        run: |
+          docker run --rm arrietty:release-check arrietty --version
+          test "$(docker run --rm arrietty:release-check id -u)" = "10001"
+
+      - name: Smoke-test container /api/health
+        run: |
+          cid=$(docker run -d --rm -e ARRIETTY_ALLOW_CONTAINER_BRIDGE=1 -e ARRIETTY_SERVER_TOKEN=release-smoke-token -p 127.0.0.1:8765:8765 arrietty:release-check arrietty serve --host 0.0.0.0 --port 8765)
+          trap 'docker stop "$cid" >/dev/null 2>&1 || true' EXIT
+          ok=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --max-time 5 -H "Authorization: Bearer release-smoke-token" http://127.0.0.1:8765/api/health --output /tmp/docker-health.json; then
+              ok=1
+              break
+            fi
+            sleep 1
+          done
+          test "$ok" -eq 1
+          test -s /tmp/docker-health.json
+          unauth_code=$(curl --silent --max-time 5 --output /dev/null --write-out "%{http_code}" http://127.0.0.1:8765/api/health)
+          test "$unauth_code" = "401"
+          python3 -c 'import json; d=json.load(open("/tmp/docker-health.json")); assert d.get("status") in {"ok", "healthy"}, d; print(d)'
+
+  github-release:
+    name: Draft GitHub Release (tag pushes or explicit dispatch)
+    runs-on: ubuntu-latest
+    needs: [build-distributions, docker-build]
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true))
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: arrietty-release-dist
+          path: release-assets
+
+      - name: Create draft GitHub Release with verified artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la release-assets
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" \
+              release-assets/*.whl \
+              release-assets/*.tar.gz \
+              release-assets/*.toml \
+              release-assets/SHA256SUMS \
+              release-assets/wheel-payload-parity.json \
+              --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" \
+              release-assets/*.whl \
+              release-assets/*.tar.gz \
+              release-assets/*.toml \
+              release-assets/SHA256SUMS \
+              release-assets/wheel-payload-parity.json \
+              --verify-tag \
+              --title "Arrietty ${GITHUB_REF_NAME}" \
+              --generate-notes \
+              --draft
+          fi

@@ -1,0 +1,48 @@
+project_name: anyaccomp-band
+output_dir: outputs/anyaccomp
+
+run_mode: train
+
+dataset:
+  # Columns: vocal_path, accompaniment_path - the same recording's stems, time-aligned. The condition stem may be singing
+  # or a solo instrument; the accompaniment is everything else (for four-stem material: drums + bass + other).
+  manifest_csv: datasets/example-manifest.csv
+
+anyaccomp:
+  condition_column: vocal_path
+  accompaniment_column: accompaniment_path
+  # each pair is cut into consecutive clips of this length (3-30 s; upstream trained on 3-30 s clips)
+  clip_seconds: 10.0
+  # mse is the paper's flow-matching objective; l1 is what Amphion's flow-matching trainer uses
+  loss: mse
+
+  # --- generation: the stem to accompany (3-30 s) ---
+  condition_path: ""
+  steps: 50
+  cfg_scale: 3.0
+  rescale_cfg: 0.75
+  write_mixture: true
+
+trainer:
+  backend: anyaccomp
+  model_variant: anyaccomp
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/AnyAccomp
+  device: cuda
+  precision: bf16
+  epochs: 10
+  batch_size: 8
+  gradient_accumulation: 1
+  learning_rate: 0.00001
+  warmup_steps: 0
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: the flow-matching transformer is fine-tuned whole. Recorded for the adapter summary.
+  target_modules: flow_matching_transformer
+
+eval:
+  seed: 0

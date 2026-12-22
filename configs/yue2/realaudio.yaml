@@ -1,0 +1,52 @@
+# Joint YuE2 LoRA on recorded songs with the community real-audio tooling.
+# Every component below is CC BY-NC 4.0 (as are the YuE2 weights): non-commercial use only.
+#   semantic_encoder     approximate YuE2 tokens from audio (MERT-v2 layer 20 + community head)
+#   regularizer_fraction share of semantic items drawn from YuE2-generated songs; minted_val
+#                        loss is logged at every checkpoint and should stay flat
+#   nar_companion        community NAR LoRA merged into the acoustic branch for training and
+#                        generation; the adapter records its sha256
+# Use the same Mothersuperior version for the encoder and NAR companion. v9 is the
+# current audio-domain-trained safetensors pair; v4 remains available for old runs.
+# Clips must fit yue2.max_length: prompt tokens + 2 x 25 frames per second + 3.
+project_name: yue2-realaudio-lora
+output_dir: ../../output/yue2-realaudio-lora
+dataset:
+  manifest_csv: ../../datasets/yue2/manifest.csv
+trainer:
+  backend: yue2
+  model_variant: YuE2-3B
+  vendor_repo: ../../vendor/YuE2
+  checkpoints_dir: ../../checkpoints/yue2
+  device: cuda
+  precision: bf16
+  epochs: 5
+  batch_size: 1
+  gradient_accumulation: 8
+  learning_rate: 0.0001
+  warmup_steps: 20
+  save_every: 1
+  auto_download_checkpoints: true
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.0
+  bias: none
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+yue2:
+  objective: joint
+  cot: "off"
+  max_length: 4096
+  gradient_checkpointing: true
+  vae_model: m-a-p/YuE2-Vae
+  semantic_encoder: mothersuperior-v9
+  regularizer_fraction: 0.5
+  validation_rows: 1
+  nar_companion: mothersuperior-v9
+  ode_steps: 32
+  min_new_tokens: 200
+  guidance_scale: 1.01
+eval:
+  seed: 42
+  duration_seconds: 10
+  style_prompt: gentle acoustic folk
+  lyrics: ""

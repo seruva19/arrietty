@@ -1,0 +1,2 @@
+# Broad development environment; production backends use managed per-backend profiles.
+-e .[all]

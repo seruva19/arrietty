@@ -1,0 +1,39 @@
+project_name: vidmuse-lora
+output_dir: ../../output/vidmuse
+run_mode: train
+dataset:
+  manifest_csv: ../../datasets/vidmuse.csv
+  max_duration: 30
+trainer:
+  backend: vidmuse
+  model_variant: vidmuse
+  checkpoints_dir: ../../checkpoints
+  vendor_repo: ../../vendor/VidMuse
+  device: cuda
+  precision: bf16
+  epochs: 6
+  batch_size: 1
+  gradient_accumulation: 4
+  gradient_checkpointing: true
+  precompute_vae_latents: true
+  # Released VidMuse AdamW recipe; LoRA runs may tune this downward.
+  learning_rate: 0.000035
+  weight_decay: 0.1
+  scheduler_type: cosine
+  warmup_steps: 4000
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.0
+vidmuse:
+  audiocraft_vendor: ../../vendor/AudioCraft
+  video_column: video_path
+  fps: 2
+  window_seconds: 30
+  global_frames: 32
+  adaptation_scope: decoder_lstm
+  duration_seconds: 30
+  # At least 0.02 seconds (one audio token), and less than the 30-second window.
+  extend_stride_seconds: 29.5
+eval:
+  seed: 0

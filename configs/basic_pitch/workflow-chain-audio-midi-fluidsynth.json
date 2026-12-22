@@ -1,0 +1,391 @@
+{
+  "version": 8,
+  "name": "Audio -> Basic Pitch MIDI -> FluidSynth Render -> Post-Process",
+  "nodes": [
+    {
+      "id": "source-audio",
+      "type": "audio_source",
+      "params": {
+        "path": ""
+      },
+      "position": {
+        "x": 80,
+        "y": 220
+      }
+    },
+    {
+      "id": "midi-model",
+      "type": "model_basic_pitch",
+      "params": {
+        "model_variant": "basic_pitch_icassp2022",
+        "checkpoints_dir": "checkpoints/basic_pitch"
+      },
+      "position": {
+        "x": 440.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "midi-model-assets",
+      "type": "assets_basic_pitch",
+      "params": {
+        "download_checkpoints": false,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 740.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "midi-runtime",
+      "type": "runtime_basic_pitch",
+      "params": {
+        "device": "cpu",
+        "precision": "fp32",
+        "auto_download_checkpoints": false,
+        "batch_size": 1,
+        "gradient_accumulation": 1,
+        "epochs": 1,
+        "max_grad_norm": 1.0
+      },
+      "position": {
+        "x": 1040.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "midi-model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1580.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "offload_encoder",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "midi-checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "Basic Pitch Training",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 2460.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "midi-inference",
+      "type": "inference_basic_pitch",
+      "params": {
+        "audio_output_sample_rate": 0,
+        "audio_output_channels": 0,
+        "audio_input_sample_rate": 0,
+        "audio_input_channels": 0,
+        "compare_base": false,
+        "audio_output": "inference",
+        "output_policy": "run_relative",
+        "workflow_output_dir": "output/node-basic_pitch"
+      },
+      "position": {
+        "x": 1360.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "midi-condition",
+      "type": "basic_pitch_condition",
+      "params": {
+        "engine": "cpu",
+        "source_audio": ""
+      },
+      "position": {
+        "x": 1300.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "synth-model",
+      "type": "model_fluidsynth",
+      "params": {
+        "model_variant": "fluidsynth_sf2",
+        "checkpoints_dir": "checkpoints/fluidsynth"
+      },
+      "position": {
+        "x": 1740.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "synth-model-assets",
+      "type": "assets_fluidsynth",
+      "params": {
+        "download_checkpoints": false,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 2040.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "synth-runtime",
+      "type": "runtime_fluidsynth",
+      "params": {
+        "device": "cpu",
+        "precision": "fp32",
+        "auto_download_checkpoints": false,
+        "batch_size": 1,
+        "gradient_accumulation": 1,
+        "epochs": 1,
+        "max_grad_norm": 1.0
+      },
+      "position": {
+        "x": 2340.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "synth-model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 2880.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "offload_encoder",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "synth-checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "FluidSynth Training",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 3760.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "synth-inference",
+      "type": "inference_fluidsynth",
+      "params": {
+        "audio_output_sample_rate": 0,
+        "audio_output_channels": 0,
+        "compare_base": false,
+        "audio_output": "inference",
+        "output_policy": "run_relative",
+        "workflow_output_dir": "output/node-fluidsynth"
+      },
+      "position": {
+        "x": 2660.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "synth-condition",
+      "type": "fluidsynth_condition",
+      "params": {
+        "engine": "cpu",
+        "midi_path": "",
+        "soundfont": ""
+      },
+      "position": {
+        "x": 2600.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "postprocess",
+      "type": "audio_postprocess",
+      "params": {
+        "path": "",
+        "target_lufs": -16.0,
+        "loudness_mode": "bs1770",
+        "true_peak_db": -1,
+        "phase_flip_prob": 0.0,
+        "random_gain_db": 0.0,
+        "augmentation_seed": 0,
+        "peak_limit_dbtp": -1.0,
+        "fade_in_sec": 0,
+        "fade_out_sec": 0,
+        "format": "wav"
+      },
+      "position": {
+        "x": 3060,
+        "y": 220
+      }
+    },
+    {
+      "id": "final-inspector",
+      "type": "audio_inspector",
+      "params": {
+        "path": "",
+        "silence_db": -45
+      },
+      "position": {
+        "x": 3420,
+        "y": 220
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "midi-model",
+      "source_port": "model",
+      "target": "midi-inference",
+      "target_port": "model"
+    },
+    {
+      "source": "midi-model-assets",
+      "source_port": "assets",
+      "target": "midi-inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "midi-runtime",
+      "source_port": "runtime",
+      "target": "midi-inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "midi-model-optimization",
+      "source_port": "optimization",
+      "target": "midi-inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "midi-condition",
+      "source_port": "prompt",
+      "target": "midi-inference",
+      "target_port": "prompt"
+    },
+    {
+      "source": "midi-checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "midi-inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "synth-model",
+      "source_port": "model",
+      "target": "synth-inference",
+      "target_port": "model"
+    },
+    {
+      "source": "synth-model-assets",
+      "source_port": "assets",
+      "target": "synth-inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "synth-runtime",
+      "source_port": "runtime",
+      "target": "synth-inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "synth-model-optimization",
+      "source_port": "optimization",
+      "target": "synth-inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "synth-condition",
+      "source_port": "prompt",
+      "target": "synth-inference",
+      "target_port": "prompt"
+    },
+    {
+      "source": "synth-checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "synth-inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "source-audio",
+      "source_port": "audio",
+      "target": "midi-inference",
+      "target_port": "audio"
+    },
+    {
+      "source": "midi-inference",
+      "source_port": "midi",
+      "target": "synth-inference",
+      "target_port": "midi"
+    },
+    {
+      "source": "synth-inference",
+      "source_port": "audio",
+      "target": "postprocess",
+      "target_port": "audio"
+    },
+    {
+      "source": "postprocess",
+      "source_port": "audio",
+      "target": "final-inspector",
+      "target_port": "audio"
+    }
+  ]
+}

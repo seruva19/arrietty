@@ -1,0 +1,67 @@
+project_name: notochord-lakh-transfer
+output_dir: outputs/notochord
+run_mode: train
+
+dataset:
+  # CSV column `midi_path`: General MIDI files. Program changes label parts;
+  # channel 10 is drums. Type-2 asynchronous files are skipped.
+  manifest_csv: datasets/example-manifest.csv
+
+notochord:
+  midi_column: midi_path
+  sequence_length: 64
+  sequence_length_schedule: 0
+  sequence_length_max: 512
+  transpose: 5
+  tempo_augmentation: 0.1
+  remap_instruments: true
+  # The GRU backbone remains frozen; LoRA is applied to all surrounding event
+  # embedding and prediction-head linear transforms.
+  freeze_rnn: true
+
+  primer_midi: ""
+  factorization_order: vtip
+  allowed_instruments: 1-320
+  min_pitch: 0
+  max_pitch: 127
+  min_time: 0.0
+  max_time: 10.0
+  min_velocity: 1
+  max_velocity: 127
+  min_polyphony: 0
+  max_polyphony: 8
+  temperature: 1.0
+  top_p: 0.95
+  pitch_temperature: 1.0
+  rhythm_temperature: 1.0
+  timing_temperature: 1.0
+  end_threshold: 0.9
+  max_events: 256
+  max_seconds: 30.0
+  num_outputs: 1
+  soundfont_path: ""
+
+trainer:
+  backend: notochord
+  model_variant: lakh
+  checkpoints_dir: checkpoints/notochord
+  device: cuda
+  precision: fp32
+  epochs: 10
+  batch_size: 16
+  gradient_accumulation: 1
+  learning_rate: 0.0003
+  warmup_steps: 0
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 8
+  alpha: 16
+  dropout: 0.05
+  target_modules: time_emb.proj,vel_emb.proj,h_proj,projections,end_proj
+
+eval:
+  seed: 0

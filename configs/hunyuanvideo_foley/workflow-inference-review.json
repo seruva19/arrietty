@@ -1,0 +1,244 @@
+{
+  "version": 8,
+  "name": "HunyuanVideo-Foley Inference + Review",
+  "nodes": [
+    {
+      "id": "model",
+      "type": "model_hunyuanvideo_foley",
+      "params": {
+        "model_variant": "hunyuanvideo_foley_xxl",
+        "checkpoints_dir": "checkpoints/hunyuanvideo_foley"
+      },
+      "position": {
+        "x": 320.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "model-assets",
+      "type": "assets_hunyuanvideo_foley",
+      "params": {
+        "download_checkpoints": false,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 620.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "runtime_hunyuanvideo_foley",
+      "params": {
+        "device": "cpu",
+        "precision": "fp32",
+        "auto_download_checkpoints": false,
+        "batch_size": 1,
+        "gradient_accumulation": 1,
+        "epochs": 1,
+        "max_grad_norm": 1.0
+      },
+      "position": {
+        "x": 920.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "offload_encoder",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "HunyuanVideo-Foley Training",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 2340.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "adapter-quality",
+      "type": "adapter_quality_gate",
+      "params": {
+        "minimum_bytes": 1024,
+        "require_tensors": true,
+        "require_nonzero": true,
+        "require_finite": true,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2080.0,
+        "y": 350.0
+      }
+    },
+    {
+      "id": "inference",
+      "type": "inference_hunyuanvideo_foley",
+      "params": {
+        "audio_output_sample_rate": 0,
+        "audio_output_channels": 0,
+        "compare_base": true,
+        "audio_output": "inference",
+        "output_policy": "run_relative",
+        "workflow_output_dir": "output/node-hunyuanvideo_foley"
+      },
+      "position": {
+        "x": 1240.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "audio-quality",
+      "type": "audio_quality_gate",
+      "params": {
+        "minimum_seconds": 0.25,
+        "minimum_rms": 1e-05,
+        "maximum_peak": 1.0,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2900.0,
+        "y": 620.0
+      }
+    },
+    {
+      "id": "sample-stack",
+      "type": "epoch_sample_stack",
+      "params": {
+        "workflow_name": "HunyuanVideo-Foley Inference + Review",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 3180.0,
+        "y": 620.0
+      }
+    },
+    {
+      "id": "inference-monitor",
+      "type": "training_monitor",
+      "params": {
+        "workflow_name": "HunyuanVideo-Foley Inference + Review",
+        "window_points": 120
+      },
+      "position": {
+        "x": 2620.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "condition",
+      "type": "hunyuanvideo_foley_condition",
+      "params": {
+        "engine": "cpu",
+        "source_video": "",
+        "native_runner": "",
+        "native_checkpoint": "",
+        "prompt": ""
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 80.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "inference",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "adapter-quality",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "adapter-quality",
+      "source_port": "checkpoints",
+      "target": "inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "inference",
+      "source_port": "samples",
+      "target": "audio-quality",
+      "target_port": "samples"
+    },
+    {
+      "source": "audio-quality",
+      "source_port": "samples",
+      "target": "sample-stack",
+      "target_port": "samples"
+    },
+    {
+      "source": "inference",
+      "source_port": "metrics",
+      "target": "inference-monitor",
+      "target_port": "metrics"
+    },
+    {
+      "source": "condition",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "prompt"
+    }
+  ]
+}

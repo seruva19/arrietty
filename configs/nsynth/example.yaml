@@ -1,0 +1,43 @@
+project_name: nsynth-baseline-notes
+output_dir: outputs/nsynth
+run_mode: train
+
+dataset:
+  # CSV columns: audio_path (one note) and pitch (integer MIDI 0..127; release data used 21..108).
+  manifest_csv: datasets/example-manifest.csv
+
+nsynth:
+  audio_column: audio_path
+  pitch_column: pitch
+  restore_optimizer: true
+  # Generation reconstructs this note, optionally interpolates toward source_audio_end, then applies target_pitch.
+  source_audio: null
+  source_audio_end: null
+  target_pitch: 60
+  interpolation_alpha: 0.5
+  griffin_lim_iters: 64
+
+trainer:
+  backend: nsynth
+  model_variant: baseline_nfft_1024
+  checkpoints_dir: checkpoints/nsynth
+  vendor_repo: ../../vendor/NSynth
+  device: cuda
+  precision: fp32
+  epochs: 1
+  batch_size: 1
+  gradient_accumulation: 1
+  learning_rate: 0.0001
+  warmup_steps: 0
+  weight_decay: 0.0
+  max_grad_norm: 0.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: every released encoder, pitch embedding, and decoder parameter trains.
+  target_modules: encoder,pitch_embedding,decoder,magnitude
+
+eval:
+  seed: 0
+  candidate_count: 1

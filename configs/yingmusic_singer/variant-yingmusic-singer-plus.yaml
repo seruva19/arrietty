@@ -1,0 +1,21 @@
+project_name: YingMusic-Singer-Plus
+output_dir: ../../output/node-yingmusic_singer
+run_mode: train
+dataset:
+  manifest_csv: ../../datasets/yingmusic_singer/train.csv
+trainer:
+  backend: yingmusic_singer
+  model_variant: yingmusic-singer-plus
+  checkpoints_dir: ../../checkpoints/yingmusic_singer
+  vendor_repo: ../../vendor/YingMusicSinger
+  device: cuda
+  precision: bf16
+  auto_download_checkpoints: false
+lora:
+  rank: 16
+  alpha: 16
+  dropout: 0.0
+  target_modules: [to_q, to_k, to_v, to_out.0]
+yingmusic_singer:
+  cka_weight: 0.01
+  condition_dropout: true

@@ -1,0 +1,60 @@
+project_name: musicvae-phrases
+output_dir: outputs/musicvae
+
+run_mode: train
+
+dataset:
+  # Column midi_path: MIDI files in 4/4 with one tempo. musicvae-cat-mel-2bar-big reads monophonic melodies from
+  # programs 0-31 (the highest note wins where notes start together) and cuts every 2-bar window at a 1-bar hop;
+  # groovae-2bar-humanize reads drum performances (Roland TD-11 / General MIDI drum pitches) in 2-bar windows.
+  manifest_csv: datasets/example-manifest.csv
+
+musicvae:
+  midi_column: midi_path
+  # melodies only: one random transposition of -5..+5 semitones per file, as upstream's augmenter
+  transpose_augmentation: true
+  # -1 continues the released checkpoint's KL-weight, scheduled-sampling and learning-rate schedules from its own
+  # global step (what resuming upstream's trainer does); 0 restarts them as a fresh run
+  schedule_start_step: -1
+  # release: the dropout the checkpoint was trained with (GrooVAE: between decoder layers, 2019's cuDNN code);
+  # code: the pinned code's dropout on every cell input
+  dropout_placement: release
+
+  # --- generation ---
+  # sample: new phrases from random latents; reconstruct: re-voice the 2-bar windows of input_midi (GrooVAE humanizes a
+  # quantised pattern); interpolate: from the first window of input_midi to the first window of input_midi_end
+  mode: sample
+  input_midi: ""
+  input_midi_end: ""
+  num_outputs: 4
+  interpolation_steps: 5
+  temperature: 0.5
+  soundfont_path: ""
+
+trainer:
+  backend: musicvae
+  model_variant: musicvae-cat-mel-2bar-big
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/MusicVAE
+  device: cuda
+  # always float32, as upstream
+  precision: fp32
+  epochs: 10
+  # TF1 Adam uses exponential learning-rate decay by 0.9999 per schedule step
+  # to a floor of 1e-5, with global-norm clipping at 1.0. schedule_start_step
+  # selects whether the checkpoint schedule continues or restarts.
+  batch_size: 64
+  gradient_accumulation: 1
+  learning_rate: 0.0001
+  warmup_steps: 0
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: every upstream variable trains.
+  target_modules: enc_fw,enc_bw,mu,sigma,z_to_initial_state,dec,output_projection
+
+eval:
+  seed: 0

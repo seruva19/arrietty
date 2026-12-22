@@ -1,0 +1,9 @@
+id,audio_path,caption,title,tags,genres,lyrics,duration_sec,task,split
+track-001,audio/track-001.mp3,"A warm lo-fi hip-hop beat with a dusty vinyl crackle, mellow Rhodes chords, and a laid-back swung drum groove.",Dusty Rhodes,"lo-fi, chill, instrumental","lo-fi hip-hop",[instrumental],32.5,text_to_music,train
+track-002,audio/track-002.mp3,"An energetic breakbeat instrumental with a punchy sampled drum loop, filtered synth stabs, and a rolling sub bassline.",Broken Circuit,"breakbeat, electronic, instrumental","electronic breakbeat",[instrumental],28.0,text_to_music,train
+track-003,audio/track-003.mp3,"A bright acoustic pop song with strummed guitar, a steady kick-snare groove, and a soaring female vocal in the chorus.",Morning Light,"acoustic, pop, vocal","acoustic pop","[verse]
+Sunlight on the open road
+Every mile a lighter load
+[chorus]
+Hold on to the morning light
+Everything will be alright",41.2,text_to_music,train

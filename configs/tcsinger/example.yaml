@@ -1,0 +1,71 @@
+project_name: tcsinger-voice
+output_dir: outputs/tcsinger
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path, phones, phone_durations, notes, note_durations, note_types, and optionally singer, emotion,
+  # singing_method, pace, range, techniques. 48 kHz Chinese or English singing; every list space-separated with one entry
+  # per phone (GTSinger's ph, ph_durs, ep_pitches, ep_notedurs, ep_types fit directly; _zh / _en suffixes are accepted).
+  # techniques: per phone a comma-separated list of 1 mix, 2 falsetto, 3 breathy, 4 pharyngeal, 5 vibrato, 6 glissando.
+  manifest_csv: datasets/example-manifest.csv
+
+tcsinger:
+  audio_column: audio_path
+  phones_column: phones
+  phone_durations_column: phone_durations
+  notes_column: notes
+  note_durations_column: note_durations
+  note_types_column: note_types
+  singer_column: singer
+  emotion_column: emotion
+  singing_method_column: singing_method
+  pace_column: pace
+  range_column: range
+  techniques_column: techniques
+  # harvest (pyworld); upstream's parselmouth is GPL-3.0 and is not a dependency
+  f0_extractor: harvest
+
+  # --- generation ---
+  # transfer: sing the score in the reference's timbre and style (needs the reference's own annotation)
+  # control: sing the score in the reference's timbre with the labels below
+  mode: transfer
+  reference_path: ""
+  reference_phones: ""
+  reference_phone_durations: ""
+  reference_notes: ""
+  reference_note_durations: ""
+  reference_note_types: ""
+  phones: ""
+  notes: ""
+  note_durations: ""
+  note_types: ""
+  emotion: ""          # happy | sad
+  singing_method: ""   # bel canto | pop
+  pace: ""             # moderate | fast | slow
+  range: ""            # low | medium | high
+  techniques: ""
+  pitch_shift: 0
+
+trainer:
+  backend: tcsinger
+  model_variant: tcsinger-zh-en
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/TCSinger
+  device: cuda
+  precision: fp32
+  epochs: 10
+  batch_size: 8
+  gradient_accumulation: 1
+  learning_rate: 0.0001
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: the three stages are fine-tuned whole. Recorded for the adapter summary.
+  target_modules: acoustic_model,sad,sd_lm
+
+eval:
+  seed: 0

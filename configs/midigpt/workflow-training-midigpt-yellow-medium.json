@@ -1,0 +1,489 @@
+{
+  "version": 8,
+  "name": "MIDI-GPT midigpt-yellow-medium Training",
+  "nodes": [
+    {
+      "id": "model",
+      "type": "model_midigpt",
+      "params": {
+        "model_variant": "midigpt-yellow-medium",
+        "checkpoints_dir": "checkpoints/midigpt"
+      },
+      "position": {
+        "x": 320.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "model-assets",
+      "type": "assets_midigpt",
+      "params": {
+        "download_checkpoints": true,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 620.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "lora",
+      "type": "lora_adapter",
+      "params": {
+        "rank": 8,
+        "alpha": 16,
+        "dropout": 0.1,
+        "target_modules": "c_attn,c_proj,c_fc"
+      },
+      "position": {
+        "x": 640.0,
+        "y": 580.0
+      }
+    },
+    {
+      "id": "adapter-targeting",
+      "type": "adapter_targeting",
+      "params": {
+        "target_modules": "c_attn,c_proj,c_fc",
+        "attention_type": "both",
+        "bias": "none"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 580.0
+      }
+    },
+    {
+      "id": "optimizer",
+      "type": "optimizer",
+      "params": {
+        "learning_rate": 0.0001,
+        "weight_decay": 0.01
+      },
+      "position": {
+        "x": 640.0,
+        "y": 760.0
+      }
+    },
+    {
+      "id": "scheduler",
+      "type": "lr_scheduler",
+      "params": {
+        "scheduler_type": "constant",
+        "warmup_steps": 0
+      },
+      "position": {
+        "x": 920.0,
+        "y": 760.0
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "runtime_midigpt",
+      "params": {
+        "device": "cuda",
+        "auto_download_checkpoints": true,
+        "batch_size": 1,
+        "gradient_accumulation": 1,
+        "epochs": 1,
+        "max_grad_norm": 1.0
+      },
+      "position": {
+        "x": 920.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints"
+      ]
+    },
+    {
+      "id": "model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "precompute-cache",
+      "type": "precompute_cache",
+      "params": {
+        "vae_latents": false,
+        "conditioning_embeddings": false,
+        "cache_dir": "cache/precompute",
+        "reuse": true,
+        "rebuild": false,
+        "offload_after_precompute": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 1060.0
+      },
+      "hidden_fields": [
+        "vae_latents",
+        "conditioning_embeddings"
+      ]
+    },
+    {
+      "id": "training-log",
+      "type": "training_log",
+      "params": {
+        "log_level": "info",
+        "scalar_every": 10,
+        "log_heavy_every": 50,
+        "capture_system_stats": true
+      },
+      "position": {
+        "x": 920.0,
+        "y": 960.0
+      },
+      "hidden_fields": [
+        "log_heavy_every"
+      ]
+    },
+    {
+      "id": "checkpointing",
+      "type": "checkpointing",
+      "params": {
+        "save_every": 1,
+        "resume_from": ""
+      },
+      "position": {
+        "x": 1200.0,
+        "y": 960.0
+      },
+      "hidden_fields": [
+        "resume_from"
+      ]
+    },
+    {
+      "id": "artifact-output",
+      "type": "output_target",
+      "params": {
+        "output_dir": "output/node-midigpt",
+        "tensor_dir": ""
+      },
+      "position": {
+        "x": 2360.0,
+        "y": 350.0
+      }
+    },
+    {
+      "id": "adapter-quality",
+      "type": "adapter_quality_gate",
+      "params": {
+        "minimum_bytes": 1024,
+        "require_tensors": true,
+        "require_nonzero": true,
+        "require_finite": true,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2080.0,
+        "y": 350.0
+      }
+    },
+    {
+      "id": "inference-adapter-quality",
+      "type": "adapter_quality_gate",
+      "params": {
+        "minimum_bytes": 1024,
+        "require_tensors": true,
+        "require_nonzero": true,
+        "require_finite": true,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2080.0,
+        "y": 530.0
+      }
+    },
+    {
+      "id": "sample-output",
+      "type": "sample_output",
+      "params": {
+        "sample_every_n_epochs": 1,
+        "sample_subdir": "samples"
+      },
+      "position": {
+        "x": 2080.0,
+        "y": 560.0
+      }
+    },
+    {
+      "id": "trainer",
+      "type": "trainer_midigpt",
+      "params": {},
+      "position": {
+        "x": 1780.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "MIDI-GPT midigpt-yellow-medium Training",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 2340.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "inference",
+      "type": "inference_midigpt",
+      "params": {
+        "compare_base": true,
+        "audio_output": "inference"
+      },
+      "position": {
+        "x": 1240.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "sample-stack",
+      "type": "epoch_sample_stack",
+      "params": {
+        "workflow_name": "MIDI-GPT midigpt-yellow-medium Training",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 3180.0,
+        "y": 620.0
+      }
+    },
+    {
+      "id": "training-monitor",
+      "type": "training_monitor",
+      "params": {
+        "workflow_name": "MIDI-GPT midigpt-yellow-medium Training",
+        "window_points": 120
+      },
+      "position": {
+        "x": 2620.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "training-preflight",
+      "type": "training_preflight",
+      "params": {},
+      "position": {
+        "x": 2350.0,
+        "y": 1080.0
+      }
+    },
+    {
+      "id": "data",
+      "type": "midigpt_data",
+      "params": {
+        "manifest_csv": "datasets/midigpt/manifest.csv",
+        "midi_column": "midi_path",
+        "max_steps": 100
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "prompt",
+      "type": "midigpt_sampling",
+      "params": {
+        "input_midi": "datasets/midigpt/input.mid",
+        "output_midi": "",
+        "adapter_path": "",
+        "bars_to_generate": 1,
+        "temperature": 1.0,
+        "top_k": 0,
+        "num_outputs": 1
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 260.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "lora",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "trainer",
+      "target_port": "assets"
+    },
+    {
+      "source": "lora",
+      "source_port": "adapter",
+      "target": "adapter-targeting",
+      "target_port": "adapter"
+    },
+    {
+      "source": "adapter-targeting",
+      "source_port": "adapter",
+      "target": "optimizer",
+      "target_port": "adapter"
+    },
+    {
+      "source": "optimizer",
+      "source_port": "optimizer",
+      "target": "scheduler",
+      "target_port": "optimizer"
+    },
+    {
+      "source": "scheduler",
+      "source_port": "scheduler",
+      "target": "trainer",
+      "target_port": "scheduler"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "training-log",
+      "target_port": "runtime"
+    },
+    {
+      "source": "training-log",
+      "source_port": "runtime",
+      "target": "trainer",
+      "target_port": "runtime"
+    },
+    {
+      "source": "checkpointing",
+      "source_port": "checkpointing",
+      "target": "trainer",
+      "target_port": "checkpointing"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "trainer",
+      "target_port": "optimization"
+    },
+    {
+      "source": "precompute-cache",
+      "source_port": "cache",
+      "target": "trainer",
+      "target_port": "precompute_cache"
+    },
+    {
+      "source": "trainer",
+      "source_port": "artifacts",
+      "target": "adapter-quality",
+      "target_port": "artifacts"
+    },
+    {
+      "source": "adapter-quality",
+      "source_port": "artifacts",
+      "target": "artifact-output",
+      "target_port": "artifacts"
+    },
+    {
+      "source": "trainer",
+      "source_port": "samples",
+      "target": "sample-output",
+      "target_port": "samples"
+    },
+    {
+      "source": "artifact-output",
+      "source_port": "artifacts",
+      "target": "checkpoint-stack",
+      "target_port": "artifacts"
+    },
+    {
+      "source": "trainer",
+      "source_port": "metrics",
+      "target": "training-monitor",
+      "target_port": "metrics"
+    },
+    {
+      "source": "data",
+      "source_port": "data",
+      "target": "trainer",
+      "target_port": "data"
+    },
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "inference",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "inference-adapter-quality",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "inference-adapter-quality",
+      "source_port": "checkpoints",
+      "target": "inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "data",
+      "source_port": "data",
+      "target": "inference",
+      "target_port": "data"
+    },
+    {
+      "source": "sample-output",
+      "source_port": "samples",
+      "target": "sample-stack",
+      "target_port": "samples"
+    },
+    {
+      "source": "prompt",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "prompt"
+    }
+  ]
+}

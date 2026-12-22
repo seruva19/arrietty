@@ -1,0 +1,20 @@
+{
+  "repository": "https://github.com/asigalov61/Ultimate-Drums-Transformer",
+  "revision": "2827233a3c92657c1b7b12f693c4b88ae2445ce4",
+  "upstream_path": "Training-Data/ultimate_drums_transformer_version_4_rests_training_dataset_maker.py",
+  "source_sha256": "881c26df7e2aa488bbea2066d4ec7281c609bf1e30a2263858f6fd7826f7788e",
+  "source_bytes": 10473,
+  "excerpt": "tmidix_midi_processor.py.txt",
+  "excerpt_sha256": "dca14dd47bdc8eb72a7f845f11735a5db7ad22529d5ffb9b8cf4c8886687402e",
+  "excerpt_bytes": 3769,
+  "excerpt_start_line": 120,
+  "excerpt_end_line": 252,
+  "function_ast_sha256": "c10f357d8731d81d65304133f6dab78de50efabedbaf6e4e10eb38a8263f760b",
+  "license": "Apache-2.0",
+  "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "license_bytes": 11357,
+  "retrieved_date": "2026-11-04",
+  "modifications": "Exact function excerpt; no edits within the excerpt. Notebook setup, downloads, corpus I/O, and parallel dispatch omitted.",
+  "source_url": "https://raw.githubusercontent.com/asigalov61/Ultimate-Drums-Transformer/2827233a3c92657c1b7b12f693c4b88ae2445ce4/Training-Data/ultimate_drums_transformer_version_4_rests_training_dataset_maker.py",
+  "license_url": "https://raw.githubusercontent.com/asigalov61/Ultimate-Drums-Transformer/2827233a3c92657c1b7b12f693c4b88ae2445ce4/LICENSE"
+}

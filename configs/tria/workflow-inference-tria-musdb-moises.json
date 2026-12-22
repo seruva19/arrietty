@@ -1,0 +1,173 @@
+{
+  "version": 8,
+  "name": "TRIA tria-musdb-moises Inference",
+  "nodes": [
+    {
+      "id": "model",
+      "type": "model_tria",
+      "params": {
+        "model_variant": "tria-musdb-moises",
+        "checkpoints_dir": "checkpoints/tria",
+        "max_steps": 100,
+        "cfg_dropout": 0.2
+      },
+      "position": {
+        "x": 320.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "model-assets",
+      "type": "assets_tria",
+      "params": {
+        "download_checkpoints": true,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 620.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "runtime_tria",
+      "params": {
+        "device": "cuda",
+        "batch_size": 1,
+        "gradient_accumulation": 1,
+        "epochs": 1,
+        "max_grad_norm": 1.0
+      },
+      "position": {
+        "x": 920.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "TRIA tria-musdb-moises Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "output/tria-example-lora/final_adapter",
+        "selected_checkpoint_step": 1
+      },
+      "position": {
+        "x": 2340.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "inference",
+      "type": "inference_tria",
+      "params": {
+        "compare_base": false,
+        "audio_output": "inference"
+      },
+      "position": {
+        "x": 1240.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "sampling",
+      "type": "tria_sampling",
+      "params": {
+        "rhythm_wav": "datasets/tria/rhythm.wav",
+        "timbre_wav": "datasets/tria/timbre.wav",
+        "output_wav": "",
+        "sampling_steps": 8,
+        "top_p": 0.85,
+        "top_k": 0,
+        "temperature": 1.0,
+        "mask_temperature": 10.5,
+        "guidance_scale": 2.0,
+        "causal_bias": 1.0,
+        "prefix_duration_seconds": 1.0,
+        "buffer_duration_seconds": 7.0,
+        "num_outputs": 1,
+        "seed": 0
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 80.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "inference",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "sampling",
+      "source_port": "sampler",
+      "target": "inference",
+      "target_port": "sampler"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "inference",
+      "target_port": "checkpoints"
+    }
+  ]
+}

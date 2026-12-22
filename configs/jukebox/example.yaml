@@ -1,0 +1,51 @@
+# OpenAI Jukebox 1B Lyrics example. The pinned source, released weights, adapters,
+# and generated audio are restricted to non-commercial use.
+
+project_name: jukebox-1b-lyrics-example
+output_dir: ../../output/jukebox-1b-lyrics-example
+
+dataset:
+  manifest_csv: ../../datasets/jukebox-manifest.csv
+  # Every row names an arrietty-jukebox-vq-level2-v1 cache created with the
+  # exact released VQ-VAE. Training never substitutes approximate audio codes.
+  max_duration: 24
+
+lora:
+  rank: 8
+  alpha: 16
+  dropout: 0.0
+  target_modules: [attn.c_attn.w, attn.c_proj.w, mlp.c_fc.w, mlp.c_proj.w]
+
+trainer:
+  backend: jukebox
+  vendor_repo: ../../vendor/Jukebox
+  checkpoints_dir: ../../checkpoints/jukebox
+  model_variant: 1b_lyrics
+  device: cuda
+  precision: fp32
+  batch_size: 1
+  gradient_accumulation: 8
+  epochs: 8
+  learning_rate: 1.0e-4
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  save_every: 1
+  log_every: 1
+  sample_every_n_epochs: 1
+  sample_subdir: samples
+  # The top prior is 1.96 GB. Provision it explicitly so the official byte and
+  # Content-MD5 pins can bootstrap a local SHA-256 provenance record.
+  auto_download_checkpoints: false
+
+eval:
+  seed: 17
+
+jukebox:
+  cache_column: jukebox_cache
+  preview_seconds: 24
+  temperature: 0.98
+  top_k: 0
+  top_p: 0.0
+  # Supported generation directly decodes a coarse level-2 VQ preview.
+  # Hierarchical generation requires both 5B upsamplers and is unsupported.
+  generation_mode: coarse_preview

@@ -1,0 +1,355 @@
+{
+  "version": 8,
+  "name": "YuE jp_kr_icl Inference + Review",
+  "nodes": [
+    {
+      "id": "model",
+      "type": "model_yue",
+      "params": {
+        "model_variant": "jp_kr_icl",
+        "checkpoints_dir": "checkpoints",
+        "vendor_repo": "vendor/YuE"
+      },
+      "position": {
+        "x": 320.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "model-assets",
+      "type": "assets_yue",
+      "params": {
+        "download_checkpoints": true,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 620.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "runtime_yue",
+      "params": {
+        "device": "cuda",
+        "precision": "bf16",
+        "auto_download_checkpoints": true,
+        "batch_size": 1,
+        "gradient_accumulation": 8,
+        "epochs": 8,
+        "max_grad_norm": 1.0,
+        "gradient_checkpointing": true
+      },
+      "position": {
+        "x": 920.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory"
+      ]
+    },
+    {
+      "id": "checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "YuE jp_kr_icl Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "output/yue-example-lora/final_adapter",
+        "selected_checkpoint_step": 1
+      },
+      "position": {
+        "x": 2340.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "generation-prompt",
+      "type": "generation_prompt",
+      "params": {
+        "lyrics": "",
+        "style_prompt": "",
+        "duration_seconds": 30,
+        "seed": 0,
+        "steps": 16,
+        "cfg_strength": 2.0,
+        "candidate_count": 1
+      },
+      "position": {
+        "x": 920.0,
+        "y": 580.0
+      },
+      "hidden_fields": [
+        "steps",
+        "cfg_strength"
+      ]
+    },
+    {
+      "id": "adapter-quality",
+      "type": "adapter_quality_gate",
+      "params": {
+        "minimum_bytes": 1024,
+        "require_tensors": true,
+        "require_nonzero": true,
+        "require_finite": true,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2080.0,
+        "y": 350.0
+      }
+    },
+    {
+      "id": "inference",
+      "type": "inference_yue",
+      "params": {
+        "compare_base": true,
+        "audio_output": "inference"
+      },
+      "position": {
+        "x": 1240.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "audio-quality",
+      "type": "audio_quality_gate",
+      "params": {
+        "minimum_seconds": 0.25,
+        "minimum_rms": 1e-05,
+        "maximum_peak": 1.0,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2900.0,
+        "y": 620.0
+      }
+    },
+    {
+      "id": "sample-stack",
+      "type": "epoch_sample_stack",
+      "params": {
+        "workflow_name": "YuE jp_kr_icl Inference + Review",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 3180.0,
+        "y": 620.0
+      }
+    },
+    {
+      "id": "inference-monitor",
+      "type": "training_monitor",
+      "params": {
+        "workflow_name": "YuE jp_kr_icl Inference + Review",
+        "window_points": 120
+      },
+      "position": {
+        "x": 2620.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "schema",
+      "type": "yue_manifest_schema",
+      "params": {
+        "id_columns": "id",
+        "codec_columns": "yue_codec_path, codec_path",
+        "vocals_codec_columns": "yue_vocals_codec_path, vocals_codec_path",
+        "instrumental_codec_columns": "yue_instrumental_codec_path, instrumental_codec_path",
+        "duration_columns": "yue_audio_length_sec, audio_length_in_sec, duration_sec",
+        "msa_json_columns": "yue_msa_json",
+        "msa_path_columns": "yue_msa_path",
+        "segmented_lyrics_json_columns": "yue_segmented_lyrics_json",
+        "segmented_lyrics_path_columns": "yue_segmented_lyrics_path",
+        "genres_columns": "genres",
+        "tags_columns": "tags",
+        "language_columns": "language",
+        "artist_columns": "artist",
+        "title_columns": "title",
+        "caption_columns": "caption"
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "preprocess",
+      "type": "yue_mmap_prep",
+      "params": {
+        "tokenizer_model": "vendor/YuE/inference/mm_tokenizer_v0.2_hf/tokenizer.model",
+        "mmap_dir": "output/node-yue-en-cot/yue/mmap",
+        "preprocess_mode": "icl_cot",
+        "audio_prompt_modes": "mixture",
+        "audio_prompt_path": "",
+        "prompt_start_time": 0.0,
+        "prompt_end_time": 30.0,
+        "workers": 4,
+        "partitions": 1,
+        "split_sentences": false,
+        "keep_newlines": false,
+        "append_eod": true,
+        "instruction": "Generate music from the given lyrics segment by segment.",
+        "instruction_dropout_rate": 0.0,
+        "order": "textfirst",
+        "use_token_level_interleave": true,
+        "keep_sequential_samples": true,
+        "audio_prompt_len": 30,
+        "min_icl_song_duration_sec": 40.0
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 240.0
+      }
+    },
+    {
+      "id": "data",
+      "type": "yue_data_settings",
+      "params": {
+        "data_cache_dir": "output/node-yue-en-cot/yue/cache",
+        "data_split": "900,50,50",
+        "sequence_length": 8192,
+        "train_iters": 150,
+        "reset_position_ids": false,
+        "reset_attention_mask": false,
+        "eod_mask_loss": false,
+        "enable_shuffle": false
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 440.0
+      }
+    },
+    {
+      "id": "tracking",
+      "type": "yue_tracking",
+      "params": {
+        "model_cache_dir": "checkpoints/yue/.hf-cache",
+        "use_wandb": false,
+        "wandb_project": "YuE-finetune"
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 640.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "inference",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "adapter-quality",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "adapter-quality",
+      "source_port": "checkpoints",
+      "target": "inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "generation-prompt",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "generation"
+    },
+    {
+      "source": "inference",
+      "source_port": "samples",
+      "target": "audio-quality",
+      "target_port": "samples"
+    },
+    {
+      "source": "audio-quality",
+      "source_port": "samples",
+      "target": "sample-stack",
+      "target_port": "samples"
+    },
+    {
+      "source": "inference",
+      "source_port": "metrics",
+      "target": "inference-monitor",
+      "target_port": "metrics"
+    },
+    {
+      "source": "schema",
+      "source_port": "schema",
+      "target": "inference",
+      "target_port": "schema"
+    },
+    {
+      "source": "preprocess",
+      "source_port": "preprocess",
+      "target": "inference",
+      "target_port": "preprocess"
+    },
+    {
+      "source": "data",
+      "source_port": "data",
+      "target": "inference",
+      "target_port": "data"
+    },
+    {
+      "source": "tracking",
+      "source_port": "tracking",
+      "target": "inference",
+      "target_port": "tracking"
+    }
+  ]
+}

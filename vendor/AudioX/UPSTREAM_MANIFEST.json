@@ -1,0 +1,375 @@
+{
+  "files": [
+    {
+      "path": "LICENSE",
+      "redistributed_bytes": 19763,
+      "redistributed_sha256": "e3162fe7770da19b18d699bd2573dceab485ebcb9b93a6ff34f9c854e0f0fbb9",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 19355,
+      "upstream_sha256": "2d4e48905a4f790ff18f7dab4921a678836cd334d72ad151760fe0d8e5fb45d7"
+    },
+    {
+      "path": "audiox/__init__.py",
+      "redistributed_bytes": 99,
+      "redistributed_sha256": "de3ab5475f4c7348f75b1d914562fedbcdaba906eb223b1aae907222f3198744",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 92,
+      "upstream_sha256": "37e158110bb75543cdaf2b5000b3a5049100c8ffc3b0af0eaf4414c11b552416"
+    },
+    {
+      "path": "audiox/data/__init__.py",
+      "redistributed_bytes": 0,
+      "redistributed_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "redistribution": "byte-identical",
+      "upstream_bytes": 0,
+      "upstream_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "audiox/data/utils.py",
+      "redistributed_bytes": 11546,
+      "redistributed_sha256": "2cc0749bfb62d3acfaa0a9384aa65b51fe7e279098b6bb66c442b2469ccfdecf",
+      "redistribution": "compatibility-change",
+      "upstream_bytes": 11585,
+      "upstream_sha256": "bd3555e9925d735676a9e68631e0dab971fb717d98653a5e90af2d71fca02df5"
+    },
+    {
+      "path": "audiox/inference/__init__.py",
+      "redistributed_bytes": 0,
+      "redistributed_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "redistribution": "byte-identical",
+      "upstream_bytes": 0,
+      "upstream_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "audiox/inference/generation.py",
+      "redistributed_bytes": 12894,
+      "redistributed_sha256": "e63a6fba79e525f5ce50007b87a707679ccaada938efc97c6bcc1a62c10f7331",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 12610,
+      "upstream_sha256": "0e76a509268a4d58a34fc3f3544b75db869e14ccbc8631e7663a9996f2b115f7"
+    },
+    {
+      "path": "audiox/inference/sampling.py",
+      "redistributed_bytes": 9845,
+      "redistributed_sha256": "ccd1e1e2f733806a10baac501bf6df37a5cc7276d6c967b7ffc437af11ad1966",
+      "redistribution": "neutral-comment-prose; line-ending-normalization",
+      "upstream_bytes": 9718,
+      "upstream_sha256": "1e7ba323ce3988e40db2d40d103c9797ebbf36599e49cdd78ca874ea5c036a1d"
+    },
+    {
+      "path": "audiox/inference/utils.py",
+      "redistributed_bytes": 1013,
+      "redistributed_sha256": "a12ace66bb3972c44c32e15a6c17976088b056d08427897f009d2a9ed4b97f8a",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 979,
+      "upstream_sha256": "ae13fe3ef579ebca4b2f3f4053e4e7563dce33c7e67a6b53feb6f8ebaf2d7f41"
+    },
+    {
+      "path": "audiox/models/MAF.py",
+      "redistributed_bytes": 3597,
+      "redistributed_sha256": "22b79f51d59557fd9b28719343112da81849026e51b7faec4ec66c72ced2e67c",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 3507,
+      "upstream_sha256": "45d33e172a02e6bd4302213e41ca1ab17e1b2d382ecde514e50fddf171b2d680"
+    },
+    {
+      "path": "audiox/models/SA_transformer_module.py",
+      "redistributed_bytes": 5887,
+      "redistributed_sha256": "56e9ff1eba6cc4082665aab9f79f15e75c7bd6516d44cf474c3b5064a006693e",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 5710,
+      "upstream_sha256": "78ff0a865f832e99bfb4985ea48c6de4a9e016b768b5fcb71a0d8e25a1418449"
+    },
+    {
+      "path": "audiox/models/__init__.py",
+      "redistributed_bytes": 76,
+      "redistributed_sha256": "a2b31933f3dc05807497a1454438a0231563c0c098e94373e08d958395324ffb",
+      "redistribution": "byte-identical",
+      "upstream_bytes": 76,
+      "upstream_sha256": "a2b31933f3dc05807497a1454438a0231563c0c098e94373e08d958395324ffb"
+    },
+    {
+      "path": "audiox/models/adp.py",
+      "redistributed_bytes": 57001,
+      "redistributed_sha256": "355738b28c3b0ce37eadf04ee36bcc38cace3b80ef5102cb82f40f3b478d3bd8",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 55413,
+      "upstream_sha256": "16d184258b1ca6ba1636deb247f238e9998a324d50a10e6d8a1a161dd8f69581"
+    },
+    {
+      "path": "audiox/models/autoencoders.py",
+      "redistributed_bytes": 36075,
+      "redistributed_sha256": "10c1ca26a38c9ebb1d37fc16a97cf38a36e9143a0c977a3cab3f77df3cfdbdcb",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 35196,
+      "upstream_sha256": "fc43ebe531b72ba7ab9786353aa28f167a99785debb2a001e2a4c7893c59df61"
+    },
+    {
+      "path": "audiox/models/blocks.py",
+      "redistributed_bytes": 11864,
+      "redistributed_sha256": "a2e05de48a7fea466ef8c7327d93077c3ee1c7c34dfda444bebbc21153e1e190",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 11526,
+      "upstream_sha256": "29c80107970182ae09ee0c824a52970e0352a4b994da1dd03fd475831f1666b5"
+    },
+    {
+      "path": "audiox/models/bottleneck.py",
+      "redistributed_bytes": 10804,
+      "redistributed_sha256": "ed7b27bf882edb40ea402026f2461a1fec4d87c99e7284b2ce9ae1e0a4ea8acf",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 10450,
+      "upstream_sha256": "17a89b11455cb267cccbdba751c751e39dcf8b4f58cd261a5c2abf32c77426f7"
+    },
+    {
+      "path": "audiox/models/codebook_patterns.py",
+      "redistributed_bytes": 28752,
+      "redistributed_sha256": "d9014fb7d996f15fcf996593d812d74027e16e3bf8c8b350bad291bfda8b4db6",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 28208,
+      "upstream_sha256": "0cceee78ad20c49eed3e6e5a79039f5f944fb15544658626b1610b430beea0b6"
+    },
+    {
+      "path": "audiox/models/conditioners.py",
+      "redistributed_bytes": 44734,
+      "redistributed_sha256": "f63fab022a8155430037aef5c855002e3065e4667ab5f20bda2275b87b7f18cb",
+      "redistribution": "compatibility-change",
+      "upstream_bytes": 42045,
+      "upstream_sha256": "1165c420b64922ff64cc7a4963713ec4d58fdb876df864416f38ca9a3f4a4624"
+    },
+    {
+      "path": "audiox/models/diffusion.py",
+      "redistributed_bytes": 29472,
+      "redistributed_sha256": "71f4f4c9a168280b0d1b9eb39637d137a787d773d1db177e4e1b4fd36ff2fc4a",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 28683,
+      "upstream_sha256": "8be4e278d37dcc3b0aa6fd214181519f603bd27a18aee4477963a1718423afd3"
+    },
+    {
+      "path": "audiox/models/diffusion_prior.py",
+      "redistributed_bytes": 2620,
+      "redistributed_sha256": "0370cf1fc01996a67d25bf7bd329a93b522580f0f22fb204122f5231eb5deebe",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 2542,
+      "upstream_sha256": "0874c73e027034cde94992694c073a33107aaede56ebdde153e5b9a213edc5c7"
+    },
+    {
+      "path": "audiox/models/discriminators.py",
+      "redistributed_bytes": 18128,
+      "redistributed_sha256": "bf70f5589a3eaf59c81a6f251a9996bc9b2bc3c45f670824b6ea2a7bddd37537",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 17583,
+      "upstream_sha256": "48f705381431d0d75114a3cf7fcb3752b38e8c126c27324788266ad4def74b1d"
+    },
+    {
+      "path": "audiox/models/dit.py",
+      "redistributed_bytes": 32947,
+      "redistributed_sha256": "66ea755eb303d7b0228e44d672980cd8cbab2a62ef7d0777b190940ba8673706",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 32139,
+      "upstream_sha256": "f6585af2e1be920bf4e8eff566c81d996c20f78c1ddf6a63008663b832b1b428"
+    },
+    {
+      "path": "audiox/models/factory.py",
+      "redistributed_bytes": 6456,
+      "redistributed_sha256": "86eb878597c67e51e611d99b9b33f2760755f4304ca2f845139f690f72c9c1fc",
+      "redistribution": "neutral-comment-prose; line-ending-normalization",
+      "upstream_bytes": 6302,
+      "upstream_sha256": "c293388cde3b38a24842725d442be241215b7852142d6bb287679ae02365f8d6"
+    },
+    {
+      "path": "audiox/models/hyper_connections.py",
+      "redistributed_bytes": 2210,
+      "redistributed_sha256": "5fb8553c4b2fe2c230a76f98b7968a576325cc99250714de5def1261bc4ef8f7",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 2139,
+      "upstream_sha256": "6dfdc669a133d488fedd1c90e5ef73a606df44bb65832fb67162da3257b5cabd"
+    },
+    {
+      "path": "audiox/models/lm.py",
+      "redistributed_bytes": 22132,
+      "redistributed_sha256": "036ea2beb8fe9cb929d60377ba62edbbb7f91060c0fdacedfaa3a61c5149e698",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 21591,
+      "upstream_sha256": "60da2c73dd01381aae4f3cd9d5c049e2f6a5d8db1c5ce7eeaa2905b0a69074d1"
+    },
+    {
+      "path": "audiox/models/lm_backbone.py",
+      "redistributed_bytes": 6087,
+      "redistributed_sha256": "f6c60fccb80f36d0ae879d95ad7dc2b24315392fa77dc684922f850b20d36923",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 5929,
+      "upstream_sha256": "26548d6db3274e96cd4b089388add6fe78c8ddc024456b94f76a881c69775c6d"
+    },
+    {
+      "path": "audiox/models/local_attention.py",
+      "redistributed_bytes": 8566,
+      "redistributed_sha256": "6862e80303f5ec06c70527a2784f4f96036997ed4f572e2be524358ecbefd980",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 8289,
+      "upstream_sha256": "c3b40d3844f365053296dca0763ec6f2c4415019b0ec44152ce221ecf77b13db"
+    },
+    {
+      "path": "audiox/models/mm_blocks.py",
+      "redistributed_bytes": 15008,
+      "redistributed_sha256": "4be9fe76e8f0a3a8418d993dcde65cde8f7420ac746bd345ef0de6e782b525e5",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 14579,
+      "upstream_sha256": "b9a5aa26b354668aa0a6f81ea1321a5b7c5a93424b67f2281682e79e8f606869"
+    },
+    {
+      "path": "audiox/models/mm_embeddings.py",
+      "redistributed_bytes": 3178,
+      "redistributed_sha256": "ce7dea772b993ebf38d500edae0d5bea4d1358570d08287cd534ea695f0af93a",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 3092,
+      "upstream_sha256": "48660029c761fdfeaf1ae9daa6ac61e3b18aef5756363e2a90f3ace6c114991c"
+    },
+    {
+      "path": "audiox/models/mm_transformer_layers.py",
+      "redistributed_bytes": 10881,
+      "redistributed_sha256": "7435ce1d9ca33692cc282a94d971f817cd4b533dbb51f9a4dd3931290e5fa202",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 10593,
+      "upstream_sha256": "6d10a01b98ad01128cb42eaba7ae72767fc9576ca262d96eeea18908ee7f0824"
+    },
+    {
+      "path": "audiox/models/mmdit.py",
+      "redistributed_bytes": 44440,
+      "redistributed_sha256": "950c6152bf907977f17fc56d129eab97d8ef593138d9143c51fbf33634416def",
+      "redistribution": "neutral-comment-prose; line-ending-normalization",
+      "upstream_bytes": 43579,
+      "upstream_sha256": "ecddb687eb7b2d43700c6e89e8ffa0ba41c637f0a23de50a4fc25571f24be362"
+    },
+    {
+      "path": "audiox/models/pqmf.py",
+      "redistributed_bytes": 13630,
+      "redistributed_sha256": "14f8b400d8368dfffa5f97ac778944a9d05c6a739733f3626087b47c820ea995",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 13238,
+      "upstream_sha256": "7e2fc9cd35dd474ba266bc744e0ed5694cc044ebf40522598381e72a5099ac3b"
+    },
+    {
+      "path": "audiox/models/pretrained.py",
+      "redistributed_bytes": 855,
+      "redistributed_sha256": "a0dd917c008d4e7af3f73384d159895024bf2461b6d1c67a14a775dc63e017b9",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 831,
+      "upstream_sha256": "879c030a4481e1a3bd6c39089e961209adce43f824161a7eb4662517fb3ba943"
+    },
+    {
+      "path": "audiox/models/pretransforms.py",
+      "redistributed_bytes": 8694,
+      "redistributed_sha256": "48cab383773c4d5da326fd4079ae3b893433774956a52e2b0bbd6dff292323c6",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 8436,
+      "upstream_sha256": "eb70ee1d2619c97777079a48346136e1504136a6b74e4dd08641b57fb8db0dd6"
+    },
+    {
+      "path": "audiox/models/synchformer/LICENSE",
+      "redistributed_bytes": 1093,
+      "redistributed_sha256": "8f490fea6dccc765de9e0cf9563cd4afdd90980197ef483a4773c263634cb99b",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 1072,
+      "upstream_sha256": "768c302e92c9c1b9c829b73f83101edbe312ca6ed3abc2e8cc9d2eb3e4b185b2"
+    },
+    {
+      "path": "audiox/models/synchformer/__init__.py",
+      "redistributed_bytes": 63,
+      "redistributed_sha256": "6e5af3a00874627c9dcc809f7996dd46d64c2a329308a198fb03d8d14318a20c",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 62,
+      "upstream_sha256": "7cbfe596471974de69a948992485ee98a313bcb863af86f3402c571e37b9c446"
+    },
+    {
+      "path": "audiox/models/synchformer/divided_224_16x4.yaml",
+      "redistributed_bytes": 1675,
+      "redistributed_sha256": "857d7c7f6909b56876594c3a0551bdd1f2e139ab3678426e3bbb45435c37898e",
+      "redistribution": "compatibility-change",
+      "upstream_bytes": 1780,
+      "upstream_sha256": "80461bd19c1f7bc1213445eba48aa69554e4b0230c57d3acc80625d2e2519dce"
+    },
+    {
+      "path": "audiox/models/synchformer/features_utils.py",
+      "redistributed_bytes": 6313,
+      "redistributed_sha256": "2f7bb2a33b3fc355541e4b47bbaffe2b19f2a8db4b27c29e3d926e664d476b34",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 6155,
+      "upstream_sha256": "d00d63194cac8dea0203b834c04d718242bb9627caf84395ca08879949be41f0"
+    },
+    {
+      "path": "audiox/models/synchformer/motionformer.py",
+      "redistributed_bytes": 20896,
+      "redistributed_sha256": "06967a23bbc00bf44c1411b3803dae1b44b96541bac495e9c349fab3e41ca927",
+      "redistribution": "neutral-comment-prose; line-ending-normalization",
+      "upstream_bytes": 19674,
+      "upstream_sha256": "2a0b1fc8f5e239e9f3d3c93db14757f10d86bdb34e4e1d440ed2ed274fd4b479"
+    },
+    {
+      "path": "audiox/models/synchformer/synchformer.py",
+      "redistributed_bytes": 2219,
+      "redistributed_sha256": "3b57a281f5c6fbf92480b2649569304a620524f2e803f59793874e38b1775fed",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 2165,
+      "upstream_sha256": "8731f8d0c0c0c11d141044e478ba1c462a3c38b3eae91abeaedf4027a8eadf79"
+    },
+    {
+      "path": "audiox/models/synchformer/utils.py",
+      "redistributed_bytes": 4321,
+      "redistributed_sha256": "8c3974974f8ca9bd17216a54e62c93b3e3e91d6f66531ef8526a0527b0858d51",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 4229,
+      "upstream_sha256": "7f5aa03e995ee57bd29c42968b9f8863fc098af56c9bf5b4ff71803d8ce21266"
+    },
+    {
+      "path": "audiox/models/synchformer/video_model_builder.py",
+      "redistributed_bytes": 11609,
+      "redistributed_sha256": "6210d216040504348255fb229a42f9b1cb16cc75dd195bd0072ae588fd49b86c",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 11332,
+      "upstream_sha256": "08b923ed02cd1cb4dfcde668ee6742f35a279ee756050d1636fd08ee1fb2af71"
+    },
+    {
+      "path": "audiox/models/synchformer/vit_helper.py",
+      "redistributed_bytes": 15407,
+      "redistributed_sha256": "1e4fda01206d3e149989b110932173eacd54960ffaa644f14383d779017a363b",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 15008,
+      "upstream_sha256": "cbfcea6b2b74b89ea0ad2e7f657e54a942f7c8167f3324d7d707dac810a83573"
+    },
+    {
+      "path": "audiox/models/temptransformer.py",
+      "redistributed_bytes": 6507,
+      "redistributed_sha256": "076fbc5202dde9e7b3cf0462a2c6c085e58de62e78c239f4415a5c2b32a9e2f9",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 6317,
+      "upstream_sha256": "a08141a5992d92f337c3cc7e3e11032b3fbaea990d04060c0f330f4505227942"
+    },
+    {
+      "path": "audiox/models/transformer.py",
+      "redistributed_bytes": 50250,
+      "redistributed_sha256": "add963929f9c3ee4484a1c108545b005b0b98fa292a6e08252a7e1bda8717901",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 48843,
+      "upstream_sha256": "3a481cdd7f2b8aae833a495a678b1605e4ca96f8c0d2b570b1a5c8a45b784ea4"
+    },
+    {
+      "path": "audiox/models/utils.py",
+      "redistributed_bytes": 3510,
+      "redistributed_sha256": "b2c75fb6bbcbf3da9d309011e785c804bc2c9a356554f355a99fa7eb322e95e7",
+      "redistribution": "compatibility-change",
+      "upstream_bytes": 3403,
+      "upstream_sha256": "8a2d5c2ebe1d2016ac45100281585894ab502237c167a5a3841d64ac77d45a39"
+    },
+    {
+      "path": "audiox/models/wavelets.py",
+      "redistributed_bytes": 3321,
+      "redistributed_sha256": "fec03ac11403eecc5b00a74dbcf5e47f7ea0c5977b5ac18d1d8edcdf848b3c1b",
+      "redistribution": "line-ending-normalization",
+      "upstream_bytes": 3240,
+      "upstream_sha256": "f3b0f9db0ee935ee918daa8bf8007862020e0e6097530495cec17c48846bfccf"
+    }
+  ],
+  "repository": "https://github.com/ZeyueT/AudioX",
+  "revision": "3bdfb7081636b9e62224039e37dadaa264dc781f",
+  "schema_version": 1
+}

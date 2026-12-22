@@ -1,0 +1,22 @@
+project_name: humaneness_sv_0_1_alpha
+output_dir: ../../output/node-humaneness_sv
+run_mode: train
+dataset:
+  manifest_csv: ../../datasets/humaneness_sv/train.csv
+trainer:
+  backend: humaneness_sv
+  model_variant: humaneness_sv_0_1_alpha
+  checkpoints_dir: ../../checkpoints/humaneness_sv
+  device: cpu
+  precision: fp32
+  auto_download_checkpoints: false
+  epochs: 4
+  learning_rate: 0.03
+lora:
+  rank: 4
+  alpha: 4
+  dropout: 0.0
+  target_modules: waveform_projection
+audio_midi:
+  engine: cpu
+  lyrics: la

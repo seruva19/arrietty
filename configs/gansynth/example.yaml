@@ -1,0 +1,41 @@
+project_name: gansynth-instruments
+output_dir: outputs/gansynth
+run_mode: train
+
+dataset:
+  # CSV columns: audio_path (an instrument note) and pitch (integer MIDI 24..84).
+  # Audio is mixed to mono, resampled to 16 kHz, and centre-padded/cropped to 4 seconds.
+  manifest_csv: datasets/example-manifest.csv
+
+gansynth:
+  audio_column: audio_path
+  pitch_column: pitch
+  restore_optimizer: true
+  ema_decay: 0.999
+  pitches: "36,48,60,72"
+  num_outputs: 4
+
+trainer:
+  backend: gansynth
+  model_variant: all_instruments
+  checkpoints_dir: checkpoints/gansynth
+  vendor_repo: ../../vendor/GANSynth
+  device: cuda
+  precision: fp32
+  epochs: 1
+  batch_size: 8
+  gradient_accumulation: 1
+  learning_rate: 0.0008
+  warmup_steps: 0
+  weight_decay: 0.0
+  max_grad_norm: 0.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: the complete generator and discriminator train; the EMA generates.
+  target_modules: generator,discriminator
+
+eval:
+  seed: 0
+  candidate_count: 1

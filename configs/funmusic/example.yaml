@@ -1,0 +1,53 @@
+# FunMusic / InspireMusic LLM LoRA example.
+# Preprocess audio with the upstream acoustic-token, semantic-token, and
+# make_parquet_list tools, then list the resulting shards in the manifest's
+# funmusic_parquet column with train and validation split values.
+
+project_name: funmusic-example
+output_dir: ../../output/funmusic-example
+
+dataset:
+  manifest_csv: ../../datasets/funmusic-manifest.csv
+  max_duration: 240
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.1
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+
+trainer:
+  backend: funmusic
+  vendor_repo: ../../vendor/FunMusic
+  checkpoints_dir: ../../checkpoints/funmusic
+  model_variant: InspireMusic-1.5B
+  device: cuda
+  precision: bf16
+  batch_size: 1
+  gradient_accumulation: 1
+  epochs: 1
+  learning_rate: 1.0e-4
+  warmup_steps: 0
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  optimizer_type: adamw
+  scheduler_type: cosine
+  save_every: 1
+  log_every: 1
+  sample_every_n_epochs: 1
+  sample_subdir: samples
+  num_workers: 1
+  auto_download_checkpoints: true
+
+eval:
+  duration_seconds: 10
+
+funmusic:
+  config_path: ../../vendor/FunMusic/examples/music_generation/conf/inspiremusic_1.5b.yaml
+  checkpoint_path: ../../checkpoints/funmusic/InspireMusic-1.5B/llm.pt
+  parquet_column: funmusic_parquet
+  split_column: split
+  validation_split: validation
+  train_engine: torch_ddp
+  num_processes: 1
+  prefetch: 8

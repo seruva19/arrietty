@@ -1,0 +1,71 @@
+project_name: piano-transformer
+output_dir: outputs/music_transformer
+
+run_mode: train
+
+dataset:
+  # Column midi_path: piano performance MIDI files (sustain pedal is applied to note ends; drums and pitches outside
+  # 21..108 are dropped). The melody model splits each file into random 5-30 s segments and infers their melody.
+  manifest_csv: datasets/example-manifest.csv
+
+music_transformer:
+  midi_column: midi_path
+  # score2perf datagen: every time stretch in {0.95, 0.975, 1, 1.025, 1.05} x transposition -3..+3
+  augmentation: true
+  # melody model only: random 5-30 s splittings per file (upstream's datagen: 10)
+  melody_replications: 10
+  # training crops / truncates to these lengths (the score2perf README trains with 2048 target events)
+  max_target_length: 2048
+  max_input_length: 1024
+  # the score2perf README trains with 0.0 (tensor2tensor's transformer default would be 0.1)
+  label_smoothing: 0.0
+  # -1 continues the checkpoint's learning-rate / Adafactor schedules from its own global step, with its Adafactor
+  # slots (what resuming t2t_trainer does); 0 starts the schedule and the optimiser state fresh
+  schedule_start_step: -1
+  # Positive values snap training performances and the primer to a frame grid;
+  # 0 leaves timing unchanged. The released transcription grid is 31.25 frames/s.
+  onset_grid_fps: 0.0
+
+  # --- generation ---
+  # unconditional: from scratch, or continue primer_midi (its first primer_seconds)
+  primer_midi: ""
+  primer_seconds: 20.0
+  # melody model: the melody of melody_midi (inferred from polyphonic MIDI as the colab does; set
+  # melody_is_monophonic when the file already is a melody)
+  melody_midi: ""
+  melody_is_monophonic: false
+  # new performance events (100 per second of time shifts at most; the colab uses up to 4096)
+  decode_length: 1024
+  num_outputs: 1
+  temperature: 1.0
+  top_k: -1
+  soundfont_path: ""
+
+trainer:
+  backend: music_transformer
+  model_variant: piano-transformer-unconditional
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/MusicTransformer
+  device: cuda
+  # always float32, as upstream
+  precision: fp32
+  epochs: 10
+  batch_size: 8
+  gradient_accumulation: 1
+  # upstream (transformer_tpu): Adafactor at 1.0 x rsqrt(max(step, 10000)); this is that constant. Resumed at the
+  # checkpoints' global steps the relative update scale is about 1e-3 x rms(parameter)
+  learning_rate: 1.0
+  warmup_steps: 10000
+  weight_decay: 0.0
+  # upstream clips nothing (clip_grad_norm 0)
+  max_grad_norm: 0.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: every upstream variable trains.
+  target_modules: embeddings,encoder,decoder,layer_norms
+
+eval:
+  seed: 0
+

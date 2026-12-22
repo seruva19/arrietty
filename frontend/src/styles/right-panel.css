@@ -1,0 +1,534 @@
+.runtime-panel,
+.inspector-pane {
+  height: 100%;
+  min-height: 0;
+}
+
+.runtime-panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-inset);
+  overflow-y: auto;
+}
+
+.runtime-panel-header,
+.drawer-pane-header {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.runtime-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.right-drawer.mode-runs .runtime-panel-header {
+  padding-right: 14px;
+}
+.runtime-panel-header > .review-header-actions { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 700px) {
+  .review-header-actions > [aria-pressed] { display: none; }
+}
+
+.drawer-pane-header {
+  padding-right: 52px;
+}
+
+.runtime-panel-header > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.runtime-panel-header h2,
+.drawer-pane-header h2 {
+  margin: 4px 0 5px;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.runtime-panel-header p,
+.drawer-pane-header p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.panel-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.panel-eyebrow b {
+  padding: 2px 5px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 4px;
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.panel-eyebrow span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.panel-refresh {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.panel-refresh:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.runtime-panel-content {
+  min-height: 0;
+  padding: 12px;
+}
+
+.workflow-binding {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.workflow-binding label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.workflow-binding label > span {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.workflow-binding select {
+  width: 100%;
+  min-width: 0;
+}
+
+.panel-segmented {
+  display: flex;
+  align-self: end;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--control-bg);
+}
+
+.panel-segmented button {
+  min-height: 27px;
+  padding: 0 8px;
+  border-radius: 7px;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.panel-segmented button.active {
+  background: var(--surface-hover);
+  color: var(--text);
+  box-shadow: 0 1px 4px var(--panel-shadow);
+}
+
+.inspector-pane {
+  gap: 12px;
+  background: var(--surface-inset);
+  padding: 0 12px 16px;
+}
+
+.drawer-pane-header {
+  margin: 0 -12px 2px;
+}
+
+.drawer-card {
+  flex: none;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.drawer-card--inspector {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.drawer-card .drawer-section-header h2 {
+  color: var(--text-secondary);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.capability-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+
+.capability-list span {
+  padding: 4px 7px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.stack-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  margin-bottom: 8px;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.runtime-panel > * { flex: none; min-width: 0; }
+.runtime-panel > .inspector-field { margin: 0 14px; }
+.runtime-panel > .stack-toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 14px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.runtime-panel > .stack-toolbar button {
+  min-height: 30px;
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+}
+.runtime-panel > .stack-toolbar button:is(:hover, [aria-pressed="true"]) {
+  background: var(--surface-hover);
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* Below the fixed drawer width the rail/panel would slide offscreen and clip
+   the toolbar tabs; let the drawer fill the viewport instead. */
+@media (max-width: 420px) {
+  :root { --right-drawer-width: 100vw; }
+}
+
+.checkpoint-list,
+.workflow-run-list,
+.monitor-events {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.checkpoint-row,
+.workflow-run-row {
+  width: 100%;
+  display: grid;
+  align-items: center;
+  gap: 9px;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  text-align: left;
+}
+
+.checkpoint-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.checkpoint-row:hover,
+.checkpoint-row.active,
+.workflow-run-row:hover,
+.workflow-run-row.active {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--border));
+  background: var(--accent-dim);
+}
+
+.checkpoint-marker,
+.run-state-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--text-muted);
+}
+
+.checkpoint-row.active .checkpoint-marker,
+.run-state-dot.state-running {
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-dim);
+}
+
+.run-state-dot.state-completed {
+  background: var(--success);
+}
+
+.run-state-dot.state-failed,
+.run-state-dot.state-stopped {
+  background: var(--danger, #d97070);
+}
+
+.checkpoint-copy,
+.workflow-run-row > span:nth-child(2) {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.checkpoint-copy strong,
+.checkpoint-copy small,
+.workflow-run-row strong,
+.workflow-run-row small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.checkpoint-copy strong,
+.workflow-run-row strong {
+  color: var(--text);
+  font-size: 11px;
+}
+
+.checkpoint-copy small,
+.workflow-run-row small,
+.checkpoint-size {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.workflow-run-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.workflow-run-row code {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.monitor-run-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+
+.monitor-run-head > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.monitor-run-head strong {
+  color: var(--text);
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+.monitor-run-head small,
+.monitor-run-head code {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.monitor-progress {
+  height: 3px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  background: var(--control-bg);
+  overflow: hidden;
+}
+
+.monitor-progress span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--success));
+}
+
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.telemetry-kpi {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-inset);
+}
+
+.telemetry-kpi span {
+  color: var(--text-muted);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.telemetry-kpi strong {
+  overflow: hidden;
+  color: var(--text);
+  font: 600 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-overflow: ellipsis;
+}
+
+.monitor-chart,
+.monitor-events,
+.runtime-subsection {
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.monitor-event {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 7px;
+  align-items: baseline;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.monitor-event p {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.runtime-callout {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.runtime-callout span,
+.runtime-callout small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.runtime-callout strong {
+  color: var(--text);
+  font-size: 12px;
+}
+
+.run-passport, .run-logs { min-width: 0; margin-top: 10px; }
+.run-passport dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; margin: 6px 0; }
+.run-passport dt { color: var(--text-muted); }
+.run-passport dd { margin: 0; overflow-wrap: anywhere; }
+.run-logs pre { max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+
+.runtime-primary-action {
+  width: 100%;
+  margin-top: 9px;
+}
+
+.workflow-run-history { display: grid; gap: 8px; padding: 0 14px; }
+.workflow-run-history label { display: grid; gap: 4px; }
+.workflow-run-history input { width: 100%; min-width: 0; }
+
+.inspector-filter { display: grid; gap: 6px; margin-block: 8px; }
+.inspector-filter label { display: flex; align-items: center; gap: 8px; }
+.inspector-filter input[type="search"] { flex: 1; min-width: 0; }
+.inspector-section[hidden] { display: none; }
+
+.run-selector { display: grid; gap: 4px; max-height: 14rem; overflow-y: auto; padding: 3px; }
+.workflow-run-list { gap: 12px; }
+.run-artifact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding-block: 10px;
+  border-top: 1px solid var(--border);
+}
+.run-artifact audio { width: 100%; }
+.artifact-actions,
+.paired-review .stack-toolbar,
+.monitor-run-head,
+.sample-master-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.artifact-actions :is(a, .drawer-btn) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding-inline: 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.artifact-actions :is(a, .drawer-btn):hover { background: var(--surface-hover); color: var(--text); }
+.runtime-panel > .paired-review,
+.runtime-panel-content > :is(.checkpoint-stack, .training-monitor, .package-panel) {
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.runtime-panel > .paired-review { margin: 0 12px 12px; overflow-wrap: anywhere; }
+.paired-review :is(.text-button, .drawer-btn) { min-height: 30px; }
+.paired-review .review-hint { margin-bottom: 10px; }
+.paired-review select { min-width: 0; width: 100%; }
+.inspector-filter {
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.inspector-filter input[type="search"] { width: 0; min-height: 32px; }

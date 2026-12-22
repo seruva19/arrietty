@@ -1,0 +1,19 @@
+project_name: so_vits_svc-fit
+output_dir: ../../outputs/so_vits_svc
+dataset:
+  manifest_csv: samples.csv
+trainer:
+  backend: so_vits_svc
+  model_variant: so_vits_svc_4_1
+  checkpoints_dir: ../../checkpoints/so_vits_svc
+  device: cpu
+  precision: fp32
+  epochs: 1
+  batch_size: 1
+  auto_download_checkpoints: false
+lora:
+  rank: 4
+  alpha: 4
+  target_modules: waveform_projection
+audio_midi:
+  engine: cpu

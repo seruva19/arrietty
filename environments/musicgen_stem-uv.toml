@@ -1,0 +1,25 @@
+# Isolated uv environment constraints for MusicGen-Stem (simonrouard/audiocraft@multistem, CC-BY-NC-4.0 weights).
+# Upstream requires numpy<2, demucs, encodec, flashy, and julius; Arrietty supplies an SDPA shim for xformers.
+index-strategy = "unsafe-first-match"
+constraint-dependencies = [
+  "numpy<2.0.0",
+  "torch>=2.1.0",
+  "torchaudio>=2.1.0",
+  "transformers>=4.31.0",
+  "einops>=0.6",
+  "flashy>=0.0.1",
+  "hydra-core>=1.1",
+  "julius>=0.2.7",
+  "demucs>=4.0",
+  "encodec>=0.1.1",
+  "sentencepiece>=0.1.99",
+  "num2words>=0.5",
+  "soundfile>=0.12",
+  "librosa>=0.10",
+  "av>=11.0.0",
+]
+
+[[index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true

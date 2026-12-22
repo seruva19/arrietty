@@ -1,0 +1,47 @@
+project_name: arranger-instrumentation
+output_dir: outputs/arranger
+
+run_mode: train
+
+dataset:
+  # Column midi_path: multitrack MIDI files. arranger-lmd-bilstm labels notes by General MIDI program family (piano 0-7,
+  # guitar 24-31, bass 32-39, strings 40-45 and 48-51, brass 56-63; other programs are dropped, drums set aside);
+  # arranger-bach-bilstm labels tracks named Soprano/Alto/Tenor/Bass, or the first four tracks in order.
+  manifest_csv: datasets/example-manifest.csv
+
+arranger:
+  midi_column: midi_path
+  # upstream's loader: one random crop of 500 notes per song per pass, transposed by -5..+6 semitones
+  seq_len: 500
+  pitch_augmentation: true
+
+  # --- generation ---
+  # any MIDI file: every pitched note is assigned to an instrument; notes are otherwise unchanged
+  midi_path: ""
+  max_notes: 2000
+  soundfont_path: ""
+
+trainer:
+  backend: arranger
+  model_variant: arranger-lmd-bilstm
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/Arranger
+  device: cuda
+  precision: fp32
+  epochs: 20
+  # upstream: batch 16, Adam at Keras' default 1e-3, no weight decay, no clipping
+  batch_size: 16
+  gradient_accumulation: 1
+  learning_rate: 0.001
+  warmup_steps: 0
+  weight_decay: 0.0
+  max_grad_norm: 0.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: the BiLSTM trains whole; its beat and frequency tables stay frozen as upstream.
+  target_modules: pitch_embedding,position_embedding,lstms,norms,dense
+
+eval:
+  seed: 0

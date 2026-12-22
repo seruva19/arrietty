@@ -1,0 +1,61 @@
+project_name: espnet-svs-voice
+output_dir: outputs/espnet_svs
+
+run_mode: train
+
+dataset:
+  # Columns: audio_path, phones, phone_durations, notes, note_durations, note_phones, and optionally note_slurs, singer.
+  # Chinese singing (resampled to 44.1 kHz on load). Lists are space-separated: phones and phone durations (seconds) one
+  # entry per phone; notes (MIDI, 0 for a rest), note durations (seconds), note phones (the phones each note carries,
+  # joined by _, e.g. "z_ou ou l_e SP") and slurs (0/1) one entry per note. ACE-Opencpop's segments fit directly.
+  manifest_csv: datasets/example-manifest.csv
+
+espnet_svs:
+  audio_column: audio_path
+  phones_column: phones
+  phone_durations_column: phone_durations
+  notes_column: notes
+  note_durations_column: note_durations
+  note_phones_column: note_phones
+  note_slurs_column: note_slurs
+  singer_column: singer
+
+  # --- generation ---
+  # one of the checkpoint's ACE-Opencpop singers, 1-30
+  singer: "9"
+  notes: ""
+  note_durations: ""
+  note_phones: ""
+  note_slurs: ""
+  # optional: with phone durations the rendering follows them; without, the model predicts every phone's length
+  phones: ""
+  phone_durations: ""
+  pitch_shift: 0
+  noise_scale: 0.667
+  noise_scale_dur: 0.8
+
+trainer:
+  backend: espnet_svs
+  model_variant: visinger2-ace-opencpop-40singer
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/ESPnetSVS
+  device: cuda
+  # fp32 only: ESPnet computes the GAN losses with autocast disabled
+  precision: fp32
+  epochs: 10
+  batch_size: 8
+  gradient_accumulation: 1
+  # the recipe's AdamW rate for both the generator and the discriminator
+  learning_rate: 0.0002
+  weight_decay: 0.0
+  # the recipe does not clip (grad_clip -1); a positive value clips each turn's gradients
+  max_grad_norm: 0.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: the whole GAN is fine-tuned. Recorded for the adapter summary.
+  target_modules: generator,discriminator
+
+eval:
+  seed: 0

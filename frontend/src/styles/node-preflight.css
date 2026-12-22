@@ -1,0 +1,10 @@
+.node-card:has(.node-preflight) { min-width: 300px; max-width: 340px; }
+.node-preflight { margin: 8px; overflow: hidden; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); }
+.node-preflight-status { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; font-size: 11px; font-weight: 750; }
+.node-preflight-status.ready { background: color-mix(in srgb, var(--success) 13%, transparent); color: var(--success); }
+.node-preflight-status.error { background: color-mix(in srgb, var(--danger) 13%, transparent); color: var(--danger); }
+.node-preflight-list { display: grid; }
+.node-preflight-row { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 8px; padding: 6px 10px; border-top: 1px solid var(--border); font-size: 9px; }
+.node-preflight-row span { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.node-preflight-row strong { overflow: hidden; color: var(--text-secondary); font-weight: 600; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.node-preflight-row.error strong { color: var(--danger); }

@@ -1,0 +1,17 @@
+Lumina-T2Music vendored snapshot
+
+Source: https://github.com/Alpha-VLLM/Lumina-T2X
+Commit: 1c606962f95899da711633ee3a333d21c753e2d9
+Subtree: lumina_music/
+License: MIT (see LICENSE in this directory)
+
+Arrietty compatibility change: flash-attn imports are optional and the attention
+implementation falls back to PyTorch scaled_dot_product_attention when unavailable.
+Arrietty compatibility change: RoPE frequencies are constructed on CPU and moved
+to the actual input device at forward time rather than allocating on CUDA:0.
+Arrietty compatibility change: the autoencoder imports its sibling `models.util`
+instead of the nonexistent parent-level `util` module.
+Arrietty compatibility change: pinned legacy Lightning checkpoints are loaded
+through PyTorch's weights-only unpickler with a narrow allowlist for NumPy scalar
+metadata; unrestricted pickle loading remains disabled.
+Arrietty portability change: run_music.sh uses LF line endings for POSIX shells.

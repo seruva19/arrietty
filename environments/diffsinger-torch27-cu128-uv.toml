@@ -1,0 +1,16 @@
+# DiffSinger uses PyTorch 2.7 and NumPy 1.x.
+index-strategy = "unsafe-first-match"
+constraint-dependencies = [
+  "torch==2.7.1+cu128",
+  "torchaudio==2.7.1+cu128",
+  "numpy==1.26.4",
+]
+
+[[index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+
+[[index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true

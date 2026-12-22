@@ -1,0 +1,54 @@
+project_name: rvc-voice
+output_dir: outputs/rvc
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path and, for several voices, speaker (at most 109). Clean singing of the target voice; clips are
+  # cut at silences and into 3.7 s pieces, as upstream's preprocess cuts them.
+  manifest_csv: datasets/example-manifest.csv
+
+rvc:
+  audio_column: audio_path
+  speaker_column: speaker
+  # harvest (pyworld) or crepe (torchcrepe); upstream's RMVPE weights carry no licence
+  f0_method: harvest
+  slice_seconds: 3.7
+
+  # --- generation ---
+  source_path: ""
+  # a voice of the adapter (required when it has several)
+  speaker: ""
+  key_shift: 0.0
+  # upstream's defaults: retrieval 0.75, unvoiced protection 0.33, no envelope mixing
+  index_rate: 0.75
+  protect: 0.33
+  rms_mix_rate: 1.0
+
+trainer:
+  backend: rvc
+  model_variant: rvc-v2-40k
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/RVC
+  device: cuda
+  # float32 only (the precision field is not offered)
+  precision: fp32
+  # upstream's WebUI defaults: 20 epochs, batch 4 at lr 1e-4
+  epochs: 20
+  batch_size: 4
+  gradient_accumulation: 1
+  learning_rate: 0.0001
+  warmup_steps: 0
+  # AdamW's default, which upstream leaves in place
+  weight_decay: 0.01
+  # upstream measures the gradient norm but never clips
+  max_grad_norm: 0.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: the generator and discriminator are trained whole, as upstream fine-tunes them.
+  target_modules: enc_p,enc_q,flow,dec,emb_g
+
+eval:
+  seed: 0

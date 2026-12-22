@@ -1,0 +1,50 @@
+project_name: samoye-svc-voice
+output_dir: outputs/samoye_svc
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path and, for several voices, speaker. Clean singing of the target voice; upstream's sampler never
+  # trains on a clip of 1.5 s or less, and only the first 30 s of a clip reach Whisper.
+  manifest_csv: datasets/example-manifest.csv
+
+samoye_svc:
+  audio_column: audio_path
+  speaker_column: speaker
+  # upstream trains on random windows of at most 400 frames (4 s at 10 ms)
+  max_frames: 400
+
+  # --- generation ---
+  source_path: ""
+  # target voice: a recording or a folder of them (at most 20, their embeddings averaged). Empty after a fine-tune uses
+  # the adapter's voice; empty without an adapter keeps the source's own voice.
+  reference_path: ""
+  speaker: ""
+  key_shift: 0.0
+
+trainer:
+  backend: samoye_svc
+  model_variant: samoye-spk-1700h-0020
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/SaMoyeSVC
+  device: cuda
+  precision: fp32
+  # upstream's sovits_spk_1700h_finetune_sing.yaml: 20 epochs at 5e-5, batch 64
+  epochs: 20
+  batch_size: 16
+  gradient_accumulation: 1
+  learning_rate: 0.00005
+  warmup_steps: 0
+  # AdamW's default, which upstream leaves in place
+  weight_decay: 0.01
+  # upstream computes the gradient norm but never clips
+  max_grad_norm: 0.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: the generator (speaker encoder included) and discriminator are trained whole, as upstream fine-tunes them.
+  target_modules: enc_p,enc_q,flow,dec,emb_g,speaker_classifier,spk_encoder_helper
+
+eval:
+  seed: 0

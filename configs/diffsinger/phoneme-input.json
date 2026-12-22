@@ -1,0 +1,8 @@
+{
+  "input_type": "phoneme",
+  "text": "小酒窝",
+  "ph_seq": "x iao j iu w o",
+  "note_seq": "C4 C4 D4 D4 E4 E4",
+  "note_dur_seq": "0.4 0.4 0.4 0.4 0.4 0.4",
+  "is_slur_seq": "0 0 0 0 0 0"
+}

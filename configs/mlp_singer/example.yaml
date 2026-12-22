@@ -1,0 +1,44 @@
+project_name: mlp-singer-lora
+output_dir: outputs/mlp_singer
+
+run_mode: train
+
+dataset:
+  # Columns: id, midi_path, lyrics_path, audio_path. One song per row: a MIDI melody (notes 53-77), its Korean lyrics
+  # as UTF-8 text with one syllable per note, and the a cappella recording (16-bit PCM WAV). At least 192 frames
+  # (2.23 s at 22.05 kHz) each.
+  manifest_csv: datasets/example-manifest.csv
+
+mlp_singer:
+  midi_column: midi_path
+  lyrics_column: lyrics_path
+  audio_column: audio_path
+
+  # --- generation ---
+  midi_path: ""
+  lyrics_path: ""
+
+trainer:
+  backend: mlp_singer
+  model_variant: mlp-singer-csd
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/MLPSinger
+  device: cuda
+  precision: fp32
+  epochs: 4
+  batch_size: 32
+  gradient_accumulation: 1
+  learning_rate: 0.0005
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.0
+  target_modules: fc1,fc2
+
+eval:
+  seed: 0

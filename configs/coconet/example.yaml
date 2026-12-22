@@ -1,0 +1,58 @@
+project_name: coconet-lora
+output_dir: outputs/coconet
+run_mode: train
+
+dataset:
+  # Four-voice MIDI, one pitch per voice per sixteenth.
+  manifest_csv: datasets/example-manifest.csv
+
+coconet:
+  midi_column: midi_path
+
+  # Four bars of sixteenths, the released crop. The pitch range (MIDI 36-81) and the
+  # quantisation are the checkpoint's and are not configurable - the model has no way
+  # to represent anything else.
+  crop_steps: 64
+  # Fraction of (voice, sixteenth) slots hidden from the model per example.
+  corrupt_ratio: 0.5
+
+  # `harmonize` keeps the soprano and writes alto, tenor and bass. `inpaint` rewrites
+  # a span across all four voices. `unconditional` writes everything.
+  completion_mode: harmonize
+  inpaint_start: 16
+  inpaint_end: 48
+
+  # Annealed Gibbs sampling, Yao et al's truncated linear schedule. 0 steps follows
+  # upstream and uses one step per masked slot.
+  gibbs_steps: 0
+  schedule_pmin: 0.1
+  schedule_pmax: 0.9
+  schedule_alpha: 0.7
+  temperature: 1.0
+
+trainer:
+  backend: coconet
+  # The weights are a PyTorch conversion of Magenta's TensorFlow release. Run
+  # `arrietty download-checkpoints` for the original, then convert it once with
+  # scripts/port_coconet.py - the command is printed if it is missing.
+  model_variant: coconet-64layers-128filters
+  checkpoints_dir: checkpoints
+  device: cuda
+  precision: fp32
+  epochs: 8
+  batch_size: 4
+  gradient_accumulation: 2
+  learning_rate: 0.0001
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  # There is no attention in this model; the adapter sits on the convolutions.
+  target_modules: conv
+
+eval:
+  seed: 0

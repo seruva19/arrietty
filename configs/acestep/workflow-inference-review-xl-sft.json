@@ -1,0 +1,280 @@
+{
+  "version": 8,
+  "name": "ACE-Step xl_sft Inference + Review",
+  "nodes": [
+    {
+      "id": "model",
+      "type": "model_acestep",
+      "params": {
+        "model_variant": "xl_sft",
+        "base_model": "xl_base",
+        "checkpoints_dir": "checkpoints",
+        "vendor_repo": "vendor/ACE-Step-1.5"
+      },
+      "position": {
+        "x": 320.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "model-assets",
+      "type": "assets_acestep",
+      "params": {
+        "download_checkpoints": true,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 620.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "runtime_acestep",
+      "params": {
+        "device": "cuda",
+        "precision": "bf16",
+        "auto_download_checkpoints": true,
+        "batch_size": 1,
+        "gradient_accumulation": 4,
+        "epochs": 100,
+        "max_grad_norm": 1.0,
+        "num_workers": 0,
+        "gradient_checkpointing": true,
+        "offload_encoder": false
+      },
+      "position": {
+        "x": 920.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory"
+      ]
+    },
+    {
+      "id": "checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "ACE-Step xl_sft Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "output/acestep-example-lora/final_adapter",
+        "selected_checkpoint_step": 1
+      },
+      "position": {
+        "x": 2340.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "generation-prompt",
+      "type": "generation_prompt",
+      "params": {
+        "lyrics": "",
+        "style_prompt": "",
+        "duration_seconds": 30,
+        "seed": 0,
+        "steps": 16,
+        "cfg_strength": 2.0,
+        "candidate_count": 1
+      },
+      "position": {
+        "x": 920.0,
+        "y": 580.0
+      }
+    },
+    {
+      "id": "adapter-quality",
+      "type": "adapter_quality_gate",
+      "params": {
+        "minimum_bytes": 1024,
+        "require_tensors": true,
+        "require_nonzero": true,
+        "require_finite": true,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2080.0,
+        "y": 350.0
+      }
+    },
+    {
+      "id": "inference",
+      "type": "inference_acestep",
+      "params": {
+        "compare_base": true,
+        "audio_output": "inference"
+      },
+      "position": {
+        "x": 1240.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "audio-quality",
+      "type": "audio_quality_gate",
+      "params": {
+        "minimum_seconds": 0.25,
+        "minimum_rms": 1e-05,
+        "maximum_peak": 1.0,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2900.0,
+        "y": 620.0
+      }
+    },
+    {
+      "id": "sample-stack",
+      "type": "epoch_sample_stack",
+      "params": {
+        "workflow_name": "ACE-Step xl_sft Inference + Review",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 3180.0,
+        "y": 620.0
+      }
+    },
+    {
+      "id": "inference-monitor",
+      "type": "training_monitor",
+      "params": {
+        "workflow_name": "ACE-Step xl_sft Inference + Review",
+        "window_points": 120
+      },
+      "position": {
+        "x": 2620.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "guidance",
+      "type": "acestep_guidance",
+      "params": {
+        "cfg_ratio": 0.15
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 180.0
+      }
+    },
+    {
+      "id": "timestep",
+      "type": "acestep_timestep",
+      "params": {
+        "shift": 3.0,
+        "num_inference_steps": 8
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 180.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "inference",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "adapter-quality",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "adapter-quality",
+      "source_port": "checkpoints",
+      "target": "inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "generation-prompt",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "generation"
+    },
+    {
+      "source": "inference",
+      "source_port": "samples",
+      "target": "audio-quality",
+      "target_port": "samples"
+    },
+    {
+      "source": "audio-quality",
+      "source_port": "samples",
+      "target": "sample-stack",
+      "target_port": "samples"
+    },
+    {
+      "source": "inference",
+      "source_port": "metrics",
+      "target": "inference-monitor",
+      "target_port": "metrics"
+    },
+    {
+      "source": "guidance",
+      "source_port": "guidance",
+      "target": "inference",
+      "target_port": "guidance"
+    },
+    {
+      "source": "timestep",
+      "source_port": "timestep",
+      "target": "inference",
+      "target_port": "timestep"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+project_name: arrietty-midi-llm
+output_dir: ../../output/midi-llm
+run_mode: train
+
+dataset:
+  # One row per (caption, MIDI file) pair. Paths resolve against this CSV.
+  manifest_csv: ../../datasets/example-manifest.csv
+
+midi_llm:
+  caption_column: caption
+  midi_path_column: midi_path
+  # Captions plus their MIDI events share one sequence; anything past this is cut.
+  context_length: 2048
+  # Predict the MIDI continuation only. Enable to also train on caption tokens.
+  loss_on_text: false
+  max_new_tokens: 2046
+  top_p: 0.98
+  temperature: 1.0
+  max_notes_per_time: 64
+  # Optional. Without one, playback uses the built-in synthesiser.
+  soundfont_path: ""
+
+trainer:
+  backend: midi_llm
+  model_variant: midi-llm-1b
+  checkpoints_dir: ../../checkpoints/midi_llm
+  device: cuda
+  precision: bf16
+  epochs: 4
+  batch_size: 1
+  gradient_accumulation: 8
+  learning_rate: 0.0001
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj
+
+eval:
+  # MIDI-LLM generates from a text description, so this is required.
+  style_prompt: An energetic pop song with bright piano and a steady drum groove.
+  seed: 0
+  adapter_path: ../../output/midi-llm/final_adapter
+  audio_output: ../../output/midi-llm/sample.wav

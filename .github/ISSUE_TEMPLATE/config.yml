@@ -1,0 +1,13 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/seruva19/arrietty/security/advisories/new
+    about: >-
+      Report privately through the Security tab. Do not open a public issue for a
+      vulnerability. See the security policy for private contact options.
+  - name: Backend support matrix and setup docs
+    url: https://github.com/seruva19/arrietty/tree/main/docs/backends
+    about: >-
+      Per-backend requirements, environment preparation, and known limitations. Check the
+      page for your backend before filing a bug.
+

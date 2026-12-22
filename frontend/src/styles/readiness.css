@@ -1,0 +1,84 @@
+.release-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 9px 0 13px;
+}
+
+.release-badges--compact {
+  gap: 3px;
+  margin: 2px 0 0;
+}
+
+.release-badge {
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: var(--text-secondary);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.release-badges--compact .release-badge {
+  padding: 2px 5px;
+  font-size: 8px;
+}
+
+.release-badge.support-implemented {
+  background: color-mix(in srgb, var(--success) 10%, transparent);
+  color: var(--success);
+}
+
+.release-badge.support-limited {
+  background: color-mix(in srgb, var(--warning) 9%, transparent);
+  color: var(--warning);
+}
+
+.release-badge.support-experimental,
+.release-badge--terms {
+  background: var(--control-bg);
+  color: var(--text-muted);
+}
+
+/* W2-22 WCAG AA contrast fixes — scoped overrides for verified failures that
+   token tuning cannot cover. This file loads after the stylesheets it adjusts
+   (styles/layout.css import order), so equal-specificity rules here win. */
+
+/* Piano-key labels: the white/black key backgrounds (color-mix of
+   --surface-raised with #fff/#000) make --text-muted unreadable — down to
+   1.9:1 on Paper's "black" keys. Primary text passes on both key colors. */
+.score-key {
+  color: var(--text);
+}
+
+/* Accent text on --accent-dim tints fails AA in every theme (2.8-4.2:1);
+   --accent-hover is the same accent hue at a readable lightness. */
+.sample-row.active .sample-ab-badge,
+.panel-eyebrow b {
+  color: var(--accent-hover);
+}
+
+/* 55%-opacity muted glyphs drop to 1.85:1 in Paper and ~2.3-2.9:1 in dark
+   themes — below the 3:1 non-text gate. Same muted color, rendered stronger. */
+.sidebar-category-arrow {
+  opacity: 0.9;
+}
+
+.canvas-empty-icon {
+  opacity: 0.9;
+}
+
+/* The 20%-black scrim pushes --text-muted to 2.6:1 in Paper. Selector needs
+   extra specificity because context.css loads after this file. */
+.crash-shell .crash-card pre {
+  color: var(--text);
+}
+
+/* The white glyph on a lightened --danger disc would regress to ~2.7:1; a
+   darker same-hue disc keeps the icon readable (≥4.3:1) in every theme. */
+.error-toast-icon {
+  background: color-mix(in srgb, var(--danger) 70%, #000000);
+}

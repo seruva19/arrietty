@@ -1,0 +1,119 @@
+name: Bug report
+description: Report something Arrietty does incorrectly, with the details needed to reproduce it.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a report.
+
+        Two things first:
+
+        - **Do not report a security vulnerability here.** Follow
+          [`docs/common/security.md`](https://github.com/seruva19/arrietty/blob/main/docs/common/security.md) instead.
+        - **Never paste credentials, API tokens, private datasets, or model
+          weights** into an issue. Redact absolute paths that reveal anything
+          you would rather not publish.
+
+        Check the catalogue in the README and the selected backend's page under
+        `docs/backends/` for requirements and limitations before filing.
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I am reporting a defect, not requesting a new backend or feature.
+          required: true
+        - label: This report contains no credentials, tokens, or private data.
+          required: true
+
+  - type: input
+    id: backend
+    attributes:
+      label: Backend
+      description: Backend ID and model variant from the selected config or workflow. For UI, graph, config, CLI, or server problems, write "not backend-specific".
+      placeholder: "sonicmaster / model variant, or not backend-specific"
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What went wrong
+      description: What did you expect to happen, and what happened instead?
+      placeholder: |
+        Expected: training starts and writes an adapter to the run directory.
+        Actual: the run aborts during dataset preparation.
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: OS and GPU
+      description: Operating system and version, GPU model and VRAM, NVIDIA/ROCm driver version, Python version, and the Arrietty version or commit. `nvidia-smi` output is fine.
+      placeholder: |
+        OS: Ubuntu 22.04 / Windows 11 23H2 / macOS 14.5
+        GPU: RTX 3090 24 GB (driver 555.42, CUDA 12.4)  — or: CPU only
+        Python: 3.10.14
+        Arrietty: 0.6.0 (commit abc1234)
+        torch: 2.4.1+cu124
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: installation
+    attributes:
+      label: Installation and backend preparation
+      description: Base package installation command, whether the application prepared the backend automatically, and any explicit preparation command or custom environment settings. Include preparation errors and redact private paths.
+      placeholder: |
+        Base package: python -m pip install /path/to/arrietty.whl
+        Backend preparation: automatic on first run / arrietty environments prepare --backend sonicmaster
+        Custom settings: none
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: config
+    attributes:
+      label: Config or workflow
+      description: The YAML config or the saved workflow JSON that reproduces this, trimmed to the smallest version that still fails. Replace private paths with placeholders.
+      render: yaml
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The exact commands or UI actions, in order.
+      placeholder: |
+        1. `python -m arrietty train --config configs/....yaml`
+        2. Wait for the dataset-preparation stage.
+        3. Observe the traceback below.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and traceback
+      description: The relevant console output or run log. Include the full traceback; trim long progress output. This is rendered as a code block, so no backticks are needed.
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: Workarounds you found, whether it ever worked, related issues, or screenshots.
+    validations:
+      required: false
+

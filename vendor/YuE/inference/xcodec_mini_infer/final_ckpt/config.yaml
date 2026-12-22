@@ -1,0 +1,19 @@
+generator:
+  name: SoundStream
+  config:
+    n_filters: 32
+    D: 256
+    target_bandwidths:
+    - 0.5
+    - 1
+    - 1.5
+    - 2
+    - 4
+    - 6
+    ratios:
+    - 8
+    - 5
+    - 4
+    - 2
+    sample_rate: 16000
+    bins: 1024

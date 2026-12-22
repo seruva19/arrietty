@@ -1,0 +1,48 @@
+.tabbar-track {
+  display: grid;
+  grid-auto-columns: max-content;
+  grid-auto-flow: column;
+  grid-template-rows: 1fr;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-padding-inline: 8px;
+  padding: 2px 4px 2px 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tabbar-track { scroll-behavior: smooth; }
+}
+
+.workflow-tablist {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.workflow-tablist .workflow-tab {
+  grid-row: 1;
+  overflow: hidden;
+}
+
+.workflow-tab--closable {
+  padding-right: 26px;
+}
+
+.tabbar-track .workflow-tab-close {
+  grid-row: 1;
+  z-index: 1;
+  align-self: center;
+  justify-self: end;
+  margin-right: 3px;
+}
+
+.tabbar .workflow-tab-add {
+  flex: none;
+  position: relative;
+  z-index: 2;
+}

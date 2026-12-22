@@ -1,0 +1,438 @@
+{
+  "version": 8,
+  "name": "12-Stem DeFormer Live Mix + Master Export",
+  "nodes": [
+    {
+      "id": "quickstart-source",
+      "type": "audio_source",
+      "params": {
+        "path": "quickstart://quickstart_loop.flac"
+      },
+      "position": {
+        "x": 80.0,
+        "y": 240.0
+      }
+    },
+    {
+      "id": "stems-model",
+      "type": "model_deformer",
+      "params": {
+        "model_variant": "deformer_s",
+        "checkpoints_dir": "checkpoints/deformer"
+      },
+      "position": {
+        "x": 1380.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "stems-model-assets",
+      "type": "assets_deformer",
+      "params": {
+        "download_checkpoints": false,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 1680.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "stems-runtime",
+      "type": "runtime_deformer",
+      "params": {
+        "device": "cpu",
+        "precision": "fp32",
+        "auto_download_checkpoints": false,
+        "batch_size": 1,
+        "gradient_accumulation": 1,
+        "epochs": 1,
+        "max_grad_norm": 1.0
+      },
+      "position": {
+        "x": 1980.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "stems-model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 2520.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "offload_encoder",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "stems-checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "DeFormer Training",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 3400.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "stems-inference",
+      "type": "inference_deformer",
+      "params": {
+        "audio_output_sample_rate": 0,
+        "audio_output_channels": 0,
+        "audio_input_sample_rate": 0,
+        "audio_input_channels": 0,
+        "compare_base": false,
+        "audio_output": "inference",
+        "output_policy": "run_relative",
+        "workflow_output_dir": "output/node-deformer"
+      },
+      "position": {
+        "x": 2300.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "stems-condition",
+      "type": "deformer_condition",
+      "params": {
+        "engine": "native",
+        "source_audio": "",
+        "upstream_source": "",
+        "native_checkpoint": ""
+      },
+      "position": {
+        "x": 2240.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "stem-mixer",
+      "type": "audio_stem_mixer",
+      "params": {
+        "peak_limit_dbtp": -1.0,
+        "normalize_lufs": false,
+        "target_lufs": -14.0,
+        "target_sample_rate": 0,
+        "target_channels": "stereo",
+        "align_mode": "pad_longest",
+        "format": "wav",
+        "vocals_gain_db": 1.0,
+        "vocals_pan": 0.0,
+        "vocals_mute": false,
+        "vocals_solo": false,
+        "vocals_invert_phase": false,
+        "drums_gain_db": 0.5,
+        "drums_pan": 0.0,
+        "drums_mute": false,
+        "drums_solo": false,
+        "drums_invert_phase": false,
+        "bass_gain_db": 0.0,
+        "bass_pan": 0.0,
+        "bass_mute": false,
+        "bass_solo": false,
+        "bass_invert_phase": false,
+        "piano_gain_db": 0.0,
+        "piano_pan": -0.15,
+        "piano_mute": false,
+        "piano_solo": false,
+        "piano_invert_phase": false,
+        "ac_guitar_gain_db": 0.0,
+        "ac_guitar_pan": -0.25,
+        "ac_guitar_mute": false,
+        "ac_guitar_solo": false,
+        "ac_guitar_invert_phase": false,
+        "e_guitar_gain_db": 0.0,
+        "e_guitar_pan": 0.25,
+        "e_guitar_mute": false,
+        "e_guitar_solo": false,
+        "e_guitar_invert_phase": false,
+        "wind_gain_db": 0.0,
+        "wind_pan": -0.1,
+        "wind_mute": false,
+        "wind_solo": false,
+        "wind_invert_phase": false,
+        "pitched_perc_gain_db": 0.0,
+        "pitched_perc_pan": 0.15,
+        "pitched_perc_mute": false,
+        "pitched_perc_solo": false,
+        "pitched_perc_invert_phase": false,
+        "keys_gain_db": 0.0,
+        "keys_pan": 0.1,
+        "keys_mute": false,
+        "keys_solo": false,
+        "keys_invert_phase": false,
+        "sitar_gain_db": 0.0,
+        "sitar_pan": -0.2,
+        "sitar_mute": false,
+        "sitar_solo": false,
+        "sitar_invert_phase": false,
+        "sfx_gain_db": -0.5,
+        "sfx_pan": 0.0,
+        "sfx_mute": false,
+        "sfx_solo": false,
+        "sfx_invert_phase": false,
+        "strings_gain_db": 0.0,
+        "strings_pan": 0.0,
+        "strings_mute": false,
+        "strings_solo": false,
+        "strings_invert_phase": false
+      },
+      "position": {
+        "x": 2720.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "master-eq",
+      "type": "audio_eq",
+      "params": {
+        "path": "",
+        "hpf_hz": 30.0,
+        "lpf_hz": 0.0,
+        "low_freq_hz": 90.0,
+        "low_gain_db": 0.5,
+        "low_q": 0.707,
+        "mid1_freq_hz": 320.0,
+        "mid1_gain_db": -0.5,
+        "mid1_q": 1.2,
+        "mid2_freq_hz": 3000.0,
+        "mid2_gain_db": 0.5,
+        "mid2_q": 1.0,
+        "high_freq_hz": 9000.0,
+        "high_gain_db": 1.0,
+        "high_q": 0.707,
+        "output_gain_db": 0.0,
+        "format": "wav"
+      },
+      "position": {
+        "x": 3080.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "master-dynamics",
+      "type": "audio_dynamics",
+      "params": {
+        "path": "",
+        "threshold_db": -16.0,
+        "ratio": 2.0,
+        "knee_db": 6.0,
+        "attack_ms": 15.0,
+        "release_ms": 140.0,
+        "makeup_gain_db": 1.0,
+        "limiter_enabled": true,
+        "peak_limit_dbtp": -1.0,
+        "lookahead_ms": 5.0,
+        "format": "wav"
+      },
+      "position": {
+        "x": 3440.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "master-mid-side",
+      "type": "audio_mid_side",
+      "params": {
+        "path": "",
+        "mid_gain_db": 0.0,
+        "side_gain_db": 0.0,
+        "stereo_width": 1.08,
+        "mono_bass_hz": 110.0,
+        "output_gain_db": 0.0,
+        "format": "wav"
+      },
+      "position": {
+        "x": 3800.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "master-export",
+      "type": "audio_export_bundle",
+      "params": {
+        "path": "",
+        "export_format": "flac",
+        "bitrate_kbps": 192,
+        "create_zip": true,
+        "bundle_name": "deformer-12stem-master"
+      },
+      "position": {
+        "x": 4160.0,
+        "y": 260.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "stems-model",
+      "source_port": "model",
+      "target": "stems-inference",
+      "target_port": "model"
+    },
+    {
+      "source": "stems-model-assets",
+      "source_port": "assets",
+      "target": "stems-inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "stems-runtime",
+      "source_port": "runtime",
+      "target": "stems-inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "stems-model-optimization",
+      "source_port": "optimization",
+      "target": "stems-inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "stems-condition",
+      "source_port": "prompt",
+      "target": "stems-inference",
+      "target_port": "prompt"
+    },
+    {
+      "source": "stems-checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "stems-inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "quickstart-source",
+      "source_port": "audio",
+      "target": "stems-inference",
+      "target_port": "audio"
+    },
+    {
+      "source": "stems-inference",
+      "source_port": "vocals",
+      "target": "stem-mixer",
+      "target_port": "vocals"
+    },
+    {
+      "source": "stems-inference",
+      "source_port": "drums",
+      "target": "stem-mixer",
+      "target_port": "drums"
+    },
+    {
+      "source": "stems-inference",
+      "source_port": "bass",
+      "target": "stem-mixer",
+      "target_port": "bass"
+    },
+    {
+      "source": "stems-inference",
+      "source_port": "piano",
+      "target": "stem-mixer",
+      "target_port": "piano"
+    },
+    {
+      "source": "stems-inference",
+      "source_port": "ac_guitar",
+      "target": "stem-mixer",
+      "target_port": "ac_guitar"
+    },
+    {
+      "source": "stems-inference",
+      "source_port": "e_guitar",
+      "target": "stem-mixer",
+      "target_port": "e_guitar"
+    },
+    {
+      "source": "stems-inference",
+      "source_port": "wind",
+      "target": "stem-mixer",
+      "target_port": "wind"
+    },
+    {
+      "source": "stems-inference",
+      "source_port": "pitched_perc",
+      "target": "stem-mixer",
+      "target_port": "pitched_perc"
+    },
+    {
+      "source": "stems-inference",
+      "source_port": "keys",
+      "target": "stem-mixer",
+      "target_port": "keys"
+    },
+    {
+      "source": "stems-inference",
+      "source_port": "sitar",
+      "target": "stem-mixer",
+      "target_port": "sitar"
+    },
+    {
+      "source": "stems-inference",
+      "source_port": "sfx",
+      "target": "stem-mixer",
+      "target_port": "sfx"
+    },
+    {
+      "source": "stems-inference",
+      "source_port": "strings",
+      "target": "stem-mixer",
+      "target_port": "strings"
+    },
+    {
+      "source": "stem-mixer",
+      "source_port": "audio",
+      "target": "master-eq",
+      "target_port": "audio"
+    },
+    {
+      "source": "master-eq",
+      "source_port": "audio",
+      "target": "master-dynamics",
+      "target_port": "audio"
+    },
+    {
+      "source": "master-dynamics",
+      "source_port": "audio",
+      "target": "master-mid-side",
+      "target_port": "audio"
+    },
+    {
+      "source": "master-mid-side",
+      "source_port": "audio",
+      "target": "master-export",
+      "target_port": "audio"
+    }
+  ]
+}

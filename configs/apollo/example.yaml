@@ -1,0 +1,15 @@
+project_name: apollo-fit
+output_dir: ../../outputs/apollo
+dataset:
+  manifest_csv: samples.csv
+trainer:
+  backend: apollo
+  model_variant: apollo_universal
+  checkpoints_dir: ../../checkpoints/apollo
+  device: cpu
+  precision: fp32
+  epochs: 1
+  batch_size: 1
+  auto_download_checkpoints: false
+lora:
+  target_modules: output_calibration

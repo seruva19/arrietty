@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from arrietty.graph_backend_helpers import params
+from arrietty.graph_node_fields import runtime_profile_fields
+from arrietty.model_backends.node_specs import model_node_spec, policy_node_spec, runtime_node_spec, trainer_node_spec
+from arrietty.model_backends.template_helpers import node_payload
+
+BACKEND = "diffrhythm"
+GRAPH_NAME = "DiffRhythm"
+RUNTIME_CONTRACT = {"train": ("native", "arrietty.training.diffrhythm", "train_diffrhythm_lora"), "generate": ("native", "arrietty.training.diffrhythm", "generate_diffrhythm")}
+MODEL_NODE_TYPE = "model_diffrhythm"
+RUNTIME_NODE_TYPE = "runtime_diffrhythm"
+TRAINER_NODE_TYPE = "trainer_diffrhythm"
+OUTPUT_SUFFIX = "node-diffrhythm"
+CLIP_WINDOW_OVERRIDES = {"max_duration": 95}
+ADAPTER_TARGETS = "q_proj,k_proj,v_proj,o_proj"
+LORA_OVERRIDES = {"rank": 16, "alpha": 32, "target_modules": ADAPTER_TARGETS}
+CHECKPOINT_OVERRIDES = {"save_every": 1}
+SAMPLE_OVERRIDES = {"sample_every_n_epochs": 1, "sample_subdir": "samples"}
+NODE_TYPE_ORDER = [MODEL_NODE_TYPE, RUNTIME_NODE_TYPE, "diffrhythm_conditioning", "diffrhythm_sampling", TRAINER_NODE_TYPE]
+
+
+def build_node_definitions(_root: Path, defaults: dict[str, str]) -> dict[str, dict[str, Any]]:
+    return {
+        MODEL_NODE_TYPE: model_node_spec(node_type=MODEL_NODE_TYPE, title="DiffRhythm Model", description="Official DiffRhythm v1.2 base or full checkpoint.", backend=BACKEND, canvas_key=MODEL_NODE_TYPE, summary_fields=["model_variant", "checkpoints_dir"], fields=[
+            {"key": "model_variant", "label": "Variant", "kind": "select", "section": "Model", "default": "diffrhythm-1_2", "options": ["diffrhythm-1_2", "diffrhythm-1_2-full"]},
+            {"key": "checkpoints_dir", "label": "Checkpoints", "kind": "path", "section": "Paths", "default": defaults["diffrhythm_checkpoints"]},
+            {"key": "vendor_repo", "label": "DiffRhythm Source", "kind": "path", "section": "Paths", "default": defaults["diffrhythm_vendor"]},
+        ]),
+        RUNTIME_NODE_TYPE: runtime_node_spec(node_type=RUNTIME_NODE_TYPE, title="DiffRhythm Runtime", description="Flow-matching LoRA execution profile.", backend=BACKEND, canvas_key=RUNTIME_NODE_TYPE, fields=runtime_profile_fields(epochs_default=6, batch_size_default=1, grad_accum_default=4, auto_download_default=True)),
+        "diffrhythm_conditioning": policy_node_spec(node_type="diffrhythm_conditioning", title="DiffRhythm Conditioning", description="Timestamped lyrics and MuQ-MuLan style conditioning.", backend=BACKEND, role="conditioning_policy", canvas_key="diffrhythm_conditioning", output_key="conditioning", output_label="conditioning", output_kind="conditioning", summary_fields=["lyrics_column", "style_column"], fields=[
+            {"key": "lyrics_column", "label": "Lyrics/LRC Column", "kind": "string", "section": "Dataset", "default": "lyrics"},
+            {"key": "style_column", "label": "Style Column", "kind": "string", "section": "Dataset", "default": "caption"},
+            {"key": "reference_audio_column", "label": "Reference Audio Column", "kind": "string", "section": "Dataset", "default": "reference_audio_path"},
+        ]),
+        "diffrhythm_sampling": policy_node_spec(node_type="diffrhythm_sampling", title="DiffRhythm Sampling", description="Song length, flow steps, CFG, and chunked VAE decode.", backend=BACKEND, role="sampler_policy", canvas_key="diffrhythm_sampling", output_key="sampler", output_label="sampler", output_kind="sampler", summary_fields=["duration_seconds", "sample_steps"], fields=[
+            {"key": "duration_seconds", "label": "Duration", "kind": "number", "section": "Sampling", "default": 95.0},
+            {"key": "sample_steps", "label": "Flow Steps", "kind": "integer", "section": "Sampling", "default": 32},
+            {"key": "guidance_scale", "label": "Guidance", "kind": "number", "section": "Sampling", "default": 4.0},
+            {"key": "chunked_decode", "label": "Chunked Decode", "kind": "boolean", "section": "Sampling", "default": True},
+        ]),
+        TRAINER_NODE_TYPE: trainer_node_spec(node_type=TRAINER_NODE_TYPE, title="DiffRhythm Trainer", description="LoRA training of the official flow-matching DiT.", backend=BACKEND, canvas_key=TRAINER_NODE_TYPE, runtime_stage=["runtime_policy", "runtime_modifier"], extra_inputs=[
+            {"key": "conditioning", "label": "conditioning", "kind": "conditioning", "required": False, "allowed_source_roles": ["conditioning_policy"], "allowed_source_backends": [BACKEND]},
+            {"key": "sampler", "label": "sampler", "kind": "sampler", "required": False, "allowed_source_roles": ["sampler_policy"], "allowed_source_backends": [BACKEND]},
+        ]),
+    }
+
+
+def build_template_extra_nodes(defs: dict[str, dict[str, Any]], _root: Path) -> list[dict[str, Any]]:
+    return [node_payload(defs["diffrhythm_conditioning"], "conditioning"), node_payload(defs["diffrhythm_sampling"], "sampler")]
+
+
+def build_template_extra_edges() -> list[dict[str, str]]:
+    return [{"source": "conditioning", "source_port": "conditioning", "target": "trainer", "target_port": "conditioning"}, {"source": "sampler", "source_port": "sampler", "target": "trainer", "target_port": "sampler"}]
+
+
+def build_inference_extra_nodes(defs: dict[str, dict[str, Any]], root: Path) -> list[dict[str, Any]]:
+    return build_template_extra_nodes(defs, root)
+
+
+def build_inference_extra_edges() -> list[dict[str, str]]:
+    return [{"source": "conditioning", "source_port": "conditioning", "target": "inference", "target_port": "conditioning"}, {"source": "sampler", "source_port": "sampler", "target": "inference", "target_port": "sampler"}]
+
+
+def extend_compile_payload(payload: dict[str, Any], *, model_node: dict[str, Any], optional_inputs: dict[str, dict[str, Any] | None], output_dir: Path) -> None:
+    conditioning, sampler = params(optional_inputs.get("conditioning")), params(optional_inputs.get("sampler"))
+    payload["trainer"]["vendor_repo"] = str(model_node["params"]["vendor_repo"])
+    payload["diffrhythm"] = {
+        "lyrics_column": str(conditioning.get("lyrics_column", "lyrics")), "style_column": str(conditioning.get("style_column", "caption")),
+        "reference_audio_column": str(conditioning.get("reference_audio_column", "reference_audio_path")),
+        "duration_seconds": float(sampler.get("duration_seconds", 95.0)), "sample_steps": int(sampler.get("sample_steps", 32)),
+        "guidance_scale": float(sampler.get("guidance_scale", 4.0)), "chunked_decode": bool(sampler.get("chunked_decode", True)),
+    }

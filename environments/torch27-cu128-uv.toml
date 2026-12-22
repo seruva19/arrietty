@@ -1,0 +1,9 @@
+# Official PyTorch CUDA 12.8 wheels for compatible backend environments.
+constraint-dependencies = [
+  "torch==2.7.1+cu128",
+  "torchaudio==2.7.1+cu128",
+]
+
+[[index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"

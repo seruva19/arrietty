@@ -1,0 +1,208 @@
+{
+  "version": 8,
+  "name": "MuLaCover Reference Audio Inference",
+  "nodes": [
+    {
+      "id": "model",
+      "type": "model_mulacover",
+      "params": {
+        "model_variant": "mulacover-4b",
+        "checkpoints_dir": "checkpoints/mulacover",
+        "source_dir": "vendor/MuLaCover",
+        "heartcodec_source_dir": "vendor/heartlib",
+        "heartcodec_encoder_dir": "checkpoints/mulacover/HeartCodec-oss-encoder",
+        "verify_checksums": true
+      },
+      "position": {
+        "x": 320.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "model-assets",
+      "type": "assets_mulacover",
+      "params": {
+        "download_checkpoints": false,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 620.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "runtime_mulacover",
+      "params": {
+        "device": "cuda",
+        "precision": "bf16",
+        "auto_download_checkpoints": false,
+        "batch_size": 1,
+        "gradient_accumulation": 8,
+        "epochs": 3,
+        "max_grad_norm": 1.0,
+        "model_device": "",
+        "codec_device": "",
+        "qwen_device": "",
+        "transcriptor_device": ""
+      },
+      "position": {
+        "x": 920.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "phase_offload_mode"
+      ]
+    },
+    {
+      "id": "checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "MuLaCover Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "output/node-mulacover/final_adapter",
+        "selected_checkpoint_step": 1
+      },
+      "position": {
+        "x": 2340.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "inference",
+      "type": "inference_mulacover",
+      "params": {
+        "compare_base": false,
+        "audio_output": "inference"
+      },
+      "position": {
+        "x": 1240.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "source",
+      "type": "mulacover_source",
+      "params": {
+        "conditioning_mode": "reference_audio",
+        "ref_audio": "datasets/mulacover/reference.wav",
+        "bpm": null,
+        "melody_midi": "",
+        "chord_midi": "",
+        "drum_midi": "",
+        "symbolic_save_dir": "output/mulacover-symbolic"
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "prompt",
+      "type": "mulacover_prompt",
+      "params": {
+        "lyrics": "[Verse]\nWrite one lyric line per line.\n\n[Chorus]\nPreserve section breaks.",
+        "tags": "topic:[Longing]; genre:[country]; instrument:[Strings,acoustic guitar]; mood:[hopeful]"
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "sampling",
+      "type": "mulacover_sampling",
+      "params": {
+        "max_audio_length_ms": 300000,
+        "temperature": 1.0,
+        "topk": 250,
+        "cfg_scale": 1.5,
+        "seed": 42,
+        "lazy_load": true,
+        "output_audio": "output/mulacover.wav"
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 440.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "inference",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "source",
+      "source_port": "source",
+      "target": "inference",
+      "target_port": "source"
+    },
+    {
+      "source": "prompt",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "prompt"
+    },
+    {
+      "source": "sampling",
+      "source_port": "sampler",
+      "target": "inference",
+      "target_port": "sampler"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "inference",
+      "target_port": "checkpoints"
+    }
+  ]
+}

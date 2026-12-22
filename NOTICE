@@ -1,0 +1,22 @@
+Arrietty licensing scope
+========================
+
+The Apache License 2.0 reproduced in `LICENSE` covers Arrietty's own source code,
+configuration, documentation, and assets, except material expressly released
+under other terms, such as the CC0 examples described below.
+
+It does NOT cover third-party code redistributed with this project. Third-party
+material under `vendor/**` and `src/arrietty/vendors/**`, and the upstream test
+excerpt in `tests/fixtures/ultimate_drums/`, remains under its own terms. The
+original examples in `vendor/ArriettyExamples/` are dedicated under CC0-1.0;
+see their `LICENSE`. Some third-party terms are more
+restrictive than Apache-2.0 and are non-commercial or academic-use-only
+(for example the vendored SongBloom subset, see
+`src/arrietty/vendors/songbloom/LICENSE`).
+
+See THIRD_PARTY_NOTICES.md for the per-component list of upstream projects,
+their licenses, and the restrictions that apply to them.
+
+----------------------------------------------------------------------
+
+Copyright 2026 seruva19

@@ -1,0 +1,5 @@
+# Resolve the publisher runtime in the dedicated Python 3.12 worker.
+constraint-dependencies = ["torch>=2.14", "py3langid>=0.3,<0.4"]
+
+[pip]
+torch-backend = "cu130"

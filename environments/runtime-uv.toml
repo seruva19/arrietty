@@ -1,0 +1,6 @@
+# Installer policy for combined backend dependencies when using a release wheel.
+# Keep equivalent to [tool.uv] in pyproject.toml.
+override-dependencies = ["protobuf>=3.20.3"]
+
+[extra-build-dependencies]
+madmom = ["Cython<3", "numpy<2"]

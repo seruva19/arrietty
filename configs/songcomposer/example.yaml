@@ -1,0 +1,46 @@
+project_name: songcomposer-lora
+output_dir: outputs/songcomposer
+
+run_mode: train
+
+dataset:
+  # Columns: question, and the answer either inline (answer) or as a UTF-8 text file (answer_path).
+  # Answers use upstream's tuple grammar: `<bop> Total N lines. The first line:字,<A3>,<143>,<81>|...<eop>`.
+  manifest_csv: datasets/example-manifest.csv
+
+songcomposer:
+  question_column: question
+  answer_column: answer
+  max_length: 2048
+  question: Compose a song about the sea at night.
+  max_new_tokens: 1000
+  temperature: 1.0
+  top_k: 50
+  top_p: 0.8
+  repetition_penalty: 1.005
+
+trainer:
+  backend: songcomposer
+  # songcomposer-sft: instruction-tuned; songcomposer-pretrain: the base release.
+  model_variant: songcomposer-sft
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/SongComposer
+  device: cuda
+  precision: bf16
+  epochs: 2
+  batch_size: 1
+  gradient_accumulation: 8
+  learning_rate: 0.0001
+  weight_decay: 0.1
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: wqkv,wo,w1,w2,w3
+
+eval:
+  seed: 0

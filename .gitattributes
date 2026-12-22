@@ -1,0 +1,21 @@
+# Release manifests and source integrity checks bind the exact shipped bytes.
+# Preserve those bytes through staging and checkout, including core.autocrlf.
+# Keep shell scripts LF in the source; Git must not silently repair releases.
+* -text
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.wav binary
+*.mp3 binary
+*.flac binary
+*.pt binary
+*.pth binary
+*.ckpt binary
+*.safetensors binary
+*.onnx binary
+*.pickle binary
+*.zip binary
+

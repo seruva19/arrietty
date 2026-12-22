@@ -1,0 +1,90 @@
+name: Feature request
+description: Propose a capability, backend integration, or workflow improvement.
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the requested behavior and its use case. For backend integrations,
+        include source, model, and dataset terms. See the selected backend page
+        and `THIRD_PARTY_NOTICES.md` for existing license information.
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I checked the [backend catalog](https://github.com/seruva19/arrietty/blob/main/docs/backends/README.md) and backend limitations and confirmed this feature is missing.
+          required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of request is this?
+      options:
+        - New model backend
+        - Existing backend — new capability or parameter
+        - Training / dataset handling
+        - Graph editor or web UI
+        - CLI, config, or server API
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do that Arrietty cannot do today? Describe the situation, not the solution.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: What should Arrietty do instead? Sketch the config keys, CLI flags, node types, or UI affordances you have in mind.
+    validations:
+      required: true
+
+  - type: textarea
+    id: provenance
+    attributes:
+      label: Upstream provenance (new backend or copied code only)
+      description: |
+        Required for a new backend or any copied upstream code. Arrietty cannot
+        take a snapshot whose terms are unclear.
+      value: |
+        - Upstream repository:
+        - Immutable revision (commit SHA):
+        - Source-code license:
+        - Model weight / checkpoint license and any access gate:
+        - Redistribution: may the source be committed here, or must it stay a local checkout?
+        - Commercial / non-commercial restrictions on outputs:
+      render: markdown
+    validations:
+      required: false
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing backends, external tools, or workarounds you tried, and why they fall short.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Would you be willing to implement this?
+      options:
+        - "Yes, I intend to open a pull request"
+        - "Yes, with guidance on where it belongs"
+        - "No, this is a suggestion"
+    validations:
+      required: true
+

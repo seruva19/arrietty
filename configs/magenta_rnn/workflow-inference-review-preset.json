@@ -1,0 +1,271 @@
+{
+  "version": 8,
+  "name": "Magenta Melody RNN Basic — Preset Inference + Review",
+  "nodes": [
+    {
+      "id": "model",
+      "type": "model_magenta_rnn",
+      "params": {
+        "model_variant": "melody-rnn-basic",
+        "checkpoints_dir": "checkpoints/magenta_rnn",
+        "vendor_repo": "vendor/MagentaRNN"
+      },
+      "position": {
+        "x": 320,
+        "y": 340
+      }
+    },
+    {
+      "id": "model-assets",
+      "type": "assets_magenta_rnn",
+      "params": {
+        "download_checkpoints": true,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 620,
+        "y": 340
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "runtime_magenta_rnn",
+      "params": {
+        "device": "cuda",
+        "auto_download_checkpoints": true,
+        "batch_size": 64,
+        "gradient_accumulation": 1,
+        "epochs": 10,
+        "max_grad_norm": 1
+      },
+      "position": {
+        "x": 920,
+        "y": 340
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460,
+        "y": 900
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "Magenta Melody RNN Basic — Preset Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "output/magenta_rnn-example-lora/final_adapter",
+        "selected_checkpoint_step": 1
+      },
+      "position": {
+        "x": 2340,
+        "y": 260
+      }
+    },
+    {
+      "id": "generation-prompt",
+      "type": "generation_prompt",
+      "params": {
+        "lyrics": "",
+        "style_prompt": "",
+        "duration_seconds": 30,
+        "seed": 0,
+        "steps": 16,
+        "cfg_strength": 2,
+        "candidate_count": 1
+      },
+      "position": {
+        "x": 920,
+        "y": 580
+      },
+      "hidden_fields": [
+        "lyrics",
+        "style_prompt",
+        "duration_seconds",
+        "steps",
+        "cfg_strength",
+        "candidate_count"
+      ]
+    },
+    {
+      "id": "adapter-quality",
+      "type": "adapter_quality_gate",
+      "params": {
+        "minimum_bytes": 1024,
+        "require_tensors": true,
+        "require_nonzero": true,
+        "require_finite": true,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2080,
+        "y": 350
+      }
+    },
+    {
+      "id": "inference",
+      "type": "inference_magenta_rnn",
+      "params": {
+        "compare_base": true,
+        "audio_output": "inference"
+      },
+      "position": {
+        "x": 1240,
+        "y": 430
+      }
+    },
+    {
+      "id": "sample-stack",
+      "type": "epoch_sample_stack",
+      "params": {
+        "workflow_name": "Magenta Melody RNN Basic — Preset Inference + Review",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 3180,
+        "y": 620
+      }
+    },
+    {
+      "id": "inference-monitor",
+      "type": "training_monitor",
+      "params": {
+        "workflow_name": "Magenta Melody RNN Basic — Preset Inference + Review",
+        "window_points": 120
+      },
+      "position": {
+        "x": 2620,
+        "y": 260
+      }
+    },
+    {
+      "id": "data",
+      "type": "magenta_rnn_data",
+      "params": {
+        "midi_column": "midi_path",
+        "augmentation": true
+      },
+      "position": {
+        "x": 1180,
+        "y": 80
+      }
+    },
+    {
+      "id": "prompt",
+      "type": "magenta_rnn_prompt",
+      "params": {
+        "primer_midi": "",
+        "primer_seconds": 4,
+        "generate_seconds": 10,
+        "num_outputs": 1,
+        "temperature": 1,
+        "soundfont_path": ""
+      },
+      "position": {
+        "x": 1180,
+        "y": 260
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "inference",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "adapter-quality",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "adapter-quality",
+      "source_port": "checkpoints",
+      "target": "inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "generation-prompt",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "generation"
+    },
+    {
+      "source": "inference",
+      "source_port": "metrics",
+      "target": "inference-monitor",
+      "target_port": "metrics"
+    },
+    {
+      "source": "data",
+      "source_port": "data",
+      "target": "inference",
+      "target_port": "data"
+    },
+    {
+      "source": "prompt",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "prompt"
+    },
+    {
+      "source": "inference",
+      "source_port": "samples",
+      "target": "sample-stack",
+      "target_port": "samples"
+    }
+  ]
+}

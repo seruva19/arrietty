@@ -1,0 +1,52 @@
+# Pinned MIDI-GPT yellow-small default; change both variant and asset paths for yellow-medium.
+project_name: midigpt-yellow-small-lora
+output_dir: output/midigpt-example-lora
+run_mode: train
+dataset:
+  manifest_csv: datasets/midigpt/manifest.csv # CSV header midi_path
+trainer:
+  backend: midigpt
+  model_variant: midigpt-yellow-small
+  checkpoints_dir: checkpoints/midigpt
+  auto_download_checkpoints: true
+  device: cuda
+  precision: fp32
+  epochs: 1
+  batch_size: 1
+  gradient_accumulation: 1
+  num_workers: 0
+  learning_rate: 0.0001
+  weight_decay: 0.0
+  optimizer_type: adamw
+  scheduler_type: constant
+  warmup_steps: 0
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+lora:
+  rank: 8
+  alpha: 16
+  dropout: 0.0
+  target_modules: c_attn,c_proj,c_fc
+midigpt:
+  source_dir: checkpoints/midigpt/midigpt-yellow-small # provision root with source/, assets/, midigpt-assets.json
+  checkpoint_path: checkpoints/midigpt/midigpt-yellow-small/assets/yellow_small-final.safetensors # medium uses its variant directory
+  midi_column: midi_path
+  rank: 8
+  alpha: 16
+  max_steps: 100
+  learning_rate: 0.0001
+  weight_decay: 0.0
+  optimizer: adamw
+  scheduler: constant
+  warmup_steps: 0
+  # Generation: set run_mode generate, input_midi and exact final_adapter path.
+  input_midi: null
+  output_midi: output/midigpt-example.mid
+  adapter_path: null
+  bars_to_generate: 1
+  temperature: 1.0
+  top_k: 0
+  num_outputs: 1
+eval:
+  seed: 0

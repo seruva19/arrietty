@@ -1,0 +1,491 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: pytest (CPU ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+
+      - name: Install FFmpeg runtime libraries for TorchCodec
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg
+
+      - name: Install PyTorch CPU tuple (pinned wheels)
+        run: |
+          cat > "$RUNNER_TEMP/torch-cpu-constraints.txt" <<'EOF'
+          torch==2.11.0+cpu
+          torchvision==0.26.0+cpu
+          torchaudio==2.11.0+cpu
+          torchcodec==0.12.0+cpu
+          EOF
+          python -m pip install \
+            --constraint "$RUNNER_TEMP/torch-cpu-constraints.txt" \
+            --index-url https://download.pytorch.org/whl/cpu \
+            torch==2.11.0+cpu \
+            torchvision==0.26.0+cpu \
+            torchaudio==2.11.0+cpu \
+            torchcodec==0.12.0+cpu
+
+      - name: Install Arrietty test dependencies
+        run: python -m pip install --constraint "$RUNNER_TEMP/torch-cpu-constraints.txt" -e '.[test]'
+
+      - name: Verify CPU PyTorch imports and torchvision NMS
+        run: |
+          python - <<'PY'
+          import os
+          import struct
+          import wave
+          from pathlib import Path
+
+          import torch
+          import torchaudio
+          import torchvision
+
+          assert (
+              torch.__version__,
+              torchvision.__version__,
+              torchaudio.__version__,
+          ) == (
+              "2.11.0+cpu",
+              "0.26.0+cpu",
+              "2.11.0+cpu",
+          )
+          assert torch.version.cuda is None
+          assert not torch.cuda.is_available()
+
+          boxes = torch.tensor(
+              [[0.0, 0.0, 1.0, 1.0], [0.0, 0.0, 1.0, 1.0]],
+              device="cpu",
+          )
+          scores = torch.tensor([0.9, 0.8], device="cpu")
+          kept = torchvision.ops.nms(boxes, scores, 0.5)
+          assert kept.tolist() == [0]
+          assert kept.device.type == "cpu"
+          audio_path = Path(os.environ['RUNNER_TEMP']) / 'cpu-audio-probe.wav'
+          pcm_samples = [
+              sample
+              for frame in range(320)
+              for sample in (frame - 160, 160 - frame)
+          ]
+          with wave.open(str(audio_path), 'wb') as audio_file:
+              audio_file.setnchannels(2)
+              audio_file.setsampwidth(2)
+              audio_file.setframerate(8000)
+              audio_file.writeframes(
+                  struct.pack('<' + 'h' * len(pcm_samples), *pcm_samples)
+              )
+
+          waveform, sample_rate = torchaudio.load(str(audio_path))
+          expected = (
+              torch.tensor(pcm_samples, dtype=torch.float32)
+              .reshape(320, 2)
+              .transpose(0, 1)
+              / 32768
+          )
+          assert sample_rate == 8000
+          assert waveform.shape == (2, 320)
+          assert waveform.device.type == 'cpu'
+          assert waveform.dtype == torch.float32
+          assert torch.isfinite(waveform).all()
+          assert torch.equal(waveform, expected)
+          assert not torch.cuda.is_initialized()
+          PY
+
+      - name: Run tests
+        run: |
+          python - <<'PY'
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          shard = int(os.environ["ARRIETTY_SHARD"])
+          files = sorted(str(p) for p in Path("tests").rglob("test_*.py"))
+          selected = [f for idx, f in enumerate(files) if idx % 4 == shard]
+          assert selected, f"No test files assigned to shard {shard}"
+          raise SystemExit(subprocess.call([sys.executable, "-m", "pytest", "-q", *selected]))
+          PY
+        env:
+          ARRIETTY_SHARD: ${{ matrix.shard }}
+
+      - name: Lint for correctness defects
+        if: matrix.shard == 0
+        run: python -m ruff check .
+
+      - name: Verify third-party backend inventory
+        if: matrix.shard == 0
+        run: python scripts/generate_third_party_notices.py --check
+
+      - name: Reject machine-specific paths in documentation and configs
+        if: matrix.shard == 0
+        run: |
+          if grep -rEn --include='*.md' '(^|[^A-Za-z0-9])[A-Za-z]:[\\/]|/home/|/mnt/' README.md docs/; then
+            exit 1
+          fi
+          ! grep -rEn --include='*.json' --include='*.yaml' --include='*.yml' '(^|[^A-Za-z0-9])[A-Za-z]:[\\/]|/home/|/mnt/' configs/
+
+      - name: Validate all training and inference workflows
+        if: matrix.shard == 0
+        run: python scripts/validate_workflows.py
+
+  windows-core:
+    name: Windows core CPU checks
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install minimal core test dependencies
+        run: python -m pip install -e . 'pytest>=8,<9' 'setuptools>=77'
+
+      - name: Run native Windows core, process, lease and environment tests
+        run: >
+          python -m pytest -q
+          tests/test_config_without_ml.py
+          tests/test_owned_process.py
+          tests/test_windows_run_ownership.py
+          tests/test_environment_locks.py
+          tests/test_single_environment.py
+          tests/test_backend_environments.py::test_configured_root_is_outside_the_project_and_user_overridable
+          tests/test_backend_environments.py::test_interrupted_fresh_install_is_owned_and_recovered
+          tests/test_backend_environments.py::test_competing_install_cannot_recover_active_install
+          tests/test_backend_environments.py::test_provisioned_venv_entry_points_keep_their_final_path
+          'tests/test_backend_environments.py::test_install_isolates_target_environment_from_polluted_checkout[pip]'
+          'tests/test_backend_environments.py::test_install_isolates_target_environment_from_polluted_checkout[uv]'
+          tests/test_backend_environments.py::test_worker_marker_prevents_recursive_dispatch
+
+      - name: Run Windows packaging contract tests
+        run: >
+          python -m pytest -q
+          tests/test_release_packaging.py::test_release_root_license_and_notice
+          tests/test_release_packaging.py::test_project_license_files_preserve_patterns_and_include_notice
+          tests/test_release_packaging.py::test_git_checkout_preserves_release_bytes
+          tests/test_release_packaging.py::test_shipped_shell_scripts_are_authored_with_posix_line_endings
+          tests/test_release_packaging.py::test_wheel_data_files_cover_every_shipped_config_and_workflow
+          tests/test_release_packaging.py::test_built_web_assets_match_the_installed_data_file_mapping
+          tests/test_release_packaging.py::test_sdist_normalizer_removes_numeric_text_and_pax_ownership
+          tests/test_release_packaging.py::test_vendor_copy_bundles_source_and_excludes_runtime_artifacts
+
+  compile:
+    name: compileall (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Byte-compile the package
+        run: python -m compileall src/arrietty
+
+  package:
+    name: wheel smoke test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Build packaged frontend
+        run: |
+          npm ci
+          npm run licenses:frontend -- --check
+          npm run build
+
+      - name: Verify packaged frontend is committed
+        run: test -z "$(git status --porcelain --untracked-files=all -- web frontend/public/THIRD_PARTY_LICENSES.txt)"
+
+      - name: Build distributions
+        run: |
+          python -m pip install --upgrade pip build twine 'pytest>=8,<9' 'setuptools>=77' 'tomli; python_version < "3.11"'
+          python -m build
+          python -m twine check dist/*
+
+      - name: Rebuild wheel from sdist and compare payloads
+        run: |
+          mkdir .sdist-rebuild rebuilt-dist package-receipts
+          tar -xzf dist/*.tar.gz -C .sdist-rebuild
+          sdist_root=$(find .sdist-rebuild -mindepth 1 -maxdepth 1 -type d -print -quit)
+          test -n "$sdist_root"
+          python -m build --wheel --outdir rebuilt-dist "$sdist_root"
+          python -m twine check rebuilt-dist/*.whl
+          python scripts/compare_wheel_payloads.py \
+            --direct dist/*.whl \
+            --rebuilt rebuilt-dist/*.whl \
+            --sdist dist/*.tar.gz \
+            --receipt package-receipts/wheel-payload-parity.json
+
+      - name: Stage documented uv install sidecars
+        run: |
+          cp environments/runtime-uv.toml dist/runtime-uv.toml
+          cp environments/dac-legacy-uv.toml dist/dac-legacy-uv.toml
+          cp environments/songbloom-uv.toml dist/songbloom-uv.toml
+          cmp environments/runtime-uv.toml dist/runtime-uv.toml
+          cmp environments/dac-legacy-uv.toml dist/dac-legacy-uv.toml
+          cmp environments/songbloom-uv.toml dist/songbloom-uv.toml
+
+      - name: Verify legal notices are packaged
+        run: |
+          unzip -l dist/*.whl | grep -q 'share/arrietty/THIRD_PARTY_NOTICES.md'
+          unzip -l dist/*.whl | grep -q 'share/arrietty/web/THIRD_PARTY_LICENSES.txt'
+          unzip -l dist/*.whl | grep -q 'arrietty/vendors/songbloom/LICENSE$'
+          unzip -l dist/*.whl | grep -q 'arrietty/vendors/songbloom/LICENSES/LICENSE_NVIDIA.txt$'
+          unzip -l dist/*.whl | grep -q 'arrietty/vendors/songbloom/LICENSES/LICENSE_XTRANSFORMERS.txt$'
+          tar -tzf dist/*.tar.gz | grep -q '/THIRD_PARTY_NOTICES.md$'
+          ARRIETTY_TEST_BUILT_DISTS=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
+            python -m pytest --noconftest -q \
+            tests/test_release_packaging.py::test_release_root_license_and_notice \
+            tests/test_release_packaging.py::test_project_license_files_preserve_patterns_and_include_notice \
+            tests/test_release_packaging.py::test_release_distributions_include_licenses_and_notices
+
+      - name: Install rebuilt wheel without trainer extras
+        run: |
+          python -m venv .wheel-smoke
+          .wheel-smoke/bin/python -m pip install rebuilt-dist/*.whl
+          smoke_dir=$(mktemp -d)
+          cd "$smoke_dir"
+          "$GITHUB_WORKSPACE/.wheel-smoke/bin/python" -m arrietty --help
+          "$GITHUB_WORKSPACE/.wheel-smoke/bin/python" - <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          from arrietty.backend_install_artifact import resolve_installed_wheel, wheel_payload_sha256
+          from arrietty.contracts import discover_project_paths
+          from arrietty.graph import graph_catalog, normalize_graph_spec
+          from arrietty.graph_shared import SINK_NODE_TYPES
+          from arrietty.graph_sink_select import audio_edges, select_graph_sink
+          from arrietty.graph_validate import (
+              _build_node_index, _normalize_edges, _validate_edge_contracts,
+              _validate_graph_path, _validate_required_nodes,
+          )
+          from arrietty.model_backends.registry import iter_backend_modules
+          from arrietty.runtime_entry import runtime_entry_path
+
+          workspace = Path(__import__("os").environ["GITHUB_WORKSPACE"])
+          receipt = json.loads(
+              (workspace / "package-receipts/wheel-payload-parity.json").read_text(encoding="utf-8")
+          )
+          installed_artifact = resolve_installed_wheel(cache_root=workspace / ".artifact-proof")
+          assert wheel_payload_sha256(installed_artifact) == receipt["wheel_payload_sha256"]
+          paths = discover_project_paths()
+          expected = (Path(sys.prefix) / "share" / "arrietty").resolve()
+          assert paths.web.resolve() == expected / "web"
+          assert paths.configs.resolve() == expected / "configs"
+          assert runtime_entry_path().is_file()
+          catalog = graph_catalog()
+          modules = iter_backend_modules()
+          backends = {str(module.BACKEND) for module in modules}
+          templates = {str(item["name"]): item["graph"] for item in catalog["templates"]}
+          definitions = {str(item["type"]): item for item in catalog["node_types"]}
+          assert len(templates) == len(catalog["templates"])
+          assert set(catalog["backend_readiness"]) == backends
+          def _validate_single_stage(stage_graph):
+              normalized = normalize_graph_spec(stage_graph, paths.root)
+              stage_index = _build_node_index(normalized["nodes"], definitions)
+              stage_edges = _normalize_edges(normalized["edges"], node_index=stage_index, definitions=definitions)
+              _validate_required_nodes(stage_index, definitions)
+              _validate_edge_contracts(stage_index, stage_edges, definitions)
+              _validate_graph_path(stage_index, stage_edges, definitions)
+
+          for name, graph in templates.items():
+              assert name == graph["name"] and graph["nodes"]
+              assert all(str(node.get("id", "")).strip() for node in graph["nodes"])
+              index = _build_node_index(graph["nodes"], definitions, check_singletons=not audio_edges(graph))
+              assert all(edge.get("source") in index and edge.get("target") in index for edge in graph["edges"]), name
+              sinks = [node for node in graph["nodes"] if node["type"] in SINK_NODE_TYPES]
+              assert sinks, name
+              for sink in sinks:
+                  try:
+                      selected = select_graph_sink(graph, sink["id"])
+                      links = audio_edges(selected)
+                      if links:
+                          normalized = normalize_graph_spec(selected, paths.root)
+                          whole_index = _build_node_index(normalized["nodes"], definitions, check_singletons=False)
+                          _normalize_edges(normalized["edges"], node_index=whole_index, definitions=definitions)
+                          unlinked = {**selected, "edges": [edge for edge in selected["edges"] if edge not in links]}
+                          stage_sinks = [node for node in selected["nodes"] if node["type"] in SINK_NODE_TYPES]
+                          for stage_sink in stage_sinks:
+                              _validate_single_stage(select_graph_sink(unlinked, stage_sink["id"], include_outputs=True))
+                      else:
+                          _validate_single_stage(selected)
+                  except Exception as exc:
+                      raise AssertionError(f"{name}, sink {sink['id']}: {exc}") from exc
+          for module in modules:
+              names = [(f"{module.GRAPH_NAME} Inference", "inference"),
+                       (f"{module.GRAPH_NAME} Inference + Review", "inference")]
+              if getattr(module, "TRAINING_SUPPORTED", True):
+                  names.append((f"{module.GRAPH_NAME} Training", "trainer"))
+              for name, sink in names:
+                  assert name in templates
+                  nodes = {node["id"]: node for node in templates[name]["nodes"]}
+                  assert nodes["model"]["type"] == str(module.MODEL_NODE_TYPE)
+                  assert sink in nodes
+          assert "torch" not in sys.modules
+          print(expected)
+          PY
+
+      - name: Check public repo hygiene and backend count parity
+        run: |
+          .wheel-smoke/bin/python - <<'PY'
+          from pathlib import Path
+          import sys
+
+          sys.path.insert(0, "src")
+          from arrietty.model_backends.registry import all_backend_ids
+
+          count = len(all_backend_ids())
+          readme = Path("README.md").read_text(encoding="utf-8")
+          for expected in (f"{count} registered backends",):
+              if expected not in readme:
+                  raise SystemExit(f"README.md missing expected backend count phrase: {expected!r}")
+          notebook = Path("notebooks/arrietty_demo.ipynb").read_text(encoding="utf-8")
+          if f"{count}-backend" not in notebook:
+              raise SystemExit(f"notebooks/arrietty_demo.ipynb missing '{count}-backend'")
+          leaks = []
+          for root in (Path("configs"), Path("src/arrietty")):
+              for path in root.rglob("*"):
+                  if not path.is_file() or path.suffix.lower() not in {".py", ".yaml", ".yml", ".json", ".toml", ".md"}:
+                      continue
+                  text = path.read_text(encoding="utf-8", errors="ignore")
+                  if ".dev/" in text or ".private/" in text:
+                      leaks.append(str(path))
+          if leaks:
+              raise SystemExit(f"Found .dev/ or .private/ references in tracked sources/configs: {leaks[:20]}")
+          print(f"Hygiene and parity check OK ({count} backends)")
+          PY
+
+      - name: Check distribution and frontend versions
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+          try:
+              import tomllib
+          except ModuleNotFoundError:
+              import tomli as tomllib
+
+          version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+          frontend = json.loads(Path("package.json").read_text())["version"]
+          cli = subprocess.check_output([".wheel-smoke/bin/arrietty", "--version"], text=True).strip()
+          if frontend != version or cli != f"arrietty {version}":
+              raise SystemExit(f"Version mismatch: pyproject={version}, package.json={frontend}, CLI={cli}")
+          PY
+
+      - name: Check release tag against installed wheel
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "$(.wheel-smoke/bin/arrietty --version)" = "arrietty ${GITHUB_REF_NAME#v}"
+
+      - name: Smoke packaged UI assets
+        run: |
+          smoke_dir=$(mktemp -d)
+          cd "$smoke_dir"
+          ARRIETTY_SERVER_TOKEN="ci-smoke-token" "$GITHUB_WORKSPACE/.wheel-smoke/bin/python" -m arrietty serve --host 127.0.0.1 --port 8765 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent -H "Authorization: Bearer ci-smoke-token" http://127.0.0.1:8765/api/health --output /tmp/arrietty-health.json; then
+              break
+            fi
+            sleep 1
+          done
+          test -s /tmp/arrietty-health.json
+          unauth_code=$(curl --silent --output /dev/null --write-out "%{http_code}" http://127.0.0.1:8765/api/health)
+          test "$unauth_code" = "401"
+          curl --fail --silent -H "Authorization: Bearer ci-smoke-token" http://127.0.0.1:8765/ --output /tmp/arrietty-index.html
+          test -s /tmp/arrietty-index.html
+          grep -oE '(src|href)="\./[^"]+' /tmp/arrietty-index.html | cut -d '"' -f 2 | sort -u > /tmp/arrietty-assets.txt
+          test -s /tmp/arrietty-assets.txt
+          while IFS= read -r asset_path; do
+            asset_path=${asset_path#./}
+            curl --fail --silent -H "Authorization: Bearer ci-smoke-token" "http://127.0.0.1:8765/${asset_path}" --output /dev/null
+          done < /tmp/arrietty-assets.txt
+
+      - name: Upload validated distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: arrietty-distributions-py${{ matrix.python-version }}
+          path: |
+            dist/*
+            rebuilt-dist/*
+            package-receipts/wheel-payload-parity.json
+          if-no-files-found: error
+
+  frontend:
+    name: frontend checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Type-check frontend
+        run: npm run check
+
+      - name: Verify frontend license bundle
+        run: npm run licenses:frontend -- --check
+
+      - name: Run UI interaction tests
+        run: npm run test:ui
+
+      - name: Build production frontend
+        run: npm run build

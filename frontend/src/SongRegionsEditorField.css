@@ -1,0 +1,70 @@
+.song-regions { display: grid; gap: 0.45rem; min-width: 0; }
+.song-regions p { margin: 0; font-size: 0.8rem; }
+.song-regions fieldset { display: grid; gap: 0.35rem; min-width: 0; margin: 0; padding: 0.5rem; }
+.song-regions-control, .song-regions-boundaries label { display: grid; gap: 0.2rem; min-width: 0; }
+.song-regions input, .song-regions textarea { min-width: 0; width: 100%; box-sizing: border-box; }
+.song-regions-identities, .song-regions-boundaries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; }
+.song-regions-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.song-regions-wave { position: relative; min-width: 0; }
+.song-regions-wave .audio-waveform { width: 100%; min-height: 2.5rem; }
+.song-regions-overlay, .song-regions-parent-overlay { position: absolute; top: 0; bottom: 0; pointer-events: none; }
+.song-regions-overlay {
+  top: auto;
+  min-width: 4px;
+  height: 0.9rem;
+  padding: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-hover);
+}
+.song-regions-overlay[aria-pressed="true"], .song-regions-row[data-selected="true"] { border-color: var(--text); }
+.song-regions-overlay[aria-pressed="true"] { z-index: 1; background: var(--control-bg); }
+.song-regions-parent-overlay { border: 1px dashed currentColor; box-sizing: border-box; }
+.song-regions small { overflow-wrap: anywhere; }
+
+.song-regions .drawer-btn { justify-self: start; white-space: normal; }
+.song-regions-notice { color: var(--accent, var(--text)); font-size: 0.78rem; }
+.song-regions-bpm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.45rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.song-regions-inline-field {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.75rem;
+  min-width: 5.5rem;
+}
+.song-regions-inline-field input,
+.song-regions-inline-field select {
+  padding: 0.25rem 0.35rem;
+  font-size: 0.78rem;
+}
+.song-regions-inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  padding-bottom: 0.25rem;
+}
+.song-regions-ab-toggle {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+.song-regions-edit-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.4rem;
+  align-items: end;
+  padding-top: 0.35rem;
+  border-top: 1px dashed var(--border);
+}
+.song-regions-edit-prompt {
+  grid-column: span 2;
+}

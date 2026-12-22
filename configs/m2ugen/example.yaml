@@ -1,0 +1,49 @@
+project_name: m2ugen-lora
+output_dir: outputs/m2ugen
+
+run_mode: train
+
+dataset:
+  # Columns: instruction, response and, optionally, music_caption. A row with a caption is a music-generation example:
+  # its reply ends with [AUD0]..[AUD7] and the caption trains the output projector (upstream's MSE term). Rows without a
+  # caption are plain question-and-answer text. Music, image and video inputs are not read (see the backend note).
+  manifest_csv: datasets/example-manifest.csv
+
+m2ugen:
+  instruction_column: instruction
+  response_column: response
+  caption_column: music_caption
+  max_words: 512
+
+  # --- generation: the reply is sampled, then rendered by MusicGen-medium when it introduces music ---
+  instruction: "Generate a music of a slow, calm solo piano piece."   # upstream's wording; see the backend note
+  temperature: 0.4            # the demo Space's defaults
+  top_p: 0.8
+  max_gen_len: 200
+  audio_seconds: 10.0
+  guidance_scale: 3.5
+
+trainer:
+  backend: m2ugen
+  model_variant: m2ugen-musicgen-medium
+  checkpoints_dir: checkpoints
+  device: cuda
+  precision: bf16
+  epochs: 2
+  batch_size: 1
+  gradient_accumulation: 4
+  learning_rate: 0.0001
+  warmup_steps: 0
+  weight_decay: 0.05          # upstream's stage-3 value
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [wq, wk, wv, wo, w1, w2, w3]
+
+eval:
+  seed: 0

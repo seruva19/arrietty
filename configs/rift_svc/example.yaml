@@ -1,0 +1,56 @@
+project_name: rift-svc-voice
+output_dir: outputs/rift_svc
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path and, for several voices, speaker. Clean singing of the target voice; upstream fine-tunes on
+  # 256-frame (about 3 s) windows of each clip.
+  manifest_csv: datasets/example-manifest.csv
+
+rift_svc:
+  audio_column: audio_path
+  speaker_column: speaker
+  # harvest (pyworld) or crepe (torchcrepe); upstream's RMVPE is not offered because its weights carry no licence
+  f0_extractor: harvest
+  max_frames: 256
+  # upstream's advice for a single voice: keep adaLN and the time embedding frozen, never drop the speaker
+  freeze_adaln_and_tembed: true
+  drop_speaker_prob: 0.0
+
+  # --- generation ---
+  source_path: ""
+  speaker: ""
+  key_shift: 0.0
+  steps: 32
+  # infer.py's defaults: guidance against a time-downsampled content vector and against the null speaker
+  ds_cfg_strength: 0.2
+  spk_cfg_strength: 0.8
+  skip_cfg_strength: 0.0
+  cfg_skip_layers: null
+  cfg_rescale: 0.7
+  cvec_downsample_rate: 2
+
+trainer:
+  backend: rift_svc
+  model_variant: rift-svc-v3-768-12
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/RIFTSVC
+  device: cuda
+  precision: bf16
+  epochs: 100
+  batch_size: 16
+  gradient_accumulation: 1
+  learning_rate: 0.00005
+  warmup_steps: 0
+  weight_decay: 0.01
+  max_grad_norm: 0.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: the DiT is fine-tuned whole with adaLN and the time embedding frozen, as upstream's README fine-tunes it.
+  target_modules: transformer
+
+eval:
+  seed: 0

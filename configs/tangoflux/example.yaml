@@ -1,0 +1,50 @@
+project_name: tangoflux-lora
+output_dir: outputs/tangoflux
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path, caption. The first 30 s of each file are used (44.1 kHz stereo, padded);
+  # the duration token is the file's real length, up to 30 s.
+  manifest_csv: ../../datasets/example-manifest.csv
+
+tangoflux:
+  audio_column: audio_path
+  caption_column: caption
+  # upstream's `uncondition`, off in both released configs
+  caption_dropout: false
+
+  # --- generation ---
+  prompt: Hammer slowly hitting the wooden table
+  seconds: 10.0
+  steps: 25
+  # must be above 1: upstream's unguided branch does not run
+  guidance_scale: 4.5
+
+trainer:
+  backend: tangoflux
+  # tangoflux (preference-tuned) or tangoflux-base
+  model_variant: tangoflux
+  checkpoints_dir: ../../checkpoints/tangoflux
+  vendor_repo: ../../vendor/TangoFlux
+  auto_download_checkpoints: false
+  device: cuda
+  precision: bf16
+  epochs: 4
+  batch_size: 1
+  gradient_accumulation: 4
+  learning_rate: 0.0001
+  warmup_steps: 0
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: to_q,to_k,to_v,to_out.0
+
+eval:
+  seed: 0

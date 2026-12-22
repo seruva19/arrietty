@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "Arrietty"
+message: "If you use Arrietty in research, music production pipelines, or evaluation benchmarks, please cite this software."
+type: software
+version: "0.6.0"
+license: Apache-2.0
+repository-code: "https://github.com/seruva19/arrietty"
+authors:
+  - name: "Arrietty Contributors"
+keywords:
+  - music-generation
+  - audio-processing
+  - lora
+  - fine-tuning
+  - workflow-graph
+  - singing-voice-conversion
+  - stem-separation
+abstract: >-
+  Arrietty is a local-first graph studio and CLI for training, running, and
+  evaluating music and audio foundation models across 172 registered backends
+  with isolated per-backend environments, transparent license metadata, and
+  reproducible workflow execution.

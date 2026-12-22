@@ -1,0 +1,59 @@
+project_name: hq-svc-voice
+output_dir: outputs/hq_svc
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path and, for several voices, speaker. Clean singing of the target voice; clips shorter than the
+  # training window are skipped (the paper drops clips under 2.1 s).
+  manifest_csv: datasets/example-manifest.csv
+
+hq_svc:
+  audio_column: audio_path
+  speaker_column: speaker
+  # harvest (pyworld) or crepe (torchcrepe); upstream's RMVPE is not offered because its weights carry no licence
+  f0_extractor: harvest
+  clip_seconds: 2.0
+  # the paper's Eq. 9 sums all four terms; the speaker (InfoNCE) and speaker-F0 terms can be left out
+  speaker_loss: true
+  f0_loss: true
+
+  # --- generation ---
+  source_path: ""
+  # target voice: a recording or a folder of them (at most 20 are averaged). Empty after a fine-tune uses the adapter's
+  # voice; empty without an adapter keeps the source's own voice (super-resolution).
+  reference_path: ""
+  speaker: ""
+  key_shift: 0.0
+  # shift the source by the rounded semitone ratio of the target's to the source's mean pitch (gradio_app.py's AUTO PITCH)
+  auto_key: false
+  # the paper's sampling: shallow diffusion over the last 100 steps, DPM-Solver++ at 10x
+  k_step: 100
+  speedup: 10
+  method: dpm-solver
+
+trainer:
+  backend: hq_svc
+  model_variant: hq-svc-250k
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/HQSVC
+  device: cuda
+  precision: fp32
+  epochs: 200
+  batch_size: 16
+  gradient_accumulation: 1
+  # the paper pre-trains at 1.5e-4 with batch 64; a single-voice fine-tune takes a smaller step
+  learning_rate: 0.00005
+  warmup_steps: 0
+  weight_decay: 0.01
+  # the paper states no gradient clipping
+  max_grad_norm: 0.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: the model is trained whole, as upstream trains it.
+  target_modules: ddsp_model,diff_model,f0_predictor
+
+eval:
+  seed: 0

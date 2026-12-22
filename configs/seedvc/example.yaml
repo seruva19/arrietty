@@ -1,0 +1,52 @@
+project_name: seedvc-lora
+output_dir: outputs/seedvc
+run_mode: train
+
+dataset:
+  # Audio only - no transcripts and no speaker labels. Training is reconstruction.
+  manifest_csv: datasets/example-manifest.csv
+
+seedvc:
+  audio_column: audio_path
+  clip_seconds: 6.0
+
+  # Re-voice each training clip with OpenVoice and use the perturbed content with
+  # the original speaker embedding to separate content from voice.
+  timbre_perturbation: true
+  # Upstream zeroes the reference one time in ten, so the model also copes without one.
+  no_prompt_probability: 0.1
+
+  # Conversion. The reference voice IS the conditioning; there is no prompt to
+  # substitute for it, so it has to be set before generating.
+  reference_audio: ""
+  source_audio: ""
+  prompt_seconds: 3.0
+  inference_steps: 25
+  guidance_scale: 0.7
+
+trainer:
+  backend: seedvc
+  model_variant: seedvc-xlsr-tiny
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/SeedVC
+  device: cuda
+  precision: fp32
+  epochs: 8
+  # Also the decoder's cache size: changing it reallocates the rotary tables.
+  batch_size: 2
+  gradient_accumulation: 4
+  learning_rate: 0.0001
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  # `wqkv` is a fused query/key/value projection, reachable because it is a single
+  # Linear rather than a raw parameter.
+  target_modules: wqkv,wo,w1,w2,w3
+
+eval:
+  seed: 0

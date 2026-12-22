@@ -1,0 +1,2329 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arrietty"
+version = "0.6.0"
+description = "Multi-backend music model training and generation with headless and graph workflows"
+readme = "README.md"
+# Studio targets 3.10–3.11. The same wheel runs in the ACE Music Flash 3.12 worker.
+requires-python = ">=3.10,<3.13"
+# Arrietty's own code is Apache-2.0. Source and wheel releases also contain
+# component-scoped third-party material under several separate terms. The
+# LicenseRef is defined without granting new rights in the bundled scope file.
+license = "Apache-2.0 AND LicenseRef-Arrietty-Bundled-Third-Party"
+license-files = [
+  "LICENSE",
+  "NOTICE",
+  "LICENSES/*",
+  "THIRD_PARTY_NOTICES.md",
+  # Match case explicitly and retain upstream spelling on every filesystem.
+  "vendor/**/[Ll][Ii][Cc][Ee][Nn][Ss][Ee]*",
+  "vendor/**/[Ll][Ii][Cc][Ee][Nn][Ss][Ee][Ss]/*",
+  "vendor/**/[Nn][Oo][Tt][Ii][Cc][Ee]*",
+  "vendor/**/UPSTREAM_NOTICE.md",
+  "src/arrietty/vendors/**/[Ll][Ii][Cc][Ee][Nn][Ss][Ee]*",
+  "src/arrietty/vendors/**/UPSTREAM_NOTICE.md",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+]
+
+# Core dependencies: the minimum needed to run the CLI, serve the node-graph
+# GUI, and compile/validate training graphs. Deliberately free of heavy ML
+# libraries; backend environments use the per-backend / `train` extras below.
+dependencies = [
+  "uv==0.12.13",
+  "pyyaml>=6.0.2",
+  "huggingface_hub>=0.25.2",
+  "starlette>=0.40.0",
+  "uvicorn>=0.30.0",
+  "numpy>=1.24",
+  "scipy>=1.13,<2",
+  "soundfile>=0.13.1",
+]
+
+[project.optional-dependencies]
+# Local engines and preset fitting. Native engines use upstream runtimes and assets.
+audio_midi = ["numpy>=1.24", "soundfile>=0.13.1", "mido>=1.3,<2"]
+apollo = ["arrietty[train]", "mido>=1.3,<2", "einops>=0.8"]
+basic_pitch = ["arrietty[audio_midi]", "basic-pitch>=0.4", "onnxruntime>=1.16"]
+bs_roformer = ["arrietty[train]", "mido>=1.3,<2", "audio-separator>=0.20"]
+clearervoice = ["arrietty[train]", "mido>=1.3,<2", "clearvoice>=0.1"]
+deformer = ["arrietty[train]", "mido>=1.3,<2"]
+demucs = ["arrietty[train]", "mido>=1.3,<2", "demucs>=4.0"]
+flashsr = ["arrietty[train]", "mido>=1.3,<2", "librosa>=0.10,<0.12", "einops>=0.8"]
+fluidsynth = ["arrietty[audio_midi]"]
+mimi = ["arrietty[train]", "mido>=1.3,<2", "transformers>=4.49,<6"]
+sam_audio = ["arrietty[train]", "mido>=1.3,<2", "transformers>=4.49,<6"]
+scnet = ["arrietty[train]", "mido>=1.3,<2", "einops>=0.8"]
+text2midi = ["arrietty[train]", "mido>=1.3,<2", "transformers>=4.45,<6"]
+xcodec2 = ["arrietty[train]", "mido>=1.3,<2", "transformers>=5.8,<6"]
+
+music_analysis = ["arrietty[train]", "mido>=1.3,<2"]
+mt3 = ["arrietty[music_analysis]"]
+muscriptor = ["arrietty[music_analysis]"]
+sheetsage2 = ["arrietty[music_analysis]"]
+mert_v2 = ["arrietty[music_analysis]"]
+clamp3 = ["arrietty[music_analysis]"]
+muq = ["arrietty[music_analysis]"]
+# Isolated GPL-3.0 upstream worker environment (Apache-2.0 weights); keeps core Arrietty free of GPL-3.0 code.
+yourmt3_plus = ["arrietty[music_analysis]", "transformers>=4.44,<5", "pytorch-lightning>=2.2,<2.6"]
+
+foley_svc = ["arrietty[train]", "mido>=1.3,<2", "diffusers>=0.30.0"]
+audio_omni = [
+  "arrietty[foley_svc]",
+  "numpy==2.0.2",
+  "librosa==0.9.2",
+  "protobuf==6.33.6",
+  "huggingface-hub>=1.7.2",
+  "qwen-omni-utils==0.0.9",
+  "laion-clap==1.1.4",
+  "einops==0.8.2",
+  "k-diffusion==0.1.1",
+  "descript-audio-codec==1.0.0",
+  "encodec==0.1.1",
+  "decord==0.6.0",
+  "open-clip-torch>=3.3.0",
+  "pedalboard>=0.9.22",
+  "pyloudnorm>=0.2.0",
+  "soundfile>=0.12",
+  "setuptools<81",
+  "ffmpy>=0.3",
+  "tensorboard>=2.14",
+]
+auffusion = ["arrietty[foley_svc]"]
+controlfoley = ["arrietty[foley_svc]"]
+foleyworld = ["arrietty[foley_svc]"]
+humaneness_sv = ["arrietty[foley_svc]"]
+hunyuanvideo_foley = ["arrietty[foley_svc]"]
+jam_0_5 = ["arrietty[foley_svc]"]
+kimi_audio = ["arrietty[foley_svc]"]
+make_an_audio_2 = ["arrietty[foley_svc]"]
+melodyflow = ["arrietty[foley_svc]"]
+mimo_audio = ["arrietty[foley_svc]"]
+mmaudio = ["arrietty[foley_svc]"]
+mmt = ["arrietty[foley_svc]"]
+moss_soundeffect_v2 = ["arrietty[foley_svc]"]
+musicgen_stem = [
+  "arrietty[foley_svc]",
+  "numpy<2.0.0",
+  "torch>=2.1.0",
+  "torchaudio>=2.1.0",
+  "transformers>=4.31.0",
+  "einops>=0.6",
+  "flashy>=0.0.1",
+  "hydra-core>=1.1",
+  "julius>=0.2.7",
+  "demucs>=4.0",
+  "encodec>=0.1.1",
+  "sentencepiece>=0.1.99",
+  "num2words>=0.5",
+  "soundfile>=0.12",
+  "librosa>=0.10",
+  "av>=11.0.0",
+]
+omniaudio_360 = ["arrietty[foley_svc]"]
+open_qwen_music = [
+  "arrietty[foley_svc]",
+  "torch>=2.4",
+  "numpy>=1.26,<3",
+  "transformers>=4.57.6",
+  "huggingface-hub>=1.0",
+  "safetensors>=0.6",
+  "nnAudio==0.3.4",
+  "soxr>=1.0",
+  "soundfile>=0.12",
+  "mutagen>=1.47",
+  "pypinyin>=0.53",
+  "cmudict>=1.1",
+  "tokenizers>=0.20",
+]
+openbeats1 = [
+  "arrietty[foley_svc]",
+  "torch>=2.5",
+  "torchaudio>=2.5",
+  "numpy>=1.26,<3",
+  "transformers>=4.49",
+  "huggingface-hub>=0.28",
+  "safetensors>=0.5",
+  "einops>=0.8",
+  "soundfile>=0.12",
+  "soxr>=0.5",
+  "tiktoken>=0.7",
+  "sentencepiece>=0.2",
+]
+prismaudio = ["arrietty[foley_svc]"]
+qwen3_tts = [
+  "arrietty[foley_svc]",
+  "torch>=2.5",
+  "torchaudio>=2.5",
+  "numpy>=1.26,<3",
+  "transformers>=4.51",
+  "huggingface-hub>=0.28",
+  "safetensors>=0.5",
+  "soundfile>=0.12",
+  "soxr>=0.5",
+  "librosa>=0.10",
+  "einops>=0.8",
+]
+so_vits_svc = ["arrietty[foley_svc]"]
+soulx_singer = ["arrietty[foley_svc]"]
+stable_audio_open_small = ["arrietty[foley_svc]"]
+stage = [
+  "arrietty[foley_svc]",
+  "torch>=2.7.1",
+  "torchaudio>=2.7.1",
+  "torchvision>=0.22.1",
+  "transformers>=4.53.1",
+  "x-transformers==1.26.0",
+  "lightning>=2.5.2",
+  "laion-clap>=1.1.7",
+  "librosa>=0.11.0",
+  "pylibrb>=0.1.2",
+  "loralib>=0.1.2",
+  "frozendict>=2.4.6",
+  "sentencepiece>=0.2.0",
+  "soundfile>=0.13.1",
+  "safetensors>=0.4",
+  "matplotlib>=3.7",
+]
+step_audio_editx = ["arrietty[foley_svc]"]
+thinksound = ["arrietty[foley_svc]"]
+vevo_1_5 = ["arrietty[foley_svc]"]
+vocalrender = ["arrietty[foley_svc]"]
+voxcpm2 = [
+  "arrietty[foley_svc]",
+  "voxcpm>=0.1",
+  "torch>=2.5",
+  "torchaudio>=2.5",
+  "numpy>=1.26,<3",
+  "transformers>=4.51",
+  "huggingface-hub>=0.28",
+  "safetensors>=0.5",
+  "soundfile>=0.12",
+  "soxr>=0.5",
+  "einops>=0.8",
+]
+
+# The managed ACE Music worker uses Python 3.12. Keep its upstream dependency
+# out of the 3.10 and 3.11 Studio environments.
+acemusic_flash = [
+  "arrietty[train]",
+  # Use native PyTorch without the optional Triton kernels on T4.
+  "compressed-tensors>=0.17; python_version >= '3.12'",
+  "torch>=2.14; python_version >= '3.12'",
+  "acemusic @ git+https://github.com/ACE-Music/ACE-Music-V1-Flash.git@6a0c54cd3d9cb151e62017e076d1668f530188eb ; python_version >= '3.12'",
+  "transformers>=5.20,<6",
+  "safetensors>=0.8,<1",
+  "py3langid>=0.2.2,<1",
+  "peft>=0.15",
+]
+
+music_captioning = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "huggingface-hub>=1.7,<2",
+  "bitsandbytes>=0.45,<1; sys_platform == 'linux'",
+]
+
+acestep_captioner = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "huggingface-hub>=1.7,<2",
+  "bitsandbytes>=0.45,<1; sys_platform == 'linux'",
+]
+
+moss_music = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "huggingface-hub>=1.7,<2",
+  "bitsandbytes>=0.45,<1; sys_platform == 'linux'",
+]
+
+mufun = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "huggingface-hub>=1.7,<2",
+  "bitsandbytes>=0.45,<1; sys_platform == 'linux'",
+]
+
+audio_flamingo_3 = ["arrietty[music_captioning]"]
+music_flamingo = ["arrietty[music_captioning]"]
+laion_music_whisper = ["arrietty[music_captioning]"]
+qwen3_omni_30b = ["arrietty[music_captioning]"]
+
+classic_music_captioning = [
+  "arrietty[train]",
+  "transformers>=4.57,<5",
+  "peft>=0.18,<0.20",
+  "huggingface-hub>=0.34,<1",
+  "bitsandbytes>=0.45,<1; sys_platform == 'linux'",
+]
+
+sonicverse = ["arrietty[classic_music_captioning]", "sentencepiece"]
+
+futga = ["arrietty[classic_music_captioning]", "librosa", "sentencepiece"]
+
+blap = ["arrietty[classic_music_captioning]", "pytorch-lightning>=2.2,<2.7", "torchlibrosa>=0.1,<0.2", "sentencepiece"]
+
+lp_music_caps = ["arrietty[classic_music_captioning]", "torchaudio"]
+
+musilingo = ["arrietty[classic_music_captioning]", "sentencepiece"]
+
+songprep = ["arrietty[classic_music_captioning]", "torchaudio", "einops", "librosa>=0.11", "nnAudio>=0.3.3"]
+
+songformer = ["arrietty[classic_music_captioning]", "muq", "ema-pytorch", "omegaconf", "librosa", "x-transformers", "msaf", "loguru", "tqdm", "einops", "torchaudio"]
+
+tempo_rl_music = ["arrietty[music_captioning]"]
+
+magenta_rt = ["mido>=1.3,<2"]
+# Shared trainer runtime pulled in by every backend extra. Intentionally does
+# NOT pin `transformers`, because backends disagree on the required major
+# version (see the note below).
+train = [
+  "setuptools<81", # SongGeneration's legacy audio stack still imports pkg_resources.
+  "torch>=2.4.0",
+  "torchaudio>=2.4.0",
+  "numpy>=1.24",
+  "soundfile>=0.13.1",
+  "scipy>=1.13,<2",
+  "pyloudnorm>=0.1,<0.3",
+  "safetensors>=0.7.0",
+  "accelerate>=1.0.0",
+  "einops>=0.8.1",
+]
+
+# Dependencies used by the CPU test and lint commands.
+test = [
+  "arrietty[train]",
+  "ruff==0.14.8",
+  "pytest>=8,<9",
+  # SongBloom's POS tests exercise the real G2P text pipeline.
+  "cn2an>=0.5.23,<1",
+  "g2p_en>=2.1.0,<3",
+  "jieba_fast>=0.53,<1",
+  "nltk>=3.8.1,<4",
+  "pypinyin>=0.53,<1",
+  "wordsegment>=1.3.1,<2",
+  "transformers==5.12.0",
+  "tokenizers==0.22.2",
+  "peft==0.18.1",
+  "diffusers==0.38.0",
+  "torchvision>=0.19",
+  "scipy>=1.13,<2",
+  "librosa>=0.11,<0.12",
+  "miditoolkit>=1.0,<2",
+  "pretty-midi>=0.2.10,<0.3",
+  "portion>=2.4,<3",
+  # Libraries imported by optional backend modules during collection.
+  "omegaconf>=2.3,<2.4",
+  "Unidecode>=1.3,<2",
+  "matplotlib>=3.7,<3.11",
+  "pandas>=2,<3",
+  "pytorch-lightning>=2.2,<2.7",
+  "torchsde>=0.2,<1",
+  "torchdiffeq>=0.2.5,<1",
+  "torchdyn>=1,<2",
+  "jaxtyping>=0.3,<0.4",
+  "pytorch-memlab>=0.3,<0.4",
+  "taming-transformers-rom1504>=0.0.6,<0.1",
+  "icecream>=2.1,<3",
+  "torchlibrosa>=0.1,<0.2",
+  "music21>=9",
+  # Text2Score tests load the vendored NotaGen utilities.
+  "samplings>=0.1.7,<0.2",
+  "sentencepiece>=0.2",
+  "phonemizer>=3.4,<4",
+  "espeakng-loader==0.2.4",
+  "x-transformers>=2.10.2",
+  "pyworld==0.3.5",
+  "pyloudnorm>=0.1,<0.3",
+  "nltk>=3.8.1,<4", # SongBloom's separately provisioned POS tagger.
+  "remi-z==0.7.4",
+]
+
+# ---------------------------------------------------------------------------
+# Per-backend extras. Each installs the shared `train` runtime plus the libs
+# that backend (and its `vendor/<repo>` checkout) needs at runtime.
+#
+# Model-specific extras preserve upstream dependency ranges for minimal installs.
+# Use the `all` extra through requirements.txt for the normalized shared runtime.
+# ---------------------------------------------------------------------------
+
+acestep = [
+  "arrietty[train]",
+  "torch==2.7.1",
+  "torchaudio==2.7.1",
+  "peft==0.19.*",
+  "diffusers>=0.30.0",
+  "transformers>=4.51.0,<4.58.0",
+  "vector-quantize-pytorch==1.29.1",
+  "loguru",
+  "torchtune==0.6.1",
+  "PyYAML>=6.0",
+]
+
+diffrhythm2 = [
+  "arrietty[train]",
+  "transformers==4.47.*",
+  "peft==0.19.*",
+  "muq",
+  "inflect",
+  "torchdiffeq",
+  "torchdyn>=1,<2",
+  "pytorch-memlab>=0.3,<0.4",
+  "cn2an",
+  "jieba",
+  "librosa",
+  "onnx",
+  "onnxruntime",
+  "pedalboard",
+  "phonemizer",
+  "espeakng-loader==0.2.4",
+  "py3langid",
+  "pykakasi",
+  "pypinyin==0.54.0",
+  "pyopenjtalk==0.4.1",
+  "scipy",
+  "Unidecode",
+]
+
+heartlib = [
+  "arrietty[train]",
+  "transformers>=4.47,<4.58",
+  "peft==0.19.*",
+  "tokenizers",
+  "muq",
+  "torchtune==0.4.0",
+  "torchao==0.9.0",
+  "vector-quantize-pytorch==1.27.15",
+  # torchtune 0.4 uses datasets 2.x, which requires the Arrow extension API
+  # available before pyarrow 21.
+  "pyarrow>=15,<21",
+]
+
+mulacover = [
+  "arrietty[train]",
+  "transformers>=4.47,<4.58",
+  "torchtune==0.4.0",
+  "torchao==0.9.0",
+  # torchtune 0.4 pulls datasets 2.x, whose extension types were removed in
+  # pyarrow 21. Keep the last compatible Arrow ABI until torchtune is updated.
+  "pyarrow>=15,<21",
+  "vector-quantize-pytorch==1.27.15",
+  "accelerate>=1,<2",
+  "librosa>=0.10,<0.12",
+  "soundfile>=0.12,<1",
+  "pretty-midi>=0.2.10,<0.3",
+  "mido>=1.3,<2",
+  "scipy>=1.13,<2",
+]
+
+songbloom = [
+  "arrietty[train]",
+  "torchao==0.9.0",
+  "peft==0.18.0",
+  "transformers>=4.57.6,<4.58",
+  "cn2an",
+  "g2p_en",
+  "descript-audio-codec",
+  "jieba_fast",
+  "nltk>=3.8.1,<4",
+  "pypinyin",
+  "wordsegment",
+  "Unidecode",
+  "vector-quantize-pytorch",
+  "lightning",
+  "omegaconf",
+  "tqdm",
+]
+
+songgeneration = [
+  "arrietty[train]",
+  "torch==2.7.1",
+  "torchaudio==2.7.1",
+  "transformers==4.37.2",
+  "torchao==0.17.0",
+  "peft==0.10.0",
+  "diffusers==0.27.2",
+  "huggingface-hub==0.25.2",
+  "alias-free-torch",
+  "descript-audio-codec",
+  "einops-exts",
+  "flashy",
+  "julius",
+  "k-diffusion",
+  "kaldiio",
+  "lameenc",
+  "librosa",
+  "lightning",
+  "ninja",
+  "nnAudio",
+  "openunmix",
+  "omegaconf",
+  "vector-quantize-pytorch",
+  "x-transformers",
+]
+
+shao = [
+  "arrietty[train]",
+  "transformers>=4.44,<4.58",
+  "peft==0.19.*",
+  "lightning",
+  "omegaconf",
+  "einops",
+]
+
+musicgen = [
+  "arrietty[train]",
+  "torch==2.7.1",
+  "torchaudio==2.7.1",
+  "transformers>=4.57,<5",
+  "peft>=0.17,<0.20",
+  "sentencepiece",
+]
+
+songgen = [
+  "arrietty[train]",
+  "transformers>=4.43,<=4.43.3",
+  "peft>=0.17,<0.20",
+  "datasets[audio]",
+  "evaluate",
+  "jiwer",
+  "accelerate",
+  "sentencepiece",
+  "soundfile",
+  "demucs",
+  "descript-audio-codec",
+  "descript-audiotools",
+  "librosa",
+  "omegaconf",
+  "einops",
+  "pypinyin",
+  "hangul-romanize",
+  "num2words",
+  "spacy>=3.7,<4",
+  "wandb",
+  "multiprocess",
+]
+
+openmusic = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "pytorch-lightning>=2.2,<2.7",
+  "matplotlib>=3.7,<3.11",
+  "pandas>=2,<3",
+  "wandb",
+  "taming-transformers-rom1504>=0.0.6,<0.1",
+  "xformers==0.0.32.post2",
+  "decord2==3.4.0",
+  "wget>=3.2",
+  "librosa>=0.11,<0.12",
+  "timm>=1,<2",
+  "fairscale>=0.4,<0.5",
+  "ftfy>=6,<7",
+  "braceexpand>=0.1,<0.2",
+  "lmdb>=1.7,<2",
+  "torchlibrosa>=0.1,<0.2",
+  "h5py>=3.11,<4",
+  "webdataset>=0.2,<1",
+  "kornia>=0.7,<1",
+  "positional-encodings>=6,<7",
+  "einx>=0.2,<1",
+  "progressbar33>=2.4",
+  "regex>=2024.11",
+  "gdown>=5,<6",
+]
+
+mustango = [
+  "arrietty[train]",
+  "sentencepiece",
+  "protobuf>=3.20.3",
+  "transformers>=4.31,<6",
+  "peft>=0.18,<0.20",
+  "diffusers==0.38.0",
+  "librosa>=0.11,<0.12",
+  "pandas>=2,<3",
+  "scikit-image>=0.22,<0.26",
+  "scikit-learn>=1.4,<2",
+  "resampy>=0.4,<0.5",
+  "torchlibrosa>=0.1,<0.2",
+  "progressbar33>=2.4",
+  "regex>=2024.11",
+]
+
+fluxmusic = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "diffusers==0.38.0",
+  "peft>=0.18,<0.20",
+  "sentencepiece",
+  "protobuf>=7.36.1,<8",
+  "einops>=0.8,<0.9",
+]
+
+audio_diffusion = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "diffusers==0.38.0",
+  "peft>=0.18,<0.20",
+  "librosa>=0.11,<0.12",
+  "torchlibrosa>=0.1,<0.2",
+  "progressbar2>=4.5,<5",
+  "sentencepiece>=0.2,<0.3",
+  "pandas>=2,<3",
+  "tqdm>=4.66,<5",
+  "scipy>=1.13,<2",
+]
+
+audioldm = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "diffusers==0.38.0",
+  "peft>=0.18,<0.20",
+]
+
+audioldm2 = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "diffusers==0.38.0",
+  "peft>=0.18,<0.20",
+]
+
+tango = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "diffusers==0.38.0",
+  "peft>=0.18,<0.20",
+  "progressbar2>=4.5,<5",
+]
+
+tango2 = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "diffusers==0.38.0",
+  "peft>=0.18,<0.20",
+  "progressbar2>=4.5,<5",
+  "librosa>=0.11,<0.12",
+  "pandas>=2,<3",
+  "tqdm>=4.66,<5",
+  "scipy>=1.13,<2",
+]
+
+audiocraft = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "flashy>=0.0.2",
+  "dora-search>=0.1.12",
+  "hydra-core>=1.3,<1.4",
+  "omegaconf>=2.3,<2.4",
+  "decord==0.6.0",
+  "einops>=0.8,<0.9",
+  "julius",
+  "num2words",
+  "spacy",
+  "av>=14,<17",
+  "xformers==0.0.31",
+]
+
+vidmuse = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "flashy>=0.0.2",
+  "dora-search>=0.1.12",
+  "hydra-core>=1.3,<1.4",
+  "omegaconf>=2.3,<2.4",
+  "decord2==3.4.0",
+  "einops>=0.8,<0.9",
+  "julius",
+  # AudioCraft eagerly imports chroma, flow matching and solver metrics.
+  "librosa>=0.11,<0.12",
+  "torchdiffeq>=0.2,<1",
+  "torchmetrics>=1,<2",
+  "num2words",
+  "spacy",
+  "av>=14,<17",
+  "xformers==0.0.31",
+  "torchvision>=0.22,<0.23",
+]
+
+jasco = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "flashy>=0.0.2",
+  "dora-search>=0.1.12",
+  "hydra-core>=1.3,<1.4",
+  "omegaconf>=2.3,<2.4",
+  "einops>=0.8,<0.9",
+  "julius",
+  "librosa>=0.10,<0.12",
+  "num2words",
+  "soundfile>=0.12,<1",
+  "spacy",
+  "torchdiffeq>=0.2,<1",
+  "torchmetrics>=1,<2",
+  "av>=14,<17",
+  "xformers==0.0.31",
+  "sentencepiece>=0.2,<0.3",
+]
+
+magnet = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "flashy>=0.0.2",
+  "dora-search>=0.1.12",
+  "hydra-core>=1.3,<1.4",
+  "omegaconf>=2.3,<2.4",
+  "einops>=0.8,<0.9",
+  "julius",
+  "librosa>=0.10,<0.12",
+  "num2words",
+  "soundfile>=0.12,<1",
+  "spacy",
+  "torchdiffeq>=0.2,<1",
+  "torchmetrics>=1,<2",
+  "av>=14,<17",
+  "xformers==0.0.31",
+  "sentencepiece>=0.2,<0.3",
+]
+
+audiogen = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "flashy>=0.0.2",
+  "dora-search>=0.1.12",
+  "hydra-core>=1.3,<1.4",
+  "omegaconf>=2.3,<2.4",
+  "einops>=0.8,<0.9",
+  "julius",
+  "librosa>=0.10,<0.12",
+  "num2words",
+  "soundfile>=0.12,<1",
+  "spacy",
+  "torchdiffeq>=0.2,<1",
+  "torchmetrics>=1,<2",
+  "av>=14,<17",
+  "xformers==0.0.31",
+  "sentencepiece>=0.2,<0.3",
+]
+
+musicgen_style = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "flashy>=0.0.2",
+  "dora-search>=0.1.12",
+  "hydra-core>=1.3,<1.4",
+  "omegaconf>=2.3,<2.4",
+  "einops>=0.8,<0.9",
+  "julius",
+  "librosa>=0.10,<0.12",
+  "num2words",
+  "soundfile>=0.12,<1",
+  "spacy",
+  "torchdiffeq>=0.2,<1",
+  "torchmetrics>=1,<2",
+  "av>=14,<17",
+  "xformers==0.0.31",
+  "sentencepiece>=0.2,<0.3",
+]
+
+musicon_gen = [
+  "arrietty[train]",
+  "huggingface-hub>=0.25.2",
+  "flashy>=0.0.2",
+  "dora-search>=0.1.12",
+  "hydra-core>=1.3,<1.4",
+  "omegaconf>=2.3,<2.4",
+  "julius",
+  "librosa>=0.11,<0.12",
+  "num2words",
+  "pandas>=2,<3",
+  "pretty-midi>=0.2.10,<0.3",
+  "sentencepiece>=0.2,<0.3",
+  "spacy",
+  "torchmetrics",
+  "transformers>=4.40,<5",
+  "av>=14,<17",
+  "xformers==0.0.31",
+]
+
+diffrhythm = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "muq",
+  "wandb",
+  "x-transformers",
+  "torchdiffeq",
+  "librosa>=0.11,<0.12",
+  "ema-pytorch>=0.7,<0.8",
+  "mutagen>=1.47,<2",
+  "Unidecode>=1.3,<2",
+  "jieba>=0.42.1,<1",
+  "cn2an>=0.5.23,<1",
+  "pypinyin>=0.53,<1",
+  "onnxruntime>=1.17,<2",
+  "phonemizer>=3.4,<4",
+  "espeakng-loader==0.2.4",
+  "inflect>=7.5,<8",
+  "py3langid>=0.2.2,<1",
+]
+
+stable_audio_open = [
+  "arrietty[train]",
+  # Runtime imports the shipped, revision-pinned vendor tree. Do not depend on
+  # the separately published stable-audio-tools distribution: its metadata
+  # pulls flash-attn and its train extra pulls the obsolete laion-clap stack.
+  "alias-free-torch==0.0.6",
+  "dill",
+  "einops",
+  "einops-exts",
+  "huggingface_hub",
+  "importlib-resources==5.12.0",
+  "torchsde",
+  "nnAudio",
+  "PyWavelets==1.4.1",
+  "safetensors",
+  "scipy",
+  "sentencepiece==0.1.99",
+  "soxr",
+  "torch==2.7.1",
+  "torchaudio==2.7.1",
+  "tqdm",
+  "transformers==4.57.6",
+  "v-diffusion-pytorch==0.0.2",
+  "vector-quantize-pytorch==1.14.41",
+  "setuptools<81",
+  "descript-audio-codec==1.0.0",
+  "encodec==0.1.1",
+  "inf-cl",
+  # pandas 2.0.2 wheels use the NumPy 1.x C ABI; NumPy 2 imports fail before training.
+  "numpy>=1.24,<2",
+  "pandas==2.0.2",
+  "prefigure==0.0.9",
+  "pytorch-lightning==2.5.5",
+  "torchmetrics==0.11.4",
+  "wandb==0.15.4",
+  "webdataset==0.2.100",
+  "k-diffusion",
+  "auraloss==0.4.0",
+]
+
+# Optional upstream CLAP-based FAD/score callbacks. laion-clap 1.1.4 pulls the
+# obsolete `progressbar` distribution, which does not install on Python 3.10.
+stable_audio_clap_metrics = [
+  "laion-clap==1.1.4",
+]
+
+musecontrollite = [
+  "arrietty[train]",
+  "diffusers==0.38.0",
+  "transformers>=4.46.1,<4.58",
+  "matplotlib>=3.7,<3.11",
+  "numpy>=1.26,<2",
+  "torchsde>=0.2,<1",
+  "accelerate>=1.12,<2",
+  "wandb",
+  "madmom @ git+https://github.com/CPJKU/madmom.git@e93bb30daad51ddc36b3a7867fbb527e2549b0ee",
+  "librosa>=0.11,<0.12",
+  "scikit-learn>=1.4,<2",
+]
+
+versband = [
+  "arrietty[train]",
+  "gdown>=5,<6",
+  "transformers>=5.8,<6",
+  "tokenizers>=0.22",
+  "sentencepiece>=0.2",
+  "peft>=0.18,<0.20",
+  "omegaconf>=2.3",
+  "pytorch-lightning>=2.2,<3",
+  "torchdyn>=1,<2",
+  "torchvision>=0.19",
+  "pytorch-memlab>=0.3,<0.4",
+  "librosa>=0.11,<0.12",
+  "einops>=0.8,<0.9",
+  "soundfile>=0.13,<0.14",
+  "taming-transformers-rom1504>=0.0.6,<0.1",
+  "icecream>=2.1,<3",
+  "natsort>=8,<9",
+  "torchlibrosa>=0.1,<0.2",
+  "scipy>=1.13,<2",
+  "tqdm>=4.66,<5",
+  "packaging>=23",
+  "pillow>=10.0",
+  "requests>=2.28,<3",
+  "pandas>=2",
+  "music21>=9",
+  "importlib-resources>=5.12",
+]
+
+textune = [
+  "arrietty[train]",
+  # Keep the Torch/audio ABI matched and retain CUDA 12.8 driver compatibility.
+  "torch==2.8.0",
+  "torchaudio==2.8.0",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "Unidecode>=1.3,<2",
+  "music21>=9,<10",
+  "pretty-midi>=0.2.10,<0.3",
+]
+
+# TunesFormer is two GPT-2 stacks with no vocabulary file. `Unidecode` keeps
+# every character inside its 128-wide one-hot representation.
+tunesformer = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "Unidecode>=1.3,<2",
+  "music21>=9,<10",
+  "pretty-midi>=0.2.10,<0.3",
+]
+
+# No transformers: the model is a revision of `torch.nn.Transformer` in the vendored
+# tree, not a Hugging Face architecture. `miditoolkit` is what the vendored vocabulary
+# reads and writes MIDI with, and it is not interchangeable with `pretty_midi` here -
+# the note containers have different fields.
+themetransformer = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "miditoolkit>=1,<2",
+  "pretty-midi>=0.2.10,<0.3",
+]
+
+# The same set as TunesFormer: the model is two GPT-2 stacks with no vocabulary file,
+# and `Unidecode` is what keeps every character inside the 128-wide one-hot.
+melodyt5 = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "Unidecode>=1.3,<2",
+  "music21>=9,<10",
+  "pretty-midi>=0.2.10,<0.3",
+]
+
+# NotaGen's set plus nothing: the shared halves are loaded from the vendored NotaGen
+# tree, which already needs `samplings` and `tokenizers`, and the frozen text encoder is
+# an ordinary `transformers` model.
+text2score = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "samplings>=0.1.7,<0.2",
+  "music21>=9,<10",
+  "pretty-midi>=0.2.10,<0.3",
+]
+
+# `diffusers` supplies both halves of the runtime that is not SonicMaster's own:
+# `FluxTransformer2DModel` for the backbone and `AutoencoderOobleck` for the codec.
+songcomposer = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "sentencepiece>=0.2,<0.3",
+  "protobuf>=4",
+  "pretty-midi>=0.2.10,<0.3",
+  "einops>=0.8,<0.9",
+]
+
+espnet_svs = [
+  "arrietty[train]",
+  "pyyaml>=6.0.2",
+  "librosa>=0.11,<0.12",
+  "pyworld==0.3.5",
+  "scipy>=1.13,<2",
+  "packaging",
+  "huggingface-hub>=1.7,<2",
+  "typeguard>=4.4,<5",
+  "humanfriendly>=10",
+  "torch-complex==0.4.4",
+  "numba>=0.60",
+]
+
+tcsinger = [
+  "arrietty[train]",
+  "pyyaml>=6.0.2",
+  "librosa>=0.11,<0.12",
+  "pyworld==0.3.5",
+  "webrtcvad>=2.0.10,<3",
+  "pyloudnorm>=0.1,<0.3",
+  "six>=1.16",
+  "scikit-image>=0.22,<0.26",
+  "scipy>=1.13,<2",
+]
+
+ming_omni_tts = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "huggingface-hub>=1.7,<2",
+  "peft>=0.18,<0.20",
+  "diffusers==0.38.0",
+  "x-transformers>=2.9,<3",
+]
+
+musicvae = [
+  "arrietty[train]",
+  "note-seq>=0.0.3",
+  "pretty-midi>=0.2.10,<0.3",
+]
+
+music_transformer = [
+  "arrietty[train]",
+  "note-seq>=0.0.3",
+  "pretty-midi>=0.2.10,<0.3",
+]
+
+gansynth = [
+  "arrietty[train]",
+  "librosa>=0.11,<0.12",
+]
+
+nsynth = [
+  "arrietty[train]",
+  "librosa>=0.11,<0.12",
+]
+
+jukebox = [
+  "arrietty[train]",
+  "librosa>=0.11,<0.12",
+  "tqdm>=4.66,<5",
+  "Unidecode>=1.3,<2",
+]
+
+arranger = [
+  "arrietty[train]",
+  "miditoolkit>=1.0,<2",
+  "pretty-midi>=0.2.10,<0.3",
+  "h5py>=3.10,<4",
+]
+
+musika = [
+  "arrietty[train]",
+  "huggingface-hub>=1.7,<2",
+  "h5py>=3.11,<4",
+  "scipy>=1.13,<2",
+  "librosa>=0.11,<0.12",
+]
+
+magenta_rnn = [
+  "arrietty[train]",
+  "torch>=2.8,<2.9",
+  "torchaudio>=2.8,<2.9",
+  "note-seq>=0.0.3",
+  "pretty-midi>=0.2.10,<0.3",
+]
+
+folkrnn = [
+  "arrietty[train]",
+  "numpy>=1.24,<3",
+]
+
+ultimate_drums = [
+  "arrietty[train]",
+  "torch>=2.8,<2.9",
+  "pretty-midi>=0.2.10,<0.3",
+  "safetensors>=0.4,<1",
+  "transformers>=4.55,<4.56",
+  "peft>=0.17,<0.18",
+  "einops>=0.8,<0.9",
+  "matplotlib>=3.7,<4",
+]
+
+# Pinned TRIA source is provisioned separately; no automatic asset download.
+tria = [
+  "arrietty[train]",
+  "torch>=2.8,<2.9",
+  "torchaudio>=2.8,<2.9",
+  "safetensors>=0.4,<1",
+  "einops>=0.8,<1",
+  "librosa>=0.11,<0.12",
+  "descript-audiotools>=0.7,<1",
+  "primePy==1.3",
+]
+
+ezaudio = [
+  "arrietty[train]",
+  "torch>=2.7,<2.8",
+  "torchaudio>=2.7,<2.8",
+  "diffusers>=0.35,<0.39",
+  "transformers>=4.56,<6",
+  "peft>=0.17,<0.19",
+  "safetensors>=0.4,<1",
+  "sentencepiece>=0.2,<1",
+  "PyYAML>=6,<7",
+  "einops>=0.8,<1",
+  "alias-free-torch",
+  "vector-quantize-pytorch",
+  "julius",
+  "descript-audiotools",
+]
+
+# Adobe Research License: noncommercial research only. The native adapter uses
+# this dependency set instead of the source package's incompatible Torch pins.
+deepafx_st = [
+  "arrietty[train]",
+  "torch>=2.8,<2.9",
+  "torchaudio>=2.8,<2.9",
+  "pytorch-lightning>=2.5,<3",
+  "auraloss>=0.2,<1",
+  "pyloudnorm>=0.1,<1",
+  "librosa>=0.11,<0.12",
+  "julius>=0.2.6",
+]
+
+notochord = [
+  "arrietty[train]",
+  "notochord @ git+https://github.com/Intelligent-Instruments-Lab/notochord.git@ffa22b9f1eb48d8086ee4f25a37afd577d3e03de",
+  "mido>=1.3,<2",
+  "pretty-midi>=0.2.10,<0.3",
+]
+
+midigpt = [
+  "arrietty[train]",
+  "midigpt[inference] @ git+https://github.com/Metacreation-Lab/MIDI-GPT.git@89621cc1f4db2a53ffe29c12578e949c730de0ab",
+  "huggingface-hub>=0.22,<3",
+  "symusic>=0.4,<1",
+  "tqdm>=4.65,<5",
+]
+
+aria = [
+  "arrietty[train]",
+  "torch>=2.3,<3",
+  # The pinned runtime subset is bundled under arrietty.vendors.aria. Keep the
+  # tokenizer direct URL exact instead of installing upstream's unpinned URL.
+  "ariautils @ git+https://github.com/EleutherAI/aria-utils.git@4ed0749d2d70918610f03a5316bf283479ff9d09",
+  "mido>=1.3,<2",
+  "pretty-midi>=0.2.10,<0.3",
+]
+
+moonbeam = [
+  "arrietty[train]",
+  "torch>=2.2,<2.9",
+  "mido>=1.3,<2",
+  "pretty-midi>=0.2.10,<0.3",
+]
+
+phraseldm = [
+  "arrietty[train]",
+  "remi-z==0.7.4",
+  "SonataUtil @ git+https://github.com/Sonata165/SonataUtil.git@1f0e46b3f67c1fe2f08c0ec1a6d1870cb75d7d00",
+  "torch>=2.7,<2.8",
+  "diffusers>=0.35,<0.36",
+  "transformers>=4.56,<4.57",
+  "peft>=0.17,<0.19",
+  "numpy>=1.26,<3",
+]
+
+diffsinger = [
+  "arrietty[train]",
+  # The pinned source requires its separate managed Lightning 0.7 environment.
+  "torch>=2.7,<2.8",
+  "numpy>=1.26,<2",
+  "scipy>=1.15,<1.16",
+  "safetensors>=0.4,<1",
+  "librosa>=0.10.2,<0.11",
+  "soundfile>=0.12,<1",
+  "pretty-midi>=0.2.10,<0.3",
+  "praat-parselmouth>=0.4.7,<0.5",
+  "pypinyin>=0.39,<1",
+  "textgrid>=1.5,<2",
+  # Only beta releases exist; 0.5.0b0 requires NumPy 2 and cannot coexist here.
+  "pycwt==0.4.0b0",
+  "resemblyzer>=0.1,<1",
+  "typing==3.7.4.3",
+  "g2pM>=0.1,<1",
+  "pytorch-lightning==0.7.1",
+  "pandas>=1.5,<3",
+  "matplotlib>=3.7,<4",
+  "scikit-image>=0.21,<1",
+  "scikit-learn>=1.3,<2",
+  "pyloudnorm>=0.1,<1",
+  "webrtcvad>=2.0.10,<3",
+  "jieba>=0.42,<1",
+  "h5py>=3,<4",
+  "tqdm>=4,<5",
+  "tensorboardX>=2.6,<3",
+]
+
+rule_guided_music = [
+  "arrietty[train]",
+  "torch>=2.2,<2.8",
+  "timm>=0.9,<1",
+  "rotary-embedding-torch>=0.6,<1",
+  "pytorch-lightning>=2,<3",
+  "omegaconf>=2.3,<2.4",
+  "mpi4py>=3,<5",
+  "mpich>=5,<6; sys_platform == 'linux'",
+  "numpy>=1.26,<3",
+  "pandas>=2,<3",
+  "blobfile>=2,<3",
+  "matplotlib>=3.7,<4",
+  "music21>=8.3,<10",
+  "Pillow>=9,<13",
+  "pretty-midi>=0.2.10,<0.3",
+  "PyYAML>=6,<7",
+  "safetensors>=0.4,<1",
+  "wandb==0.15.4",
+]
+
+nnsvs = [
+  "arrietty[train]",
+  # Pinned NNSVS uses a one-element SciPy cutoff array; NumPy 2.4 rejects its scalar conversion.
+  "numpy>=1.24,<2.4",
+  "huggingface-hub>=1.7,<2",
+  "hydra-core>=1.3,<1.4",
+  "omegaconf>=2.3,<2.4",
+  "nnmnkwii==0.1.3",
+  "pysinsy==0.0.5",
+  "pysptk==1.0.1",
+  "pyworld==0.3.5",
+  "pyloudnorm>=0.1.1,<0.3",
+  "librosa>=0.11,<0.12",
+  "scipy>=1.13,<2",
+  "scikit-learn>=1.3,<2",
+  "joblib>=1.3,<2",
+  "h5py>=3.10,<4",
+  "schedulefree==1.4.1",
+]
+
+rvc = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "huggingface-hub>=1.7,<2",
+  "librosa>=0.11,<0.12",
+  "pyworld==0.3.5",
+  "torchcrepe==0.0.23",
+  "faiss-cpu>=1.13,<2",
+  "scipy>=1.13,<2",
+]
+
+fish_diffusion = [
+  "arrietty[train]",
+  "torchaudio>=2.7,<2.8",
+  "transformers>=5.8,<6",
+  "huggingface-hub>=1.7,<2",
+  "librosa>=0.11,<0.12",
+  "pyworld==0.3.5",
+  "pyloudnorm>=0.1,<0.3",
+  "tqdm",
+]
+
+freesvc = [
+  "arrietty[train]",
+  "torchaudio>=2.7,<2.8",
+  "transformers>=5.8,<6",
+  "huggingface-hub>=1.7,<2",
+  "omegaconf>=2.3,<2.4",
+  "librosa>=0.11,<0.12",
+  "pyworld==0.3.5",
+  "scipy>=1.13,<2",
+]
+
+samoye_svc = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "huggingface-hub>=1.7,<2",
+  "omegaconf>=2.3,<2.4",
+  "librosa>=0.11,<0.12",
+  "pyworld==0.3.5",
+  "torchcrepe==0.0.23",
+  "tqdm>=4.66",
+  "scipy>=1.13,<2",
+]
+
+hq_svc = [
+  "arrietty[train]",
+  "matplotlib>=3.7,<3.11",
+  "transformers>=5.8,<6",
+  "huggingface-hub>=1.7,<2",
+  "librosa>=0.11,<0.12",
+  "pyworld==0.3.5",
+  "torchcrepe==0.0.23",
+  "einops>=0.8,<0.9",
+  "local-attention>=1.9,<2",
+  "tqdm>=4.66",
+  "scipy>=1.13,<2",
+]
+
+rift_svc = [
+  "arrietty[train]",
+  "pyyaml>=6.0.2",
+  "transformers>=5.8,<6",
+  "librosa>=0.11,<0.12",
+  "pyworld==0.3.5",
+  "torchcrepe==0.0.23",
+  "pyloudnorm>=0.1,<0.3",
+  "resampy>=0.4,<0.5",
+  "x-transformers>=2.10.2",
+  "jaxtyping>=0.3,<0.4",
+  "torchdiffeq>=0.2.5",
+  "matplotlib>=3.7,<3.11",
+  "pillow>=10.0",
+  "scipy>=1.13,<2",
+]
+
+rave = [
+  "arrietty[train]",
+  "torchaudio>=2.4",
+  "huggingface-hub>=1.7,<2",
+  "safetensors>=0.4",
+  "scipy>=1.13,<2",
+  "librosa>=0.11,<0.12",
+  "soundfile>=0.12",
+  "gin-config>=0.5,<0.6",
+  "einops>=0.8,<0.9",
+  "pytorch-lightning>=2.2,<2.7",
+  "scikit-learn>=1.4,<2",
+  "lmdb>=1.7,<2",
+  "resampy>=0.4,<0.5",
+]
+
+m2ugen = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "sentencepiece>=0.2,<0.3",
+  "huggingface-hub>=1.7,<2",
+  "safetensors>=0.4",
+  "soundfile>=0.12",
+]
+
+musecoco = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "tokenizers>=0.21,<0.23",
+  "huggingface-hub>=1.7,<2",
+  "miditoolkit>=1.0,<2",
+  "msgpack>=1.0,<2",
+  "absl-py>=2.0,<3",
+  "music21>=9,<10",
+  "pretty-midi>=0.2.10,<0.3",
+  "midi2audio>=0.1.1,<0.2",
+]
+
+prompt_singer = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "sentencepiece>=0.2,<0.3",
+  "huggingface-hub>=1.7,<2",
+  "encodec==0.1.1",
+  "einops>=0.8,<0.9",
+  "pyyaml>=6.0.2",
+  "librosa>=0.11,<0.12",
+  "pyworld==0.3.5",
+  "matplotlib>=3.7,<3.11",
+  "scipy>=1.13,<2",
+]
+
+ddsp_piano = [
+  "arrietty[train]",
+  "pretty-midi>=0.2.10,<0.3",
+  "soundfile>=0.12",
+  "numpy",
+]
+
+midi_ddsp = [
+  "arrietty[train]",
+  "librosa>=0.11,<0.12",
+  "torchcrepe==0.0.23",
+  "soundfile>=0.12",
+  "numpy",
+  "pretty-midi>=0.2.10",
+]
+
+ddsp_timbre = [
+  "arrietty[train]",
+  "librosa>=0.11,<0.12",
+  "torchcrepe==0.0.23",
+  "soundfile>=0.12",
+  "numpy",
+]
+
+yingmusic_singer_v1 = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "huggingface-hub>=1.7,<2",
+  "librosa>=0.11,<0.12",
+  "hydra-core>=1.3,<1.4",
+  "omegaconf>=2.3,<2.4",
+  "pretty-midi>=0.2.10,<0.3",
+  "descript-audio-codec",
+  "vector-quantize-pytorch",
+  "jieba",
+  "pypinyin",
+  "cn2an",
+  "inflect>=7.3,<8",
+  "langsegment-backup==0.3.5.post1",
+  "phonemizer>=3.4,<4",
+  "espeakng-loader==0.2.4",
+  "py3langid==0.2.2",
+  "pyopenjtalk==0.4.1",
+  "pykakasi",
+  "onnxruntime",
+  "pyworld==0.3.5",
+]
+
+yingmusic_singer = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "tokenizers>=0.22,<0.23",
+  "peft>=0.18,<0.20",
+  "huggingface-hub>=1.7,<2",
+  "librosa>=0.11,<0.12",
+  "einops-exts>=0.0.4,<0.1",
+  "x-transformers",
+  "ema-pytorch>=0.7,<0.8",
+  "hydra-core>=1.3,<1.4",
+  "omegaconf>=2.3,<2.4",
+  "torchdiffeq",
+  "alias-free-torch",
+  "descript-audio-codec",
+  "vector-quantize-pytorch",
+  "jieba",
+  "pypinyin",
+  "cn2an",
+  "inflect>=7.3,<8",
+  "Unidecode>=1.3,<2",
+  "phonemizer>=3.4,<4",
+  "espeakng-loader==0.2.4",
+  "py3langid==0.2.2",
+  "onnxruntime",
+  "packaging",
+]
+
+anyaccomp = [
+  "arrietty[train]",
+  "librosa>=0.11,<0.12",
+  "pyworld==0.3.5",
+  "scipy>=1.13,<2",
+  "transformers>=5.8,<6",
+  "tqdm>=4.66,<5",
+]
+
+lada_band = [
+  "arrietty[train]",
+  "numpy==1.26.4",
+  "huggingface-hub>=1.7,<2",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+]
+
+# Isolated MuCodec companion, separate from the LaDA predictor.
+# Verify installation, legacy loading and runtime compatibility before use.
+lada-band-codec = [
+  "torch==2.8.0",
+  "torchaudio==2.8.0",
+  "numpy==1.26.4",
+  "fairseq-fixed==0.12.3.1",
+  "transformers==4.57.6",
+  "diffusers==0.35.2",
+  "librosa==0.11.0",
+  "soundfile==0.14.0",
+  "safetensors==0.8.0",
+  "einops==0.8.2",
+  "nnAudio==0.3.4",
+  "tensorboardX==2.6.5",
+]
+
+stylesinger = [
+  "arrietty[train]",
+  "pyyaml>=6.0.2",
+  "librosa>=0.11,<0.12",
+  "pyworld==0.3.5",
+  "resemblyzer==0.1.4",
+  "typing==3.7.4.3",
+  "webrtcvad>=2.0.10,<3",
+  "pyloudnorm>=0.1,<0.3",
+  "six>=1.16",
+  "matplotlib>=3.7,<3.11",
+  "chardet>=5",
+  "scikit-image>=0.22,<0.26",
+  "scipy>=1.13,<2",
+]
+
+composers_assistant = [
+  "arrietty[train]",
+  "transformers==4.57.6",
+  "peft==0.18.1",
+  "miditoolkit>=1.0,<2",
+  "portion>=2.4,<3",
+  "pretty-midi>=0.2.10,<0.3",
+]
+
+ddsp_svc = [
+  "arrietty[train]",
+  "pyyaml>=6.0.2",
+  "transformers>=5.8,<6",
+  "librosa>=0.11,<0.12",
+  "pyworld==0.3.5",
+  "torchcrepe==0.0.23",
+  "gin-config>=0.5,<0.6",
+  "einops>=0.8,<0.9",
+  "local-attention>=1.9,<2",
+  "scikit-learn>=1.4,<2",
+  "resampy>=0.4,<0.5",
+  "matplotlib>=3.7,<3.11",
+]
+
+mlp_singer = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "librosa>=0.11,<0.12",
+  "mido>=1.3,<2",
+  "torch>=2.2,<2.9",
+  "gdown>=4.7,<6",
+  "matplotlib>=3.7,<3.11",
+  "scipy>=1.10",
+]
+
+tangoflux = [
+  "arrietty[train]",
+  "diffusers==0.38.0",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "datasets>=3,<6",
+  "pyyaml>=6",
+]
+
+lumina_t2music = [
+  "arrietty[train]",
+  "transformers>=4.43,<5",
+  "peft>=0.18,<0.20",
+  "omegaconf>=2.3,<2.4",
+  "pytorch-lightning>=2.2,<2.7",
+  "torchdyn>=1,<2",
+  "torchvision>=0.19",
+  "tqdm>=4.66",
+  "pyyaml>=6",
+  "librosa>=0.10,<0.12",
+  "torchlibrosa>=0.1,<0.2",
+  "sentencepiece>=0.2,<0.3",
+  "importlib-resources>=5.12",
+]
+
+audiox = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "einops>=0.8",
+  "einops-exts>=0.0.4,<0.1",
+  "descript-audio-codec>=1.0",
+  "x-transformers>=1.38",
+  "vector-quantize-pytorch>=1.22",
+  "alias-free-torch>=0.0.6",
+  "k-diffusion>=0.1",
+  "torchvision>=0.19",
+  "scipy>=1.10",
+  "safetensors>=0.4",
+  "pyyaml>=6",
+]
+
+musegran = [
+  "arrietty[train]",
+  "transformers>=5.5,<6",
+  "peft>=0.18,<0.20",
+  "einops>=0.8",
+  "alias-free-torch>=0.0.6",
+  "descript-audio-codec>=1.0",
+  "k-diffusion>=0.1",
+  "muq>=0.1.0",
+  "pretty-midi>=0.2.10",
+  "sentencepiece>=0.1.99",
+  "x-transformers>=1.38",
+  "safetensors>=0.4",
+  "soundfile>=0.12",
+  "pyyaml>=6",
+]
+
+songecho = [
+  "arrietty[train]",
+  "diffusers==0.38.0",
+  "transformers>=5.8,<6",
+  "librosa>=0.11,<0.12",
+  "matplotlib>=3.7,<3.11",
+  "torchsde>=0.2,<1",
+]
+
+llambada = [
+  "arrietty[train]",
+  "torchvision==0.23.0",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "encodec==0.1.1",
+  "vector-quantize-pytorch>=1.14,<2",
+  "beartype>=0.18",
+  "scikit-learn>=1.3",
+  "joblib>=1.3",
+  "torchlibrosa>=0.1",
+  "ftfy>=6",
+  "regex>=2023",
+  "h5py>=3",
+  "wget>=3.2",
+  "librosa>=0.10",
+]
+
+chatmusician = [
+  "arrietty[train]",
+  "transformers>=4.57,<4.58",
+  "peft>=0.18,<0.20",
+  "sentencepiece>=0.2,<0.3",
+  "music21>=9,<10",
+  "pretty-midi>=0.2.10,<0.3",
+]
+
+giantmusic = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "einops>=0.8,<0.9",
+  "packaging>=23",
+  "matplotlib>=3.7,<4",
+  "tqdm>=4.60,<5",
+  "pretty-midi>=0.2.10,<0.3",
+]
+
+orpheus = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "einops>=0.8,<0.9",
+  "einx>=0.2,<1",
+  "scikit-learn>=1.4,<2",
+  "matplotlib>=3.7,<4",
+  "tqdm>=4.60,<5",
+  "pretty-midi>=0.2.10,<0.3",
+]
+
+sonicmaster = [
+  "arrietty[train]",
+  "torchaudio>=2.1",
+  "transformers>=4.40,<6",
+  "diffusers>=0.30,<0.40",
+  "peft>=0.18,<0.20",
+  "datasets>=3,<6",
+  "pandas>=2,<3",
+  "tqdm>=4.60,<5",
+  "PyYAML>=6,<7",
+]
+
+seedvc = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "torchaudio>=2.1",
+  "librosa>=0.11,<0.12",
+  "munch>=4.0",
+  "descript-audio-codec>=1.0",
+  "soundfile>=0.12",
+]
+
+coconet = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "pretty-midi>=0.2.10,<0.3",
+  "midi2audio>=0.1.1,<0.2",
+  "soundfile>=0.12",
+]
+
+vampnet = [
+  "arrietty[train]",
+  "peft>=0.18,<0.20",
+  "transformers>=5.8,<6",
+  "torchaudio>=2.1",
+  "descript-audio-codec>=1.0",
+  "descript-audiotools>=0.7",
+  "loralib>=0.1.2",
+  "soundfile>=0.12",
+]
+
+spectrogram_diffusion = [
+  "arrietty[train]",
+  "diffusers>=0.31,<0.40",
+  # Diffusers' released SpectrogramNotesEncoder calls the legacy
+  # ModuleUtilsMixin.get_extended_attention_mask API. Transformers 5.17
+  # removed it; this backend runs in its own managed environment.
+  "transformers>=4.40,<5.17",
+  "peft>=0.18,<0.20",
+  "torchaudio>=2.1",
+  "note-seq>=0.0.5",
+  "onnxruntime>=1.17",
+  "soundfile>=0.12",
+]
+
+dance_diffusion = [
+  "arrietty[train]",
+  "diffusers>=0.31,<0.40",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "torchaudio>=2.1",
+  "soundfile>=0.12",
+]
+
+anticipatory = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "anticipation @ git+https://github.com/jthickstun/anticipation.git@af37397922665a0fb8d474d7988b0f3755a38d45",
+  "mido>=1.3,<2",
+  "pretty-midi>=0.2.10,<0.3",
+  "midi2audio>=0.1.1,<0.2",
+]
+
+pop2piano = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "essentia==2.1b6.dev1389",
+  "librosa>=0.11,<0.12",
+  "pretty-midi>=0.2.10,<0.3",
+  "midi2audio>=0.1.1,<0.2",
+  "scipy>=1.13,<2",
+]
+
+riffusion = [
+  "arrietty[train]",
+  "diffusers>=0.31,<0.40",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "torchaudio>=2.1",
+  "pillow>=10.0",
+]
+
+musemorphose = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "miditoolkit>=1.0,<2",
+  "pretty-midi>=0.2.10,<0.3",
+  "midi2audio>=0.1.1,<0.2",
+  "pyyaml>=6.0.2",
+]
+
+mupt = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "regex>=2024.0",
+  "music21>=9,<10",
+  "pretty-midi>=0.2.10,<0.3",
+  "midi2audio>=0.1.1,<0.2",
+]
+
+midi_llm = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "anticipation @ git+https://github.com/jthickstun/anticipation.git@af37397922665a0fb8d474d7988b0f3755a38d45",
+  "mido>=1.3,<2",
+  "pretty-midi>=0.2.10,<0.3",
+  "midi2audio>=0.1.1,<0.2",
+]
+
+notagen = [
+  "arrietty[train]",
+  "transformers>=4.40,<6",
+  "peft>=0.18,<0.20",
+  "abctoolkit==0.0.6",
+  "samplings>=0.1.7,<0.2",
+  "music21>=9,<10",
+  "midi2audio>=0.1.1,<0.2",
+  "pretty-midi>=0.2.10,<0.3",
+]
+
+musicldm = [
+  "arrietty[train]",
+  "diffusers>=0.38,<0.39",
+  "transformers>=5.8,<6",
+  "peft>=0.18,<0.20",
+  "librosa>=0.11,<0.12",
+]
+
+minimax_music3 = [
+  "arrietty[train]",
+  "transformers>=5.8,<6",
+  "diffusers>=0.38,<0.39",
+  "voluptuous>=0.15,<0.16",
+  "toml>=0.10,<0.11",
+  "timm>=1,<2",
+  "fairscale>=0.4,<0.5",
+  "ftfy>=6,<7",
+  "braceexpand>=0.1,<0.2",
+  "lmdb>=1.7,<2",
+  "torchlibrosa>=0.1,<0.2",
+  "pandas>=2,<3",
+  "scikit-image>=0.22,<0.26",
+  "scikit-learn>=1.4,<2",
+  "resampy>=0.4,<0.5",
+  "progressbar33>=2.4",
+  "regex>=2024.11",
+]
+
+stable_audio3 = [
+  "arrietty[train]",
+  "torch==2.7.1",
+  "torchaudio==2.7.1",
+  "torchvision==0.22.1",
+  "transformers>=5.8",
+  "huggingface-hub>=1.7.1",
+  "einops-exts",
+  "packaging>=26",
+  "matplotlib>=3.10.8",
+  "pillow",
+  "pytorch-lightning==2.5.5",
+  "dill",
+  "wandb",
+]
+
+yue2 = [
+  "arrietty[train]",
+  "torch==2.10.0",
+  "torchaudio==2.10.0",
+  "transformers==4.57.6",
+  "peft==0.18.1",
+  "tiktoken>=0.12,<1",
+  "safetensors>=0.4",
+]
+
+yue = [
+  "arrietty[train]",
+  "transformers==4.44.2",
+  "peft==0.13.2",
+  "sentencepiece",
+  "descript-audio-codec",
+  "einops",
+  "librosa",
+  "omegaconf>=2.3,<2.4",
+  "julius",
+  "lameenc",
+  "openunmix",
+]
+
+funmusic = [
+  "arrietty[train]",
+  "modelscope>=1.37,<2",
+  "deepspeed>=0.14.2,<0.20",
+  "transformers>=4.46,<4.48",
+  "peft==0.19.*",
+  "hyperpyyaml",
+  "pyarrow==24.0.0",
+  "datasets==5.0.0",
+  "evaluate",
+  "jiwer",
+  "tensorboard",
+  "conformer==0.3.2",
+  "diffusers==0.27.2",
+  "huggingface-hub==0.25.2",
+  "hydra-core==1.3.2",
+  "inflect==7.3.1",
+  "lightning==2.2.4",
+  "matplotlib==3.7.5",
+  "omegaconf==2.3.0",
+  "rich==13.7.1",
+  "julius",
+  "gdown==5.1.0",
+  "wget==3.2",
+  "torchdiffeq",
+  "librosa",
+  "nnAudio",
+  "madmom @ git+https://github.com/CPJKU/madmom.git@e93bb30daad51ddc36b3a7867fbb527e2549b0ee",
+]
+
+muse = [
+  "arrietty[train]",
+  "transformers>=4.57,<4.58",
+  "peft==0.18.1",
+  "tensorboard",
+  # MuCodec token-to-audio decoding runs in the managed Muse interpreter.
+  # Keep its legacy LoRA APIs aligned with the dedicated decoder profile.
+  "diffusers==0.35.2",
+  "librosa>=0.11,<0.12",
+  "scipy>=1.13,<2",
+  "tqdm>=4.66,<5",
+]
+
+# Isolated MuCodec decoder interpreter. Fairseq's legacy stack requires the
+# Transformers 4.57 compatibility profile in environments/muse-decoder.txt.
+muse-decoder = [
+  "arrietty",
+  "torch==2.4.0",
+  "torchaudio==2.4.0",
+  "librosa>=0.11,<0.12",
+  "transformers==4.57.6",
+  "diffusers==0.35.2",
+  "numpy==1.26.4",
+  "soundfile==0.14.0",
+  "einops",
+  "soxr",
+  "bitarray",
+  "cffi",
+  "cython",
+  "hydra-core==1.0.7",
+  "omegaconf==2.0.6",
+  "sacrebleu",
+  "nnAudio",
+  # fairseq 0.12.2 has no wheel and does not build on Python >= 3.11; the
+  # decoder profile is therefore a Python 3.10 environment.
+  "fairseq==0.12.2; python_version < '3.11'",
+  "tensorboardX",
+]
+
+# Aggregate dependency list. Upstream requirements conflict across backends;
+# provision managed per-backend environments for the complete application.
+all = [
+  "bitsandbytes>=0.45,<1; sys_platform == 'linux'",
+  # Use native PyTorch without the optional Triton kernels on T4.
+  "compressed-tensors>=0.17; python_version >= '3.12'",
+  "torch>=2.14; python_version >= '3.12'",
+  "acemusic @ git+https://github.com/ACE-Music/ACE-Music-V1-Flash.git@6a0c54cd3d9cb151e62017e076d1668f530188eb ; python_version >= '3.12'",
+  "remi-z==0.7.4",
+  "symusic>=0.4,<1",
+  # DiffSinger requires its isolated Lightning 0.7.1 environment and cannot run
+  # with the Lightning 2.x dependency in this aggregate profile.
+  "pycwt==0.4.0b0",
+  "textgrid>=1.5,<2",
+  "faiss-cpu==1.15.0",
+  "protobuf>=3.20.3",
+  "tiktoken>=0.12,<1",
+  "setuptools<81",
+  "torch==2.7.1",
+  "torchaudio==2.7.1",
+  "torchvision==0.22.1",
+  "numpy==1.26.4",
+  "soundfile==0.14.0",
+  "safetensors>=0.7,<0.9",
+  "accelerate>=1.12,<2",
+  "transformers==5.12.0",
+  "tokenizers==0.22.2",
+  "peft==0.18.1",
+  "diffusers==0.38.0",
+  "huggingface-hub>=1.7,<2",
+  "modelscope>=1.37,<2",
+  "einops>=0.8,<0.9",
+  "einops-exts>=0.0.4,<0.1",
+  "omegaconf>=2.3,<2.4",
+  "hydra-core>=1.3,<1.4",
+  "lightning>=2.2,<2.7",
+  "pytorch-lightning>=2.2,<2.7",
+  "rotary-embedding-torch>=0.6,<1",
+  "mpi4py>=3,<5",
+  "mpich>=5,<6; sys_platform == 'linux'",
+  "librosa>=0.11,<0.12",
+  "torchlibrosa>=0.1,<0.2",
+  "timm>=1,<2",
+  "fairscale>=0.4,<0.5",
+  "ftfy>=6,<7",
+  "braceexpand>=0.1,<0.2",
+  "lmdb>=1.7,<2",
+  "h5py>=3.11,<4",
+  "webdataset>=0.2,<1",
+  "kornia>=0.7,<1",
+  "positional-encodings>=6,<7",
+  "einx>=0.2,<1",
+  "regex>=2024.11",
+  "progressbar33>=2.4",
+  "scipy>=1.13,<2",
+  "PyWavelets>=1.6,<2",
+  "auraloss==0.4.0",
+  "sentencepiece",
+  "muq",
+  "tensorboard",
+  "tensorboardX",
+  "hyperpyyaml",
+  "pyarrow==24.0.0",
+  "datasets==5.0.0",
+  "evaluate>=0.4,<0.5",
+  "jiwer>=3,<5",
+  "conformer==0.3.2",
+  "matplotlib>=3.7,<3.11",
+  "inflect>=7.3,<8",
+  "torchdiffeq",
+  "torchdyn>=1,<2",
+  "pytorch-memlab>=0.3,<0.4",
+  "nnAudio",
+  "julius",
+  "ninja",
+  "packaging",
+  "psutil",
+  "descript-audio-codec",
+  "descript-audiotools",
+  "demucs",
+  "hangul-romanize",
+  "num2words",
+  "spacy",
+  "decord2==3.4.0",
+  "dora-search>=0.1.12",
+  "alias-free-torch",
+  "flashy",
+  "k-diffusion",
+  "kaldiio",
+  "lameenc",
+  "openunmix",
+  "vector-quantize-pytorch",
+  "x-transformers",
+  "cn2an",
+  "g2p_en",
+  "jieba",
+  "jieba_fast",
+  "nltk>=3.8.1,<4",
+  "phonemizer",
+  "pypinyin",
+  "py3langid",
+  "pykakasi",
+  "pyopenjtalk==0.4.1",
+  "wordsegment",
+  "onnx",
+  "onnxruntime",
+  "pedalboard",
+  "soxr",
+  "bitarray",
+  "cffi",
+  "cython",
+  "sacrebleu",
+  "loguru",
+  "torchao==0.9.0",
+  "torchtune==0.4.0",
+  "dill",
+  "importlib-resources==5.12.0",
+  "requests>=2.28,<3",
+  "torchsde",
+  "tqdm",
+  "v-diffusion-pytorch==0.0.2",
+  "gdown==5.1.0",
+  "wget==3.2",
+  "pandas>=2,<3",
+  "scikit-image>=0.22,<0.26",
+  "scikit-learn>=1.4,<2",
+  "joblib>=1.3,<2",
+  "resampy>=0.4,<0.5",
+  "wandb",
+  "encodec==0.1.1",
+  "inf-cl",
+  "torchmetrics>=1.9,<2",
+  "voluptuous>=0.15,<0.16",
+  "toml>=0.10,<0.11",
+  "madmom @ git+https://github.com/CPJKU/madmom.git@e93bb30daad51ddc36b3a7867fbb527e2549b0ee",
+  "taming-transformers-rom1504>=0.0.6,<0.1",
+  "icecream>=2.1,<3",
+  "natsort>=8,<9",
+  "abctoolkit==0.0.6",
+  "samplings>=0.1.7,<0.2",
+  "music21>=9,<10",
+  "midi2audio>=0.1.1,<0.2",
+  "pretty-midi>=0.2.10,<0.3",
+  "anticipation @ git+https://github.com/jthickstun/anticipation.git@af37397922665a0fb8d474d7988b0f3755a38d45",
+  "mido>=1.3,<2",
+  "miditoolkit>=1.0,<2",
+  "progressbar2>=4.5,<5",
+  "prefigure",
+  "ema-pytorch>=0.7,<0.8",
+  "mutagen>=1.47,<2",
+  "Unidecode>=1.3,<2",
+  "av>=14,<17",
+  "xformers==0.0.31",
+  "pillow>=10.0",
+  "essentia>=2.1b6",
+  "note-seq>=0.0.5",
+  "loralib>=0.1.2",
+  "munch>=4.0",
+  "gin-config>=0.5,<0.6",
+  "local-attention>=1.9,<2",
+  "pyworld==0.3.5",
+  "torchcrepe==0.0.23",
+  "portion>=2.4,<3",
+  "msgpack>=1.0,<2",
+  "absl-py>=2.0,<3",
+  "resemblyzer==0.1.4",
+  "typing==3.7.4.3",
+  "webrtcvad>=2.0.10,<3",
+  "pyloudnorm>=0.1,<0.3",
+  "six>=1.16",
+  "chardet>=5",
+  "jaxtyping>=0.3,<0.4",
+  "typeguard>=4.4,<5",
+  "humanfriendly>=10",
+  "torch-complex==0.4.4",
+  "numba>=0.60",
+  "nnmnkwii==0.1.3",
+  "pysinsy==0.0.5",
+  "pysptk==1.0.1",
+  "schedulefree==1.4.1",
+]
+
+[project.scripts]
+arrietty = "arrietty.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/seruva19/arrietty"
+Repository = "https://github.com/seruva19/arrietty"
+Issues = "https://github.com/seruva19/arrietty/issues"
+Changelog = "https://github.com/seruva19/arrietty/blob/main/CHANGELOG.md"
+
+[tool.uv]
+# Source-project resolver override: descript-audiotools declares protobuf<3.20,
+# while other backends require >=3.20.3. Installed wheels need explicit backend
+# profiles; this setting does not make all upstream extras mutually compatible.
+override-dependencies = [
+  "protobuf>=3.20.3",
+]
+
+[tool.uv.extra-build-dependencies]
+# madmom 0.16.1 predates isolated PEP 517 builds and imports Cython/numpy from
+# setup.py without declaring either build requirement.
+madmom = ["Cython<3", "numpy<2"]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.data-files]
+"share/arrietty" = ["THIRD_PARTY_NOTICES.md"]
+"share/arrietty/datasets" = ["datasets/audiox-example-manifest.csv", "datasets/audiox-example.wav", "datasets/LICENSE"]
+"share/arrietty/environments" = ["environments/*.toml", "environments/*.txt"]
+"share/arrietty/web" = ["web/index.html", "web/*.svg", "web/*.txt"]
+"share/arrietty/web/assets" = ["web/assets/*.css", "web/assets/*.js", "web/assets/*.png", "web/assets/*.woff", "web/assets/*.woff2"]
+"share/arrietty/configs/acemusic_flash" = ["configs/acemusic_flash/*.yaml", "configs/acemusic_flash/*.json"]
+"share/arrietty/configs/acestep" = ["configs/acestep/*.yaml", "configs/acestep/*.json"]
+"share/arrietty/configs/anticipatory" = ["configs/anticipatory/*.yaml", "configs/anticipatory/*.json"]
+"share/arrietty/configs/anyaccomp" = ["configs/anyaccomp/*.yaml", "configs/anyaccomp/*.json"]
+"share/arrietty/configs/aria" = ["configs/aria/*.yaml", "configs/aria/*.json"]
+"share/arrietty/configs/arranger" = ["configs/arranger/*.yaml", "configs/arranger/*.json"]
+"share/arrietty/configs/audiogen" = ["configs/audiogen/*.yaml", "configs/audiogen/*.json"]
+"share/arrietty/configs/audioldm" = ["configs/audioldm/*.yaml", "configs/audioldm/*.json"]
+"share/arrietty/configs/audioldm2" = ["configs/audioldm2/*.yaml", "configs/audioldm2/*.json"]
+"share/arrietty/configs/chatmusician" = ["configs/chatmusician/*.yaml", "configs/chatmusician/*.json"]
+"share/arrietty/configs/coconet" = ["configs/coconet/*.yaml", "configs/coconet/*.json"]
+"share/arrietty/configs/composers_assistant" = ["configs/composers_assistant/*.yaml", "configs/composers_assistant/*.json"]
+"share/arrietty/configs/dance_diffusion" = ["configs/dance_diffusion/*.yaml", "configs/dance_diffusion/*.json"]
+"share/arrietty/configs/ddsp_piano" = ["configs/ddsp_piano/*.yaml", "configs/ddsp_piano/*.json"]
+"share/arrietty/configs/ddsp_svc" = ["configs/ddsp_svc/*.yaml", "configs/ddsp_svc/*.json"]
+"share/arrietty/configs/ddsp_timbre" = ["configs/ddsp_timbre/*.yaml", "configs/ddsp_timbre/*.json"]
+"share/arrietty/configs/deepafx_st" = ["configs/deepafx_st/*.yaml", "configs/deepafx_st/*.json"]
+"share/arrietty/configs/diffrhythm" = ["configs/diffrhythm/*.yaml", "configs/diffrhythm/*.json"]
+"share/arrietty/configs/diffrhythm2" = ["configs/diffrhythm2/*.yaml", "configs/diffrhythm2/*.json"]
+"share/arrietty/configs/diffsinger" = ["configs/diffsinger/*.yaml", "configs/diffsinger/*.json"]
+"share/arrietty/configs/espnet_svs" = ["configs/espnet_svs/*.yaml", "configs/espnet_svs/*.json"]
+"share/arrietty/configs/ezaudio" = ["configs/ezaudio/*.yaml", "configs/ezaudio/*.json"]
+"share/arrietty/configs/fish_diffusion" = ["configs/fish_diffusion/*.yaml", "configs/fish_diffusion/*.json"]
+"share/arrietty/configs/fluxmusic" = ["configs/fluxmusic/*.yaml", "configs/fluxmusic/*.json"]
+"share/arrietty/configs/folkrnn" = ["configs/folkrnn/*.yaml", "configs/folkrnn/*.json"]
+"share/arrietty/configs/freesvc" = ["configs/freesvc/*.yaml", "configs/freesvc/*.json"]
+"share/arrietty/configs/funmusic" = ["configs/funmusic/*.yaml", "configs/funmusic/*.json"]
+"share/arrietty/configs/gansynth" = ["configs/gansynth/*.yaml", "configs/gansynth/*.json"]
+"share/arrietty/configs/giantmusic" = ["configs/giantmusic/*.yaml", "configs/giantmusic/*.json"]
+"share/arrietty/configs/heartlib" = ["configs/heartlib/*.yaml", "configs/heartlib/*.json"]
+"share/arrietty/configs/hq_svc" = ["configs/hq_svc/*.yaml", "configs/hq_svc/*.json"]
+"share/arrietty/configs/jasco" = ["configs/jasco/*.yaml", "configs/jasco/*.json"]
+"share/arrietty/configs/jukebox" = ["configs/jukebox/*.yaml", "configs/jukebox/*.json"]
+"share/arrietty/configs/lada_band" = ["configs/lada_band/*.yaml", "configs/lada_band/*.json"]
+"share/arrietty/configs/llambada" = ["configs/llambada/*.yaml", "configs/llambada/*.json"]
+"share/arrietty/configs/m2ugen" = ["configs/m2ugen/*.yaml", "configs/m2ugen/*.json"]
+"share/arrietty/configs/magenta_rnn" = ["configs/magenta_rnn/*.yaml", "configs/magenta_rnn/*.json"]
+"share/arrietty/configs/magnet" = ["configs/magnet/*.yaml", "configs/magnet/*.json"]
+"share/arrietty/configs/melodyt5" = ["configs/melodyt5/*.yaml", "configs/melodyt5/*.json"]
+"share/arrietty/configs/midi_ddsp" = ["configs/midi_ddsp/*.yaml", "configs/midi_ddsp/*.json"]
+"share/arrietty/configs/midi_llm" = ["configs/midi_llm/*.yaml", "configs/midi_llm/*.json"]
+"share/arrietty/configs/midigpt" = ["configs/midigpt/*.yaml", "configs/midigpt/*.json"]
+"share/arrietty/configs/ming_omni_tts" = ["configs/ming_omni_tts/*.yaml", "configs/ming_omni_tts/*.json"]
+"share/arrietty/configs/minimax_music3" = ["configs/minimax_music3/*.yaml", "configs/minimax_music3/*.json"]
+"share/arrietty/configs/mlp_singer" = ["configs/mlp_singer/*.yaml", "configs/mlp_singer/*.json"]
+"share/arrietty/configs/moonbeam" = ["configs/moonbeam/*.yaml", "configs/moonbeam/*.json"]
+"share/arrietty/configs/mulacover" = ["configs/mulacover/*.yaml", "configs/mulacover/*.json"]
+"share/arrietty/configs/mupt" = ["configs/mupt/*.yaml", "configs/mupt/*.json"]
+"share/arrietty/configs/muse" = ["configs/muse/*.yaml", "configs/muse/*.json"]
+"share/arrietty/configs/musecoco" = ["configs/musecoco/*.yaml", "configs/musecoco/*.json"]
+"share/arrietty/configs/musecontrollite" = ["configs/musecontrollite/*.yaml", "configs/musecontrollite/*.json"]
+"share/arrietty/configs/musemorphose" = ["configs/musemorphose/*.yaml", "configs/musemorphose/*.json"]
+"share/arrietty/configs/music_transformer" = ["configs/music_transformer/*.yaml", "configs/music_transformer/*.json"]
+"share/arrietty/configs/musicgen" = ["configs/musicgen/*.yaml", "configs/musicgen/*.json"]
+"share/arrietty/configs/musicgen_style" = ["configs/musicgen_style/*.yaml", "configs/musicgen_style/*.json"]
+"share/arrietty/configs/musicldm" = ["configs/musicldm/*.yaml", "configs/musicldm/*.json"]
+"share/arrietty/configs/musicon_gen" = ["configs/musicon_gen/*.yaml", "configs/musicon_gen/*.json"]
+"share/arrietty/configs/musicvae" = ["configs/musicvae/*.yaml", "configs/musicvae/*.json"]
+"share/arrietty/configs/musika" = ["configs/musika/*.yaml", "configs/musika/*.json"]
+"share/arrietty/configs/mustango" = ["configs/mustango/*.yaml", "configs/mustango/*.json"]
+"share/arrietty/configs/nnsvs" = ["configs/nnsvs/*.yaml", "configs/nnsvs/*.json"]
+"share/arrietty/configs/notagen" = ["configs/notagen/*.yaml", "configs/notagen/*.json"]
+"share/arrietty/configs/notochord" = ["configs/notochord/*.yaml", "configs/notochord/*.json"]
+"share/arrietty/configs/notochord/checkpoints/notochord/lakh" = [
+  "configs/notochord/checkpoints/notochord/lakh/PROVENANCE.json",
+  "configs/notochord/checkpoints/notochord/lakh/model_config.json",
+]
+"share/arrietty/configs/nsynth" = ["configs/nsynth/*.yaml", "configs/nsynth/*.json"]
+"share/arrietty/configs/openmusic" = ["configs/openmusic/*.yaml", "configs/openmusic/*.json"]
+"share/arrietty/configs/orpheus" = ["configs/orpheus/*.yaml", "configs/orpheus/*.json"]
+"share/arrietty/configs/phraseldm" = ["configs/phraseldm/*.yaml", "configs/phraseldm/*.json"]
+"share/arrietty/configs/pop2piano" = ["configs/pop2piano/*.yaml", "configs/pop2piano/*.json"]
+"share/arrietty/configs/prompt_singer" = ["configs/prompt_singer/*.yaml", "configs/prompt_singer/*.json"]
+"share/arrietty/configs/rave" = ["configs/rave/*.yaml", "configs/rave/*.json"]
+"share/arrietty/configs/riffusion" = ["configs/riffusion/*.yaml", "configs/riffusion/*.json"]
+"share/arrietty/configs/rift_svc" = ["configs/rift_svc/*.yaml", "configs/rift_svc/*.json"]
+"share/arrietty/configs/rule_guided_music" = ["configs/rule_guided_music/*.yaml", "configs/rule_guided_music/*.json"]
+"share/arrietty/configs/rvc" = ["configs/rvc/*.yaml", "configs/rvc/*.json"]
+"share/arrietty/configs/samoye_svc" = ["configs/samoye_svc/*.yaml", "configs/samoye_svc/*.json"]
+"share/arrietty/configs/seedvc" = ["configs/seedvc/*.yaml", "configs/seedvc/*.json"]
+"share/arrietty/configs/shao" = ["configs/shao/*.yaml", "configs/shao/*.json"]
+"share/arrietty/configs/songbloom" = ["configs/songbloom/*.yaml", "configs/songbloom/*.json"]
+"share/arrietty/configs/songcomposer" = ["configs/songcomposer/*.yaml", "configs/songcomposer/*.json"]
+"share/arrietty/configs/songecho" = ["configs/songecho/*.yaml", "configs/songecho/*.json"]
+"share/arrietty/configs/songgen" = ["configs/songgen/*.yaml", "configs/songgen/*.json"]
+"share/arrietty/configs/songgeneration" = ["configs/songgeneration/*.yaml", "configs/songgeneration/*.json"]
+"share/arrietty/configs/sonicmaster" = ["configs/sonicmaster/*.yaml", "configs/sonicmaster/*.json"]
+"share/arrietty/configs/spectrogram_diffusion" = ["configs/spectrogram_diffusion/*.yaml", "configs/spectrogram_diffusion/*.json"]
+"share/arrietty/configs/stable_audio3" = ["configs/stable_audio3/*.yaml", "configs/stable_audio3/*.json"]
+"share/arrietty/configs/stable_audio_open" = ["configs/stable_audio_open/*.yaml", "configs/stable_audio_open/*.json"]
+"share/arrietty/configs/stylesinger" = ["configs/stylesinger/*.yaml", "configs/stylesinger/*.json"]
+"share/arrietty/configs/tango" = ["configs/tango/*.yaml", "configs/tango/*.json"]
+"share/arrietty/configs/tango2" = ["configs/tango2/*.yaml", "configs/tango2/*.json"]
+"share/arrietty/configs/tangoflux" = ["configs/tangoflux/*.yaml", "configs/tangoflux/*.json"]
+"share/arrietty/configs/lumina_t2music" = ["configs/lumina_t2music/*.yaml", "configs/lumina_t2music/*.json"]
+"share/arrietty/configs/audiox" = ["configs/audiox/*.yaml", "configs/audiox/*.json"]
+"share/arrietty/configs/musegran" = ["configs/musegran/*.yaml", "configs/musegran/*.json"]
+"share/arrietty/configs/tcsinger" = ["configs/tcsinger/*.yaml", "configs/tcsinger/*.json"]
+"share/arrietty/configs/text2score" = ["configs/text2score/*.yaml", "configs/text2score/*.json"]
+"share/arrietty/configs/textune" = ["configs/textune/*.yaml", "configs/textune/*.json"]
+"share/arrietty/configs/themetransformer" = ["configs/themetransformer/*.yaml", "configs/themetransformer/*.json"]
+"share/arrietty/configs/tria" = ["configs/tria/*.yaml", "configs/tria/*.json"]
+"share/arrietty/configs/tunesformer" = ["configs/tunesformer/*.yaml", "configs/tunesformer/*.json"]
+"share/arrietty/configs/ultimate_drums" = ["configs/ultimate_drums/*.yaml", "configs/ultimate_drums/*.json"]
+"share/arrietty/configs/vampnet" = ["configs/vampnet/*.yaml", "configs/vampnet/*.json"]
+"share/arrietty/configs/versband" = ["configs/versband/*.yaml", "configs/versband/*.json"]
+"share/arrietty/configs/vidmuse" = ["configs/vidmuse/*.yaml", "configs/vidmuse/*.json"]
+"share/arrietty/configs/soulx_singer" = ["configs/soulx_singer/*.yaml", "configs/soulx_singer/*.json"]
+"share/arrietty/configs/vocalrender" = ["configs/vocalrender/*.yaml", "configs/vocalrender/*.json"]
+"share/arrietty/configs/humaneness_sv" = ["configs/humaneness_sv/*.yaml", "configs/humaneness_sv/*.json"]
+
+"share/arrietty/configs/acestep_captioner" = ["configs/acestep_captioner/*.yaml", "configs/acestep_captioner/*.json"]
+
+"share/arrietty/configs/moss_music" = ["configs/moss_music/*.yaml", "configs/moss_music/*.json"]
+
+"share/arrietty/configs/music_flamingo" = ["configs/music_flamingo/*.yaml", "configs/music_flamingo/*.json"]
+
+"share/arrietty/configs/laion_music_whisper" = ["configs/laion_music_whisper/*.yaml", "configs/laion_music_whisper/*.json"]
+
+"share/arrietty/configs/sonicverse" = ["configs/sonicverse/*.yaml", "configs/sonicverse/*.json"]
+"share/arrietty/configs/futga" = ["configs/futga/*.yaml", "configs/futga/*.json"]
+"share/arrietty/configs/blap" = ["configs/blap/*.yaml", "configs/blap/*.json"]
+"share/arrietty/configs/lp_music_caps" = ["configs/lp_music_caps/*.yaml", "configs/lp_music_caps/*.json"]
+"share/arrietty/configs/musilingo" = ["configs/musilingo/*.yaml", "configs/musilingo/*.json"]
+"share/arrietty/configs/songprep" = ["configs/songprep/*.yaml", "configs/songprep/*.json"]
+"share/arrietty/configs/songformer" = ["configs/songformer/*.yaml", "configs/songformer/*.json"]
+"share/arrietty/configs/tempo_rl_music" = ["configs/tempo_rl_music/*.yaml", "configs/tempo_rl_music/*.json"]
+
+"share/arrietty/configs/mufun" = ["configs/mufun/*.yaml", "configs/mufun/*.json"]
+
+"share/arrietty/configs/apollo" = ["configs/apollo/*.yaml", "configs/apollo/*.json"]
+"share/arrietty/configs/auffusion" = ["configs/auffusion/*.yaml", "configs/auffusion/*.json"]
+"share/arrietty/configs/basic_pitch" = ["configs/basic_pitch/*.yaml", "configs/basic_pitch/*.json"]
+"share/arrietty/configs/bs_roformer" = ["configs/bs_roformer/*.yaml", "configs/bs_roformer/*.json"]
+"share/arrietty/configs/clamp3" = ["configs/clamp3/*.yaml", "configs/clamp3/*.json"]
+"share/arrietty/configs/demucs" = ["configs/demucs/*.yaml", "configs/demucs/*.json"]
+"share/arrietty/configs/fluidsynth" = ["configs/fluidsynth/*.yaml", "configs/fluidsynth/*.json"]
+"share/arrietty/configs/hunyuanvideo_foley" = ["configs/hunyuanvideo_foley/*.yaml", "configs/hunyuanvideo_foley/*.json"]
+"share/arrietty/configs/jam_0_5" = ["configs/jam_0_5/*.yaml", "configs/jam_0_5/*.json"]
+"share/arrietty/configs/magenta_rt" = ["configs/magenta_rt/*.yaml", "configs/magenta_rt/*.json"]
+"share/arrietty/configs/make_an_audio_2" = ["configs/make_an_audio_2/*.yaml", "configs/make_an_audio_2/*.json"]
+"share/arrietty/configs/melodyflow" = ["configs/melodyflow/*.yaml", "configs/melodyflow/*.json"]
+"share/arrietty/configs/mert_v2" = ["configs/mert_v2/*.yaml", "configs/mert_v2/*.json"]
+"share/arrietty/configs/mmaudio" = ["configs/mmaudio/*.yaml", "configs/mmaudio/*.json"]
+"share/arrietty/configs/mmt" = ["configs/mmt/*.yaml", "configs/mmt/*.json"]
+"share/arrietty/configs/mt3" = ["configs/mt3/*.yaml", "configs/mt3/*.json"]
+"share/arrietty/configs/muq" = ["configs/muq/*.yaml", "configs/muq/*.json"]
+"share/arrietty/configs/muscriptor" = ["configs/muscriptor/*.yaml", "configs/muscriptor/*.json"]
+"share/arrietty/configs/sam_audio" = ["configs/sam_audio/*.yaml", "configs/sam_audio/*.json"]
+"share/arrietty/configs/sheetsage2" = ["configs/sheetsage2/*.yaml", "configs/sheetsage2/*.json"]
+"share/arrietty/configs/so_vits_svc" = ["configs/so_vits_svc/*.yaml", "configs/so_vits_svc/*.json"]
+"share/arrietty/configs/text2midi" = ["configs/text2midi/*.yaml", "configs/text2midi/*.json"]
+"share/arrietty/configs/thinksound" = ["configs/thinksound/*.yaml", "configs/thinksound/*.json"]
+
+"share/arrietty/configs/yingmusic_singer" = ["configs/yingmusic_singer/*.yaml", "configs/yingmusic_singer/*.json"]
+"share/arrietty/configs/yingmusic_singer_v1" = ["configs/yingmusic_singer_v1/*.yaml", "configs/yingmusic_singer_v1/*.json"]
+"share/arrietty/configs/yue" = ["configs/yue/*.yaml", "configs/yue/*.json"]
+"share/arrietty/configs/yue2" = ["configs/yue2/*.yaml", "configs/yue2/*.json"]
+"share/arrietty/configs/clearervoice" = ["configs/clearervoice/*.yaml", "configs/clearervoice/*.json"]
+"share/arrietty/configs/controlfoley" = ["configs/controlfoley/*.yaml", "configs/controlfoley/*.json"]
+"share/arrietty/configs/flashsr" = ["configs/flashsr/*.yaml", "configs/flashsr/*.json"]
+"share/arrietty/configs/foleyworld" = ["configs/foleyworld/*.yaml", "configs/foleyworld/*.json"]
+"share/arrietty/configs/kimi_audio" = ["configs/kimi_audio/*.yaml", "configs/kimi_audio/*.json"]
+"share/arrietty/configs/mimi" = ["configs/mimi/*.yaml", "configs/mimi/*.json"]
+"share/arrietty/configs/mimo_audio" = ["configs/mimo_audio/*.yaml", "configs/mimo_audio/*.json"]
+"share/arrietty/configs/moss_soundeffect_v2" = ["configs/moss_soundeffect_v2/*.yaml", "configs/moss_soundeffect_v2/*.json"]
+"share/arrietty/configs/omniaudio_360" = ["configs/omniaudio_360/*.yaml", "configs/omniaudio_360/*.json"]
+"share/arrietty/configs/scnet" = ["configs/scnet/*.yaml", "configs/scnet/*.json"]
+"share/arrietty/configs/step_audio_editx" = ["configs/step_audio_editx/*.yaml", "configs/step_audio_editx/*.json"]
+"share/arrietty/configs/vevo_1_5" = ["configs/vevo_1_5/*.yaml", "configs/vevo_1_5/*.json"]
+"share/arrietty/configs/audio_flamingo_3" = ["configs/audio_flamingo_3/*.yaml", "configs/audio_flamingo_3/*.json"]
+"share/arrietty/configs/deformer" = ["configs/deformer/*.yaml", "configs/deformer/*.json"]
+"share/arrietty/configs/prismaudio" = ["configs/prismaudio/*.yaml", "configs/prismaudio/*.json"]
+"share/arrietty/configs/qwen3_omni_30b" = ["configs/qwen3_omni_30b/*.yaml", "configs/qwen3_omni_30b/*.json"]
+"share/arrietty/configs/stable_audio_open_small" = ["configs/stable_audio_open_small/*.yaml", "configs/stable_audio_open_small/*.json"]
+"share/arrietty/configs/xcodec2" = ["configs/xcodec2/*.yaml", "configs/xcodec2/*.json"]
+"share/arrietty/configs/yourmt3_plus" = ["configs/yourmt3_plus/*.yaml", "configs/yourmt3_plus/*.json"]
+"share/arrietty/configs/audio_omni" = ["configs/audio_omni/*.yaml", "configs/audio_omni/*.json"]
+"share/arrietty/configs/musicgen_stem" = ["configs/musicgen_stem/*.yaml", "configs/musicgen_stem/*.json"]
+"share/arrietty/configs/open_qwen_music" = ["configs/open_qwen_music/*.yaml", "configs/open_qwen_music/*.json"]
+"share/arrietty/configs/stage" = ["configs/stage/*.yaml", "configs/stage/*.json"]
+"share/arrietty/configs/openbeats1" = ["configs/openbeats1/*.yaml", "configs/openbeats1/*.json"]
+"share/arrietty/configs/qwen3_tts" = ["configs/qwen3_tts/*.yaml", "configs/qwen3_tts/*.json"]
+"share/arrietty/configs/voxcpm2" = ["configs/voxcpm2/*.yaml", "configs/voxcpm2/*.json"]
+
+# Pyflakes correctness rules apply to project source. Vendored third-party trees
+# remain as published upstream and are excluded below.
+[tool.ruff]
+line-length = 120
+extend-exclude = [".dev", "vendor", "src/arrietty/vendors", "web", "node_modules", ".audit-*"]
+
+[tool.ruff.lint]
+select = ["F", "E9"]
+# F405 fires on arrietty.checkpoints, a star-import facade marked with an explicit noqa.
+ignore = ["F405"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+# Non-Python SongBloom G2P dictionaries, caches, symbol tables and corpora ship
+# in the wheel; the pretrained POS tagger is provisioned separately.
+[tool.setuptools.package-data]
+"arrietty.quickstart_assets" = ["*.flac", "*.wav", "*.mid", "*.csv", "LICENSE"]
+"arrietty.vendors.remiz_resources" = ["dict_time_signature.yaml", "LICENSE", "UPSTREAM_NOTICE.md"]
+"arrietty.vendors.aria" = ["LICENSE", "UPSTREAM_NOTICE.md"]
+"arrietty.vendors.ezaudio" = ["LICENSE", "UPSTREAM_NOTICE.md", "UPSTREAM_MANIFEST.json", "src/**/*.py", "src/**/*.yml"]
+"arrietty.vendors.songbloom" = ["LICENSE", "UPSTREAM_NOTICE.md", "LICENSES/*.txt"]
+"arrietty.vendors.songbloom.g2p.cn_zh_g2p" = [
+  "*.rep",
+  "*.pickle",
+  "*.txt",
+  "nltk_data/**/*",
+]
+"arrietty.vendors.songbloom.g2p.cn_zh_g2p.zh_normalization" = ["*.md"]
+
+[tool.setuptools.exclude-package-data]
+"arrietty.vendors.songbloom.g2p.cn_zh_g2p" = [
+  "nltk_data/taggers/averaged_perceptron_tagger/averaged_perceptron_tagger.pickle",
+]
+

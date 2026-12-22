@@ -1,0 +1,209 @@
+{
+  "version": 8,
+  "name": "60-Second Quickstart: Text-to-Music Generation (ACE Music V1 Flash)",
+  "nodes": [
+    {
+      "id": "model",
+      "type": "model_acemusic_flash",
+      "params": {
+        "model_variant": "acemusic_flash_bf16",
+        "checkpoints_dir": "checkpoints/acemusic_flash",
+        "lm_dir": "",
+        "dit_dir": "",
+        "decoder_dir": "",
+        "drafter_dir": ""
+      },
+      "position": {
+        "x": 320.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "model-assets",
+      "type": "assets_acemusic_flash",
+      "params": {
+        "download_checkpoints": true,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 620.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "runtime_acemusic_flash",
+      "params": {
+        "device": "cuda",
+        "precision": "bf16",
+        "auto_download_checkpoints": true,
+        "batch_size": 1,
+        "gradient_accumulation": 4,
+        "epochs": 3,
+        "max_grad_norm": 1.0,
+        "gradient_checkpointing": true
+      },
+      "position": {
+        "x": 920.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "gradient_checkpointing": false,
+        "offload_encoder": false,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "gradient_checkpointing",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "offload_encoder",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "ACE Music V1 Flash Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "",
+        "selected_checkpoint_step": null
+      },
+      "position": {
+        "x": 2340.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "generation-prompt",
+      "type": "generation_prompt",
+      "params": {
+        "lyrics": "[Instrumental]",
+        "style_prompt": "Warm lo-fi electric piano chords with subtle vinyl texture, 92 BPM",
+        "reference_audio": "",
+        "duration_seconds": 15.0,
+        "seed": 42,
+        "steps": 15,
+        "cfg_strength": 2.0,
+        "candidate_count": 1
+      },
+      "position": {
+        "x": 920.0,
+        "y": 580.0
+      },
+      "hidden_fields": [
+        "reference_audio"
+      ]
+    },
+    {
+      "id": "inference",
+      "type": "inference_acemusic_flash",
+      "params": {
+        "audio_output_sample_rate": 0,
+        "audio_output_channels": 0,
+        "compare_base": false,
+        "audio_output": "inference",
+        "output_policy": "run_relative",
+        "workflow_output_dir": "output/node-acemusic-flash-quickstart"
+      },
+      "position": {
+        "x": 1240.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "acemusic-policy",
+      "type": "acemusic_flash_policy",
+      "params": {
+        "caption_column": "caption",
+        "lyrics_column": "lyrics",
+        "max_seq_length": 512,
+        "lm_backend": "transformers",
+        "staged": true,
+        "whole_song": false,
+        "dit_steps": 15,
+        "cfg_scale": 1.0,
+        "abc_mode": false,
+        "score_path": ""
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 80.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "inference",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "generation-prompt",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "generation"
+    },
+    {
+      "source": "acemusic-policy",
+      "source_port": "acemusic_policy",
+      "target": "inference",
+      "target_port": "acemusic_policy"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "inference",
+      "target_port": "checkpoints"
+    }
+  ]
+}

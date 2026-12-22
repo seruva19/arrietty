@@ -1,0 +1,188 @@
+{
+  "version": 8,
+  "name": "TANGO 2 tango2-full Inference",
+  "nodes": [
+    {
+      "id": "model",
+      "type": "model_tango2",
+      "params": {
+        "model_variant": "tango2-full",
+        "checkpoints_dir": "checkpoints/tango2",
+        "vendor_repo": "vendor/Tango"
+      },
+      "position": {
+        "x": 320.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "model-assets",
+      "type": "assets_tango2",
+      "params": {
+        "download_checkpoints": true,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 620.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "runtime_tango2",
+      "params": {
+        "device": "cuda",
+        "precision": "bf16",
+        "auto_download_checkpoints": true,
+        "batch_size": 1,
+        "gradient_accumulation": 4,
+        "epochs": 10,
+        "max_grad_norm": 1.0,
+        "gradient_checkpointing": true
+      },
+      "position": {
+        "x": 920.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory"
+      ]
+    },
+    {
+      "id": "checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "TANGO 2 tango2-full Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "output/tango2-example-lora/final_adapter",
+        "selected_checkpoint_step": 1
+      },
+      "position": {
+        "x": 2340.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "generation-prompt",
+      "type": "generation_prompt",
+      "params": {
+        "lyrics": "",
+        "style_prompt": "",
+        "duration_seconds": 30,
+        "seed": 0,
+        "steps": 16,
+        "cfg_strength": 2.0,
+        "candidate_count": 1
+      },
+      "position": {
+        "x": 920.0,
+        "y": 580.0
+      },
+      "hidden_fields": [
+        "lyrics"
+      ]
+    },
+    {
+      "id": "inference",
+      "type": "inference_tango2",
+      "params": {
+        "compare_base": false,
+        "audio_output": "inference"
+      },
+      "position": {
+        "x": 1240.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "sampler",
+      "type": "tango2_sampling",
+      "params": {
+        "duration_seconds": 10.0,
+        "inference_steps": 100,
+        "guidance_scale": 3.0,
+        "candidates": 1
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 300.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "inference",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "generation-prompt",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "generation"
+    },
+    {
+      "source": "sampler",
+      "source_port": "sampler",
+      "target": "inference",
+      "target_port": "sampler"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "inference",
+      "target_port": "checkpoints"
+    }
+  ]
+}

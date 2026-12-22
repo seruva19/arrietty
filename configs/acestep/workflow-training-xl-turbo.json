@@ -1,0 +1,704 @@
+{
+  "version": 8,
+  "name": "ACE-Step xl_turbo Training",
+  "nodes": [
+    {
+      "id": "dataset-source",
+      "type": "dataset_source",
+      "params": {
+        "manifest_csv": "datasets/example-manifest.csv",
+        "dataset_json": "",
+        "audio_dir": "",
+        "yue_jsonl": ""
+      },
+      "position": {
+        "x": 320.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "dataset-validator",
+      "type": "dataset_validator",
+      "params": {
+        "target_backend": "connected",
+        "check_files": true,
+        "fail_on_error": true,
+        "validation_only": false
+      },
+      "position": {
+        "x": 820.0,
+        "y": -160.0
+      }
+    },
+    {
+      "id": "caption-policy",
+      "type": "caption_policy",
+      "params": {
+        "caption_column": "caption",
+        "custom_tag": "mystyle",
+        "tag_position": "prepend",
+        "genre_ratio": 0,
+        "all_instrumental": true
+      },
+      "position": {
+        "x": 1080.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "clip-window",
+      "type": "clip_window",
+      "params": {
+        "max_duration": 240
+      },
+      "position": {
+        "x": 2120.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "model",
+      "type": "model_acestep",
+      "params": {
+        "model_variant": "xl_turbo",
+        "base_model": "xl_base",
+        "checkpoints_dir": "checkpoints",
+        "vendor_repo": "vendor/ACE-Step-1.5"
+      },
+      "position": {
+        "x": 320.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "model-assets",
+      "type": "assets_acestep",
+      "params": {
+        "download_checkpoints": true,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 620.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "lora",
+      "type": "lora_adapter",
+      "params": {
+        "rank": 64,
+        "alpha": 128,
+        "dropout": 0.1,
+        "target_modules": "q_proj, k_proj, v_proj, o_proj"
+      },
+      "position": {
+        "x": 640.0,
+        "y": 580.0
+      }
+    },
+    {
+      "id": "adapter-targeting",
+      "type": "adapter_targeting",
+      "params": {
+        "target_modules": "q_proj, k_proj, v_proj, o_proj",
+        "attention_type": "both",
+        "bias": "none"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 580.0
+      }
+    },
+    {
+      "id": "optimizer",
+      "type": "optimizer",
+      "params": {
+        "learning_rate": 0.0001,
+        "weight_decay": 0.01
+      },
+      "position": {
+        "x": 640.0,
+        "y": 760.0
+      }
+    },
+    {
+      "id": "scheduler",
+      "type": "lr_scheduler",
+      "params": {
+        "scheduler_type": "cosine",
+        "warmup_steps": 100
+      },
+      "position": {
+        "x": 920.0,
+        "y": 760.0
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "runtime_acestep",
+      "params": {
+        "device": "cuda",
+        "precision": "bf16",
+        "auto_download_checkpoints": true,
+        "batch_size": 1,
+        "gradient_accumulation": 4,
+        "epochs": 100,
+        "max_grad_norm": 1.0,
+        "num_workers": 0,
+        "gradient_checkpointing": true,
+        "offload_encoder": false
+      },
+      "position": {
+        "x": 920.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints"
+      ]
+    },
+    {
+      "id": "model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory"
+      ]
+    },
+    {
+      "id": "precompute-cache",
+      "type": "precompute_cache",
+      "params": {
+        "vae_latents": false,
+        "conditioning_embeddings": false,
+        "cache_dir": "cache/precompute",
+        "reuse": true,
+        "rebuild": false,
+        "offload_after_precompute": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 1060.0
+      }
+    },
+    {
+      "id": "training-log",
+      "type": "training_log",
+      "params": {
+        "log_level": "info",
+        "scalar_every": 10,
+        "log_heavy_every": 50,
+        "capture_system_stats": true
+      },
+      "position": {
+        "x": 920.0,
+        "y": 960.0
+      }
+    },
+    {
+      "id": "checkpointing",
+      "type": "checkpointing",
+      "params": {
+        "save_every": 10,
+        "resume_from": ""
+      },
+      "position": {
+        "x": 1200.0,
+        "y": 960.0
+      }
+    },
+    {
+      "id": "artifact-output",
+      "type": "output_target",
+      "params": {
+        "output_dir": "output/node-acestep-xl",
+        "tensor_dir": ""
+      },
+      "position": {
+        "x": 2360.0,
+        "y": 350.0
+      }
+    },
+    {
+      "id": "adapter-quality",
+      "type": "adapter_quality_gate",
+      "params": {
+        "minimum_bytes": 1024,
+        "require_tensors": true,
+        "require_nonzero": true,
+        "require_finite": true,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2080.0,
+        "y": 350.0
+      }
+    },
+    {
+      "id": "inference-adapter-quality",
+      "type": "adapter_quality_gate",
+      "params": {
+        "minimum_bytes": 1024,
+        "require_tensors": true,
+        "require_nonzero": true,
+        "require_finite": true,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2080.0,
+        "y": 530.0
+      }
+    },
+    {
+      "id": "sample-output",
+      "type": "sample_output",
+      "params": {
+        "sample_every_n_epochs": 10,
+        "sample_subdir": "samples"
+      },
+      "position": {
+        "x": 2080.0,
+        "y": 560.0
+      }
+    },
+    {
+      "id": "trainer",
+      "type": "trainer_acestep",
+      "params": {},
+      "position": {
+        "x": 1780.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "sample-plan",
+      "type": "sample_plan",
+      "params": {
+        "prompt_id": "training-review",
+        "style_prompt": "",
+        "lyrics": "",
+        "reference_audio": "",
+        "seed": 42,
+        "duration_seconds": 10,
+        "steps": 16,
+        "cfg_strength": 2.0
+      },
+      "position": {
+        "x": 2320.0,
+        "y": 760.0
+      }
+    },
+    {
+      "id": "checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "ACE-Step xl_turbo Training",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 2340.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "checkpoint-audio-evaluator",
+      "type": "evaluation_matrix",
+      "params": {
+        "evaluate_saved_checkpoints": true,
+        "compare_base": true,
+        "compare_base_once": true,
+        "seeds_per_prompt": 1
+      },
+      "position": {
+        "x": 2620.0,
+        "y": 620.0
+      }
+    },
+    {
+      "id": "audio-quality",
+      "type": "audio_quality_gate",
+      "params": {
+        "minimum_seconds": 0.25,
+        "minimum_rms": 1e-05,
+        "maximum_peak": 1.0,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2900.0,
+        "y": 620.0
+      }
+    },
+    {
+      "id": "generation-prompt",
+      "type": "generation_prompt",
+      "params": {
+        "lyrics": "",
+        "style_prompt": "",
+        "duration_seconds": 30,
+        "seed": 0,
+        "steps": 16,
+        "cfg_strength": 2.0,
+        "candidate_count": 1
+      },
+      "position": {
+        "x": 920.0,
+        "y": 940.0
+      }
+    },
+    {
+      "id": "inference",
+      "type": "inference_acestep",
+      "params": {
+        "compare_base": true,
+        "audio_output": "inference"
+      },
+      "position": {
+        "x": 1240.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "sample-stack",
+      "type": "epoch_sample_stack",
+      "params": {
+        "workflow_name": "ACE-Step xl_turbo Training",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 3180.0,
+        "y": 620.0
+      }
+    },
+    {
+      "id": "training-monitor",
+      "type": "training_monitor",
+      "params": {
+        "workflow_name": "ACE-Step xl_turbo Training",
+        "window_points": 120
+      },
+      "position": {
+        "x": 2620.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "training-preflight",
+      "type": "training_preflight",
+      "params": {},
+      "position": {
+        "x": 2350.0,
+        "y": 1080.0
+      }
+    },
+    {
+      "id": "recipe",
+      "type": "acestep_recipe",
+      "params": {
+        "cfg_ratio": 0.15,
+        "dataset_json": ""
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 620.0
+      },
+      "hidden_fields": [
+        "cfg_ratio"
+      ]
+    },
+    {
+      "id": "guidance",
+      "type": "acestep_guidance",
+      "params": {
+        "cfg_ratio": 0.15
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 180.0
+      }
+    },
+    {
+      "id": "timestep",
+      "type": "acestep_timestep",
+      "params": {
+        "shift": 3.0,
+        "num_inference_steps": 8
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 180.0
+      }
+    },
+    {
+      "id": "dataloader",
+      "type": "acestep_dataloader",
+      "params": {
+        "pin_memory": true,
+        "prefetch_factor": 2,
+        "persistent_workers": true
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 80.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "dataset-source",
+      "source_port": "dataset_source",
+      "target": "dataset-validator",
+      "target_port": "dataset_source"
+    },
+    {
+      "source": "dataset-validator",
+      "source_port": "dataset_source",
+      "target": "caption-policy",
+      "target_port": "dataset_source"
+    },
+    {
+      "source": "caption-policy",
+      "source_port": "dataset_recipe",
+      "target": "clip-window",
+      "target_port": "dataset_recipe"
+    },
+    {
+      "source": "clip-window",
+      "source_port": "dataset",
+      "target": "trainer",
+      "target_port": "dataset"
+    },
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "lora",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "trainer",
+      "target_port": "assets"
+    },
+    {
+      "source": "lora",
+      "source_port": "adapter",
+      "target": "adapter-targeting",
+      "target_port": "adapter"
+    },
+    {
+      "source": "adapter-targeting",
+      "source_port": "adapter",
+      "target": "optimizer",
+      "target_port": "adapter"
+    },
+    {
+      "source": "optimizer",
+      "source_port": "optimizer",
+      "target": "scheduler",
+      "target_port": "optimizer"
+    },
+    {
+      "source": "scheduler",
+      "source_port": "scheduler",
+      "target": "trainer",
+      "target_port": "scheduler"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "training-log",
+      "target_port": "runtime"
+    },
+    {
+      "source": "training-log",
+      "source_port": "runtime",
+      "target": "trainer",
+      "target_port": "runtime"
+    },
+    {
+      "source": "checkpointing",
+      "source_port": "checkpointing",
+      "target": "trainer",
+      "target_port": "checkpointing"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "trainer",
+      "target_port": "optimization"
+    },
+    {
+      "source": "precompute-cache",
+      "source_port": "cache",
+      "target": "trainer",
+      "target_port": "precompute_cache"
+    },
+    {
+      "source": "trainer",
+      "source_port": "artifacts",
+      "target": "adapter-quality",
+      "target_port": "artifacts"
+    },
+    {
+      "source": "adapter-quality",
+      "source_port": "artifacts",
+      "target": "artifact-output",
+      "target_port": "artifacts"
+    },
+    {
+      "source": "trainer",
+      "source_port": "samples",
+      "target": "sample-output",
+      "target_port": "samples"
+    },
+    {
+      "source": "sample-plan",
+      "source_port": "plan",
+      "target": "sample-output",
+      "target_port": "plan"
+    },
+    {
+      "source": "artifact-output",
+      "source_port": "artifacts",
+      "target": "checkpoint-stack",
+      "target_port": "artifacts"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "checkpoint-audio-evaluator",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "sample-plan",
+      "source_port": "plan",
+      "target": "checkpoint-audio-evaluator",
+      "target_port": "plan"
+    },
+    {
+      "source": "checkpoint-audio-evaluator",
+      "source_port": "samples",
+      "target": "audio-quality",
+      "target_port": "samples"
+    },
+    {
+      "source": "sample-output",
+      "source_port": "samples",
+      "target": "audio-quality",
+      "target_port": "samples"
+    },
+    {
+      "source": "audio-quality",
+      "source_port": "samples",
+      "target": "sample-stack",
+      "target_port": "samples"
+    },
+    {
+      "source": "sample-plan",
+      "source_port": "plan",
+      "target": "sample-stack",
+      "target_port": "plan"
+    },
+    {
+      "source": "trainer",
+      "source_port": "metrics",
+      "target": "training-monitor",
+      "target_port": "metrics"
+    },
+    {
+      "source": "recipe",
+      "source_port": "recipe",
+      "target": "trainer",
+      "target_port": "recipe"
+    },
+    {
+      "source": "guidance",
+      "source_port": "guidance",
+      "target": "trainer",
+      "target_port": "guidance"
+    },
+    {
+      "source": "timestep",
+      "source_port": "timestep",
+      "target": "trainer",
+      "target_port": "timestep"
+    },
+    {
+      "source": "dataloader",
+      "source_port": "dataloader",
+      "target": "trainer",
+      "target_port": "dataloader"
+    },
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "inference",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "inference-adapter-quality",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "inference-adapter-quality",
+      "source_port": "checkpoints",
+      "target": "inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "generation-prompt",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "generation"
+    },
+    {
+      "source": "guidance",
+      "source_port": "guidance",
+      "target": "inference",
+      "target_port": "guidance"
+    },
+    {
+      "source": "timestep",
+      "source_port": "timestep",
+      "target": "inference",
+      "target_port": "timestep"
+    }
+  ]
+}

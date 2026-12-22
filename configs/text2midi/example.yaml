@@ -1,0 +1,15 @@
+project_name: text2midi-fit
+output_dir: ../../outputs/text2midi
+dataset:
+  manifest_csv: samples.csv
+trainer:
+  backend: text2midi
+  model_variant: text2midi_base
+  checkpoints_dir: ../../checkpoints/text2midi
+  device: cpu
+  precision: fp32
+  epochs: 1
+  batch_size: 1
+  auto_download_checkpoints: false
+lora:
+  target_modules: output_calibration

@@ -1,0 +1,62 @@
+# DiffRhythm2 LoRA training example.
+#
+# Environment / prerequisites:
+#   * vendor/DiffRhythm2 present (included upstream snapshot).
+#   * The g2p ONNX model is not included; fetch heavy assets first:
+#       python scripts/fetch_vendor_assets.py
+#   * DiffRhythm2 base checkpoints downloaded under checkpoints/diffrhythm2/
+#     (auto_download_checkpoints can pull them when enabled).
+#   * A CUDA GPU with bf16 support.
+#
+# Dataset: expects a manifest CSV with a caption/style column and a lyrics column.
+# The example manifest is created separately (datasets/example-manifest.csv).
+
+project_name: diffrhythm2-example
+output_dir: ../../output/diffrhythm2-example
+
+dataset:
+  manifest_csv: ../../datasets/example-manifest.csv
+  max_duration: 210
+
+lora:
+  rank: 32
+  alpha: 64
+  dropout: 0.1
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+  attention_type: both
+  bias: none
+
+trainer:
+  backend: diffrhythm2
+  vendor_repo: ../../vendor/DiffRhythm2
+  # IMPORTANT: point at the PARENT checkpoints dir; the backend resolves the
+  # diffrhythm2/ subdirectory itself.
+  checkpoints_dir: ../../checkpoints
+  model_variant: diffrhythm2
+  device: cuda
+  precision: bf16
+  batch_size: 1
+  gradient_accumulation: 4
+  epochs: 20
+  learning_rate: 1.0e-4
+  warmup_steps: 50
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  optimizer_type: adamw
+  scheduler_type: cosine
+  save_every: 1
+  log_every: 5
+  num_workers: 0
+  auto_download_checkpoints: true
+
+diffrhythm2:
+  # The public release omits the native v2 Music VAE encoder. Training fails
+  # closed unless this experimental, shape-compatible log-mel proxy is enabled.
+  # This is not faithful released-model finetuning.
+  allow_experimental_logmel_targets: true
+  style_prompt_column: caption
+  lyrics_path_column: lyrics
+  max_secs: 210
+  cfg_strength: 2.0
+  sample_steps: 16
+  fake_stereo: true

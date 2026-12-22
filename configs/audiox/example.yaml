@@ -1,0 +1,53 @@
+project_name: AudioX Base
+output_dir: ../../output/node-audiox
+run_mode: train
+dataset:
+  manifest_csv: ../../datasets/audiox-example-manifest.csv
+  caption_column: caption
+  max_duration: 11.0
+trainer:
+  checkpoints_dir: ../../checkpoints/audiox
+  backend: audiox
+  vendor_repo: null
+  model_variant: audiox-base
+  auto_download_checkpoints: true
+  device: cuda
+  precision: fp32
+  batch_size: 1
+  gradient_accumulation: 4
+  epochs: 4
+  learning_rate: 0.0001
+  optimizer_type: adamw
+  scheduler_type: cosine
+  gradient_checkpointing: false
+  save_every: 1
+  quantization_mode: none
+  phase_offload_mode: none
+  block_swap_count: 0
+lora:
+  rank: 16
+  alpha: 16
+  dropout: 0.0
+  target_modules: [self_attn.to_qkv]
+  attention_type: both
+  bias: none
+audiox:
+  target_audio_column: audio_path
+  caption_column: caption
+  video_column: video_path
+  audio_condition_column: audio_condition_path
+  prompt: A rhythmic instrumental electronic music loop
+  video_path: null
+  audio_condition_path: null
+  conditioning_seconds: 10.0
+  steps: 250
+  cfg_scale: 7.0
+  sampler_type: dpmpp-3m-sde
+  sigma_min: 0.3
+  sigma_max: 500.0
+  seed: 0
+  init_audio_path: null
+  init_noise_level: 1.0
+  mask_cropfrom: null
+  mask_pastefrom: null
+  mask_pasteto: null

@@ -1,0 +1,53 @@
+project_name: songecho-adapters
+output_dir: outputs/songecho
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path, caption. Each recording is brought to 44.1 kHz stereo and one 47.55 s
+  # window (longer files are cropped, shorter ones padded); its melody is read out of the audio.
+  manifest_csv: datasets/example-manifest.csv
+
+songecho:
+  audio_column: audio_path
+  caption_column: caption
+  # `release` continues from the published adapters; `zero` starts FiLM at zero, as upstream does.
+  init: release
+  # Upstream's per-example caption/melody dropout, which three-way guidance relies on.
+  condition_dropout: true
+
+  # --- generation ---
+  melody_path: ""
+  prompt: A vibrant MIDI electronic composition with a hopeful and optimistic vibe.
+  negative_prompt: ""
+  guidance_text: 7.0
+  # "control strength" in upstream's README
+  guidance_control: 1.0
+  denoise_steps: 50
+  seconds: 47.55
+
+trainer:
+  backend: songecho
+  # songecho-base (31M trainable) or songecho-large (198M)
+  model_variant: songecho-base
+  # holds songecho/ (the release) and stable-audio-open-1.0-diffusers/ (the gated base)
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/SongEcho
+  device: cuda
+  precision: bf16
+  epochs: 4
+  batch_size: 1
+  gradient_accumulation: 4
+  learning_rate: 0.0001
+  warmup_steps: 0
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  save_every: 1
+
+lora:
+  # Not LoRA: SongEcho trains its own processor projections. Recorded for the adapter summary.
+  target_modules: con_proj,hidden_proj,proj_gamma,proj_beta
+
+eval:
+  seed: 0

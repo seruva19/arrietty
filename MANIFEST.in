@@ -1,0 +1,45 @@
+include README.md
+include CHANGELOG.md
+include THIRD_PARTY_NOTICES.md
+recursive-include LICENSES *
+include package.json
+include package-lock.json
+include requirements.txt
+recursive-include docs/backends README.md
+recursive-include docs/common *.md
+recursive-include docs/assets *.jpg *.png *.svg
+include datasets/example-manifest.csv
+include datasets/funmusic-manifest.csv
+include datasets/audiox-example-manifest.csv
+include datasets/audiox-example.wav
+include datasets/LICENSE
+include datasets/folkrnn/cc0-example-v1.txt
+recursive-include src/arrietty/quickstart_assets *.flac *.wav *.mid *.csv LICENSE
+include vendor/YuE/inference/xcodec_mini_infer/final_ckpt/config.yaml
+include vendor/YuE/inference/xcodec_mini_infer/semantic_ckpts/hf_1_325000/config.json
+include vendor/YuE/inference/xcodec_mini_infer/semantic_ckpts/hf_1_325000/preprocessor_config.json
+include configs/notochord/checkpoints/notochord/lakh/PROVENANCE.json
+include configs/notochord/checkpoints/notochord/lakh/model_config.json
+exclude src/arrietty/vendors/songbloom/g2p/cn_zh_g2p/nltk_data/taggers/averaged_perceptron_tagger/averaged_perceptron_tagger.pickle
+recursive-include environments *.txt
+recursive-include environments *.toml
+recursive-include frontend *.html *.ts *.tsx *.css *.svg *.json *.txt
+recursive-include frontend/src/assets arrietty-mark-*.png
+prune frontend/node_modules
+recursive-include scripts *.py *.ps1 *.mjs
+include tests/conftest.py
+recursive-include tests *.py
+recursive-include tests/data *.json
+recursive-include tests/fixtures *.json
+recursive-include tests/fixtures/ultimate_drums *
+prune .dev
+prune .private
+prune .agents
+prune .claude
+prune docs/internal
+prune vendor/Shao
+prune vendor/HQSVC
+prune vendor/SongEcho
+prune vendor/YingMusicSingerV1
+prune vendor/Tango
+global-exclude __pycache__ *.py[cod] *.log STATE*.md

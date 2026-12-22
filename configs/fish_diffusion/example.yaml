@@ -1,0 +1,60 @@
+project_name: fish-diffusion-voice
+output_dir: outputs/fish_diffusion
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path and, optionally, speaker. Clean singing of the target voice, sliced at silences (upstream's
+  # preprocessing expects short clips). The release weights and their vocoder are CC BY-NC-SA 4.0: non-commercial use
+  # only, derivatives under the same licence.
+  manifest_csv: datasets/example-manifest.csv
+
+fish_diffusion:
+  audio_column: audio_path
+  speaker_column: speaker
+  # upstream's RandomPitchShifting: one extra copy of every clip shifted by U(-5, 5) semitones (probability 1.5: always)
+  pitch_augmentation: true
+  augmentation_probability: 1.5
+  key_shift_range: 5.0
+  # the attached fine-tune schedule: 1e-5 rising to trainer.learning_rate over trainer.warmup_steps, cosine down to this
+  min_learning_rate: 0.0001
+  decay_steps: 5000
+
+  # --- generation ---
+  source_path: ""
+  # a voice of the adapter; may stay empty when it has one. Without an adapter there is no speaker term.
+  speaker: ""
+  key_shift: 0.0
+  # PLMS every 10 of the 1,000 steps (1 samples every step with DDPM)
+  sampler_interval: 10
+  silence_top_db: 60
+  max_slice_seconds: 30.0
+  loudness_norm: true
+
+trainer:
+  backend: fish_diffusion
+  model_variant: fish-diffusion-content-vec-v1
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/FishDiffusion
+  device: cuda
+  # float32 only (the precision field is not offered); upstream trains with 16-bit mixed precision
+  precision: fp32
+  epochs: 100
+  # naive_svc.py: batch 20
+  batch_size: 20
+  gradient_accumulation: 1
+  # warmup_cosine_finetune.py: lr_max 4e-4 after 1,000 warm-up steps
+  learning_rate: 0.0004
+  warmup_steps: 1000
+  weight_decay: 0.01
+  # trainers/base.py: gradient_clip_val 0.5
+  max_grad_norm: 0.5
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: the whole DiffSVC model trains, as upstream fine-tunes it.
+  target_modules: text_encoder,diffusion,speaker_encoder,pitch_encoder,pitch_shift_encoder
+
+eval:
+  seed: 42

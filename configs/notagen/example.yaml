@@ -1,0 +1,107 @@
+project_name: NotaGen
+output_dir: ../../output/node-notagen
+eval:
+  adapter_path: null
+  ar_adapter_path: null
+  nar_adapter_path: null
+  checkpoint_step: null
+  prompt_id: training-review
+  lyrics: ''
+  style_prompt: ''
+  duration_seconds: 10.0
+  seed: 42
+  steps: 16
+  cfg_strength: 2.0
+  candidate_count: 1
+  compare_base: true
+  evaluate_saved_checkpoints: true
+  compare_base_once: true
+  seeds_per_prompt: 1
+  audio_output: ../../samples
+dataset:
+  manifest_csv: ../../datasets/example-manifest.csv
+  dataset_json: null
+  yue_jsonl: null
+  tensor_dir: null
+  audio_dir: null
+  caption_column: caption
+  custom_tag: mystyle
+  tag_position: prepend
+  genre_ratio: 0
+  max_duration: 240.0
+  all_instrumental: true
+  preprocess_steps:
+  - type: dataset_validator
+    params:
+      target_backend: notagen
+      check_files: true
+      fail_on_error: true
+      validation_only: false
+trainer:
+  checkpoints_dir: ../../checkpoints/notagen
+  backend: notagen
+  vendor_repo: ../../vendor/NotaGen
+  model_variant: notagen-x
+  base_model: null
+  device: cuda
+  precision: bf16
+  batch_size: 1
+  gradient_accumulation: 4
+  epochs: 6
+  learning_rate: 0.0001
+  warmup_steps: 100
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  optimizer_type: adamw
+  scheduler_type: cosine
+  gradient_checkpointing: true
+  offload_encoder: false
+  cfg_ratio: 0.15
+  save_every: 1
+  log_every: 10
+  log_heavy_every: 50
+  log_level: info
+  capture_system_stats: true
+  sample_every_n_epochs: 1
+  sample_subdir: samples
+  num_workers: 0
+  resume_from: null
+  auto_download_checkpoints: true
+  asset_offline_mode: false
+  quantization_mode: none
+  quantize_frozen_only: true
+  quantization_fail_if_unsupported: true
+  phase_offload_mode: none
+  phase_offload_fail_if_unsupported: true
+  block_swap_count: 0
+  block_swap_resident_blocks: -1
+  block_swap_resident_fraction: 1.0
+  block_swap_pin_memory: true
+  precompute_vae_latents: false
+  precompute_conditioning_embeddings: false
+  precompute_cache_dir: ../../cache/precompute
+  precompute_reuse: true
+  precompute_rebuild: false
+  offload_after_precompute: true
+  precompute_fail_if_unsupported: true
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules:
+  - c_attn
+  - c_proj
+  - c_fc
+  attention_type: both
+  bias: none
+notagen:
+  abc_column: abc_path
+  period_column: period
+  composer_column: composer
+  instrumentation_column: instrumentation
+  soundfont_path: null
+  patch_size: 16
+  max_generated_patches: 512
+  top_k: 9
+  top_p: 0.9
+  temperature: 1.2

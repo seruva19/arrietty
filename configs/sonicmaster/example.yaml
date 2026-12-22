@@ -1,0 +1,60 @@
+project_name: sonicmaster-lora
+output_dir: outputs/sonicmaster
+
+run_mode: train
+
+dataset:
+  # Three columns per row: a degraded recording, the clean one it should become, and the
+  # instruction describing the difference. This model learns a transformation, so both
+  # ends of it are required.
+  manifest_csv: datasets/example-manifest.csv
+
+sonicmaster:
+  audio_column: audio_path
+  target_column: target_path
+  prompt_column: caption
+
+  # The recording to master, and what to do to it, in plain language.
+  #   "Please, dereverb this audio."
+  #   "Make this song sound more boomy by amplifying the low end bass frequencies."
+  #   "Disentangle the left and right channels to give this song a stereo feeling."
+  # "Enhance the input audio" is the neutral, automatic mode.
+  source_audio: ""
+  prompt: "Enhance the input audio"
+
+  # 30-second chunks with a 10-second overlap. The overlap does two jobs: its tail is
+  # re-encoded and carried into the next chunk as conditioning, and the same region is
+  # crossfaded when the chunks are stitched. Shortening it weakens both at once.
+  chunk_seconds: 30
+  overlap_seconds: 10
+
+  num_inference_steps: 10
+  # Upstream tests `guidance_scale > 1.0`, so 1.0 turns guidance OFF - the
+  # unconditional branch is never computed. Raise it above one to enable it.
+  guidance_scale: 1.0
+  solver: Euler
+
+trainer:
+  backend: sonicmaster
+  model_variant: sonicmaster
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/SonicMaster
+  device: cuda
+  precision: fp32
+  epochs: 4
+  batch_size: 1
+  gradient_accumulation: 4
+  learning_rate: 0.0005
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  # A FluxTransformer2DModel, so diffusers' attention naming - not GPT-2's c_attn.
+  target_modules: to_q,to_k,to_v,to_out.0
+
+eval:
+  seed: 0

@@ -1,0 +1,4 @@
+[profiles.linux_cpu]
+python = "3.11"
+platform = "linux"
+dependencies = ["numpy", "soundfile", "mido", "torch", "torchaudio"]

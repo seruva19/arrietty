@@ -1,0 +1,48 @@
+project_name: spectrogram-diffusion-lora
+output_dir: outputs/spectrogram_diffusion
+run_mode: train
+
+dataset:
+  # Paired, and the other way round from Pop2Piano: the score is the condition and the
+  # recording is the target.
+  manifest_csv: datasets/example-manifest.csv
+
+spectrogram_diffusion:
+  midi_column: midi_path
+  audio_column: audio_path
+
+  # One segment is 256 mel frames at a hop of 320 - 5.12 seconds at 16 kHz. A piece
+  # contributes this many training examples.
+  max_segments: 4
+  # Feed the previous segment's real mel as context, as the sampler feeds its own
+  # previous prediction. Off, every segment trains as if it opened the piece and the
+  # seams stop being learnt.
+  context_conditioning: true
+
+  num_inference_steps: 100
+  # 0 renders the whole score.
+  max_generated_segments: 0
+
+trainer:
+  backend: spectrogram_diffusion
+  model_variant: music-spectrogram-diffusion
+  checkpoints_dir: checkpoints
+  device: cuda
+  precision: fp32
+  epochs: 4
+  batch_size: 1
+  gradient_accumulation: 8
+  learning_rate: 0.0001
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  # The decoder's naming. The two encoders use q/k/v/o and are frozen.
+  target_modules: to_q,to_k,to_v
+
+eval:
+  seed: 0

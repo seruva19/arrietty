@@ -1,0 +1,44 @@
+project_name: ddsp-timbre-voice
+output_dir: outputs/ddsp_timbre
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path.
+  # Monophonic recordings of ONE sound (an instrument or a voice, no accompaniment or backing); minutes rather than
+  # seconds. Files are cut into 20 s chunks (the last one zero-padded) and 4 s windows every 1 s, as upstream prepares them.
+  manifest_csv: datasets/example-manifest.csv
+
+ddsp_timbre:
+  audio_column: audio_path
+  example_seconds: 4.0
+  hop_seconds: 1.0
+  resume_optimizer: true   # continue the release's Adam state and step, as restoring the whole checkpoint does
+
+  # --- generation: any monophonic recording, re-synthesised in the model's timbre ---
+  source_path: ""
+  key_shift: 0.0           # semitones; the colab shifts voices up an octave or two to reach a violin's register
+
+trainer:
+  backend: ddsp_timbre
+  model_variant: solo-violin   # solo-violin, solo-flute, solo-flute2, solo-trumpet, solo-tenor-saxophone
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/DDSP
+  device: cuda
+  precision: fp32
+  epochs: 30
+  batch_size: 32
+  gradient_accumulation: 1
+  learning_rate: 0.0003
+  warmup_steps: 0
+  weight_decay: 0.0
+  max_grad_norm: 3.0
+  gradient_checkpointing: false
+  save_every: 1
+  log_every: 50
+
+lora:
+  target_modules: decoder,reverb_ir
+
+eval:
+  seed: 0

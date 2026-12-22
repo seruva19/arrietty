@@ -1,0 +1,258 @@
+{
+  "version": 8,
+  "name": "Audio -> Audio Slicer -> ACE-Step Captioner -> Dataset Manifest (LoRA Prep)",
+  "nodes": [
+    {
+      "id": "source-audio",
+      "type": "audio_source",
+      "params": {
+        "path": ""
+      },
+      "position": {
+        "x": 80,
+        "y": 220
+      }
+    },
+    {
+      "id": "slicer",
+      "type": "audio_slicer",
+      "params": {
+        "path": "",
+        "mode": "beat_and_silence",
+        "beat_aligned": false,
+        "lrc_sync": false,
+        "lrc_path": "",
+        "min_sec": 2.0,
+        "max_sec": 25.0,
+        "silence_db": -45,
+        "min_silence_sec": 0.35
+      },
+      "position": {
+        "x": 440,
+        "y": 220
+      }
+    },
+    {
+      "id": "cap-dataset-source",
+      "type": "dataset_source",
+      "params": {
+        "manifest_csv": "",
+        "dataset_json": "",
+        "audio_dir": "",
+        "yue_jsonl": ""
+      },
+      "position": {
+        "x": 820.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "cap-model",
+      "type": "model_acestep_captioner",
+      "params": {
+        "model_variant": "acestep_captioner_11b",
+        "checkpoints_dir": "checkpoints/acestep_captioner"
+      },
+      "position": {
+        "x": 820.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "cap-model-assets",
+      "type": "assets_acestep_captioner",
+      "params": {
+        "download_checkpoints": false,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 1120.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "cap-runtime",
+      "type": "runtime_acestep_captioner",
+      "params": {
+        "device": "cpu",
+        "precision": "fp32",
+        "auto_download_checkpoints": false,
+        "batch_size": 1,
+        "gradient_accumulation": 1,
+        "epochs": 4,
+        "max_grad_norm": 1.0
+      },
+      "position": {
+        "x": 1420.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "cap-model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1960.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "offload_encoder",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "cap-checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "ACE-Step Captioner Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "output/acestep_captioner-example-lora/final_adapter",
+        "selected_checkpoint_step": 1
+      },
+      "position": {
+        "x": 2840.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "cap-inference",
+      "type": "inference_acestep_captioner",
+      "params": {
+        "audio_input_sample_rate": 0,
+        "audio_input_channels": 0,
+        "compare_base": false,
+        "audio_output": "inference",
+        "output_policy": "run_relative",
+        "workflow_output_dir": "output/node-acestep_captioner"
+      },
+      "position": {
+        "x": 1740.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "cap-condition",
+      "type": "acestep_captioner_condition",
+      "params": {
+        "engine": "cpu",
+        "source_audio": "",
+        "native_checkpoint": "",
+        "precision": "bf16",
+        "window_sec": 30.0,
+        "hop_sec": 25.0,
+        "full_song_mode": true
+      },
+      "position": {
+        "x": 1680.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "dataset-manifest",
+      "type": "audio_dataset_manifest",
+      "params": {
+        "enrich_metadata": true,
+        "lrc_path": "",
+        "manifest_paths": "",
+        "match_mode": "glob",
+        "match_column": "",
+        "include_pattern": "",
+        "exclude_pattern": "",
+        "min_examples": 1,
+        "dedupe": "sha256"
+      },
+      "position": {
+        "x": 2160,
+        "y": 220
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "cap-dataset-source",
+      "source_port": "dataset_source",
+      "target": "cap-inference",
+      "target_port": "dataset_source"
+    },
+    {
+      "source": "cap-model",
+      "source_port": "model",
+      "target": "cap-inference",
+      "target_port": "model"
+    },
+    {
+      "source": "cap-model-assets",
+      "source_port": "assets",
+      "target": "cap-inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "cap-runtime",
+      "source_port": "runtime",
+      "target": "cap-inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "cap-model-optimization",
+      "source_port": "optimization",
+      "target": "cap-inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "cap-condition",
+      "source_port": "prompt",
+      "target": "cap-inference",
+      "target_port": "prompt"
+    },
+    {
+      "source": "cap-checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "cap-inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "source-audio",
+      "source_port": "audio",
+      "target": "slicer",
+      "target_port": "audio"
+    },
+    {
+      "source": "slicer",
+      "source_port": "annotation",
+      "target": "cap-inference",
+      "target_port": "annotation"
+    },
+    {
+      "source": "cap-inference",
+      "source_port": "annotation",
+      "target": "dataset-manifest",
+      "target_port": "annotation"
+    }
+  ]
+}

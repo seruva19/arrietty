@@ -1,0 +1,15 @@
+project_name: sam_audio-fit
+output_dir: ../../outputs/sam_audio
+dataset:
+  manifest_csv: samples.csv
+trainer:
+  backend: sam_audio
+  model_variant: sam_audio_base
+  checkpoints_dir: ../../checkpoints/sam_audio
+  device: cpu
+  precision: fp32
+  epochs: 1
+  batch_size: 1
+  auto_download_checkpoints: false
+lora:
+  target_modules: output_calibration

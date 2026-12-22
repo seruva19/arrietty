@@ -1,0 +1,9 @@
+# Official PyTorch CUDA 12.6 wheels for compatible backend environments.
+constraint-dependencies = [
+  "torch==2.7.1+cu126",
+  "torchaudio==2.7.1+cu126",
+]
+
+[[index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"

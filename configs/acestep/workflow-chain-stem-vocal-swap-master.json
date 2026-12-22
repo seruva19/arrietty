@@ -1,0 +1,924 @@
+{
+  "version": 8,
+  "name": "ACE-Step -> BS-RoFormer Stems -> Seed-VC Vocal Swap -> Stem Mixer -> SonicMaster",
+  "nodes": [
+    {
+      "id": "gen-model",
+      "type": "model_acestep",
+      "params": {
+        "model_variant": "xl_base",
+        "base_model": "xl_base",
+        "checkpoints_dir": "checkpoints",
+        "vendor_repo": "vendor/ACE-Step-1.5"
+      },
+      "position": {
+        "x": 80.0,
+        "y": 240.0
+      }
+    },
+    {
+      "id": "gen-model-assets",
+      "type": "assets_acestep",
+      "params": {
+        "download_checkpoints": true,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 380.0,
+        "y": 240.0
+      }
+    },
+    {
+      "id": "gen-runtime",
+      "type": "runtime_acestep",
+      "params": {
+        "device": "cuda",
+        "precision": "bf16",
+        "auto_download_checkpoints": true,
+        "batch_size": 1,
+        "gradient_accumulation": 4,
+        "epochs": 100,
+        "max_grad_norm": 1.0,
+        "num_workers": 0,
+        "gradient_checkpointing": true,
+        "offload_encoder": false
+      },
+      "position": {
+        "x": 680.0,
+        "y": 240.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "gen-model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1220.0,
+        "y": 800.0
+      },
+      "hidden_fields": [
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory"
+      ]
+    },
+    {
+      "id": "gen-checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "ACE-Step Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "output/acestep-example-lora/final_adapter",
+        "selected_checkpoint_step": 1
+      },
+      "position": {
+        "x": 2100.0,
+        "y": 160.0
+      }
+    },
+    {
+      "id": "gen-generation-prompt",
+      "type": "generation_prompt",
+      "params": {
+        "lyrics": "",
+        "style_prompt": "",
+        "duration_seconds": 30,
+        "seed": 0,
+        "steps": 16,
+        "cfg_strength": 2.0,
+        "candidate_count": 1
+      },
+      "position": {
+        "x": 680.0,
+        "y": 480.0
+      }
+    },
+    {
+      "id": "gen-inference",
+      "type": "inference_acestep",
+      "params": {
+        "compare_base": false,
+        "audio_output": "inference",
+        "output_policy": "run_relative",
+        "workflow_output_dir": "output/node-acestep"
+      },
+      "position": {
+        "x": 1000.0,
+        "y": 330.0
+      }
+    },
+    {
+      "id": "gen-guidance",
+      "type": "acestep_guidance",
+      "params": {
+        "cfg_ratio": 0.15
+      },
+      "position": {
+        "x": 940.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "gen-timestep",
+      "type": "acestep_timestep",
+      "params": {
+        "shift": 3.0,
+        "num_inference_steps": 8
+      },
+      "position": {
+        "x": 1220.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "stems-model",
+      "type": "model_bs_roformer",
+      "params": {
+        "model_variant": "bs_roformer_vocals",
+        "checkpoints_dir": "checkpoints/bs_roformer"
+      },
+      "position": {
+        "x": 1380.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "stems-model-assets",
+      "type": "assets_bs_roformer",
+      "params": {
+        "download_checkpoints": false,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 1680.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "stems-runtime",
+      "type": "runtime_bs_roformer",
+      "params": {
+        "device": "cpu",
+        "precision": "fp32",
+        "auto_download_checkpoints": false,
+        "batch_size": 1,
+        "gradient_accumulation": 1,
+        "epochs": 1,
+        "max_grad_norm": 1.0
+      },
+      "position": {
+        "x": 1980.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "stems-model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 2520.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "offload_encoder",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "stems-checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "BS-RoFormer Training",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 3400.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "stems-inference",
+      "type": "inference_bs_roformer",
+      "params": {
+        "audio_output_sample_rate": 0,
+        "audio_output_channels": 0,
+        "audio_input_sample_rate": 0,
+        "audio_input_channels": 0,
+        "compare_base": false,
+        "audio_output": "inference",
+        "output_policy": "run_relative",
+        "workflow_output_dir": "output/node-bs_roformer"
+      },
+      "position": {
+        "x": 2300.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "stems-condition",
+      "type": "bs_roformer_condition",
+      "params": {
+        "engine": "cpu",
+        "source_audio": ""
+      },
+      "position": {
+        "x": 2240.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "vocal-dataset-source",
+      "type": "dataset_source",
+      "params": {
+        "manifest_csv": "",
+        "dataset_json": "",
+        "audio_dir": "",
+        "yue_jsonl": ""
+      },
+      "position": {
+        "x": 2680.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "vocal-model",
+      "type": "model_seedvc",
+      "params": {
+        "model_variant": "seedvc-xlsr-tiny",
+        "checkpoints_dir": "checkpoints/seedvc",
+        "vendor_repo": "vendor/SeedVC"
+      },
+      "position": {
+        "x": 2680.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "vocal-model-assets",
+      "type": "assets_seedvc",
+      "params": {
+        "download_checkpoints": true,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 2980.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "vocal-runtime",
+      "type": "runtime_seedvc",
+      "params": {
+        "device": "cuda",
+        "precision": "bf16",
+        "auto_download_checkpoints": true,
+        "batch_size": 2,
+        "gradient_accumulation": 4,
+        "epochs": 8,
+        "max_grad_norm": 1.0,
+        "gradient_checkpointing": true
+      },
+      "position": {
+        "x": 3280.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "vocal-model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 3820.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "vocal-checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "Seed-VC Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "output/seedvc-example-lora/final_adapter",
+        "selected_checkpoint_step": 1
+      },
+      "position": {
+        "x": 4700.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "vocal-generation-prompt",
+      "type": "generation_prompt",
+      "params": {
+        "lyrics": "",
+        "style_prompt": "",
+        "duration_seconds": 30,
+        "seed": 0,
+        "steps": 16,
+        "cfg_strength": 2.0,
+        "candidate_count": 1
+      },
+      "position": {
+        "x": 3280.0,
+        "y": 580.0
+      },
+      "hidden_fields": [
+        "lyrics",
+        "style_prompt",
+        "duration_seconds",
+        "steps",
+        "cfg_strength"
+      ]
+    },
+    {
+      "id": "vocal-inference",
+      "type": "inference_seedvc",
+      "params": {
+        "compare_base": false,
+        "audio_output": "inference",
+        "output_policy": "run_relative",
+        "workflow_output_dir": "output/node-seedvc"
+      },
+      "position": {
+        "x": 3600.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "vocal-data",
+      "type": "seedvc_data",
+      "params": {
+        "audio_column": "audio_path",
+        "clip_seconds": 6.0
+      },
+      "position": {
+        "x": 3540.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "vocal-objective",
+      "type": "seedvc_objective",
+      "params": {
+        "timbre_perturbation": true,
+        "no_prompt_probability": 0.1
+      },
+      "position": {
+        "x": 3540.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "vocal-conversion",
+      "type": "seedvc_conversion",
+      "params": {
+        "reference_audio": "",
+        "source_audio": "",
+        "prompt_seconds": 3.0,
+        "inference_steps": 25,
+        "guidance_scale": 0.7
+      },
+      "position": {
+        "x": 3540.0,
+        "y": 440.0
+      }
+    },
+    {
+      "id": "stem-mixer",
+      "type": "audio_stem_mixer",
+      "params": {
+        "peak_limit_dbtp": -1.0,
+        "normalize_lufs": false,
+        "target_lufs": -14.0,
+        "target_sample_rate": 0,
+        "target_channels": "stereo",
+        "align_mode": "pad_longest",
+        "format": "wav",
+        "vocals_gain_db": 1.0,
+        "vocals_pan": 0.0,
+        "vocals_mute": false,
+        "vocals_solo": false,
+        "drums_gain_db": 0.0,
+        "drums_pan": 0.0,
+        "drums_mute": false,
+        "drums_solo": false,
+        "bass_gain_db": 0.0,
+        "bass_pan": 0.0,
+        "bass_mute": false,
+        "bass_solo": false,
+        "other_gain_db": 0.0,
+        "other_pan": 0.0,
+        "other_mute": false,
+        "other_solo": false,
+        "instrumental_gain_db": -0.5,
+        "instrumental_pan": 0.0,
+        "instrumental_mute": false,
+        "instrumental_solo": false,
+        "audio_gain_db": 0.0,
+        "audio_pan": 0.0,
+        "audio_mute": false,
+        "audio_solo": false
+      },
+      "position": {
+        "x": 4020,
+        "y": 260
+      }
+    },
+    {
+      "id": "master-model",
+      "type": "model_sonicmaster",
+      "params": {
+        "model_variant": "sonicmaster",
+        "checkpoints_dir": "checkpoints/sonicmaster",
+        "vendor_repo": "vendor/SonicMaster"
+      },
+      "position": {
+        "x": 4420.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "master-model-assets",
+      "type": "assets_sonicmaster",
+      "params": {
+        "download_checkpoints": true,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 4720.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "master-runtime",
+      "type": "runtime_sonicmaster",
+      "params": {
+        "device": "cuda",
+        "precision": "bf16",
+        "auto_download_checkpoints": true,
+        "batch_size": 1,
+        "gradient_accumulation": 4,
+        "epochs": 4,
+        "max_grad_norm": 1.0
+      },
+      "position": {
+        "x": 5020.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "master-model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 5560.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "master-checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "SonicMaster Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "output/sonicmaster-example-lora/final_adapter",
+        "selected_checkpoint_step": 1
+      },
+      "position": {
+        "x": 6440.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "master-generation-prompt",
+      "type": "generation_prompt",
+      "params": {
+        "lyrics": "",
+        "style_prompt": "",
+        "duration_seconds": 30,
+        "seed": 0,
+        "steps": 16,
+        "cfg_strength": 2.0,
+        "candidate_count": 1
+      },
+      "position": {
+        "x": 5020.0,
+        "y": 580.0
+      },
+      "hidden_fields": [
+        "lyrics",
+        "style_prompt",
+        "duration_seconds",
+        "cfg_strength",
+        "candidate_count"
+      ]
+    },
+    {
+      "id": "master-inference",
+      "type": "inference_sonicmaster",
+      "params": {
+        "compare_base": false,
+        "audio_output": "inference",
+        "output_policy": "run_relative",
+        "workflow_output_dir": "output/node-sonicmaster"
+      },
+      "position": {
+        "x": 5340.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "master-data",
+      "type": "sonicmaster_data",
+      "params": {
+        "audio_column": "audio_path",
+        "target_column": "target_path",
+        "prompt_column": "caption"
+      },
+      "position": {
+        "x": 5280.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "master-sampling",
+      "type": "sonicmaster_sampling",
+      "params": {
+        "num_inference_steps": 10,
+        "guidance_scale": 1.0,
+        "solver": "Euler",
+        "chunk_seconds": 30,
+        "overlap_seconds": 10
+      },
+      "position": {
+        "x": 5280.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "master-instruction",
+      "type": "sonicmaster_instruction",
+      "params": {
+        "source_audio": "",
+        "prompt": "Enhance the input audio"
+      },
+      "position": {
+        "x": 5280.0,
+        "y": 440.0
+      }
+    },
+    {
+      "id": "final-inspector",
+      "type": "audio_inspector",
+      "params": {
+        "path": "",
+        "silence_db": -45
+      },
+      "position": {
+        "x": 5760,
+        "y": 260
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "gen-model",
+      "source_port": "model",
+      "target": "gen-inference",
+      "target_port": "model"
+    },
+    {
+      "source": "gen-model-assets",
+      "source_port": "assets",
+      "target": "gen-inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "gen-runtime",
+      "source_port": "runtime",
+      "target": "gen-inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "gen-model-optimization",
+      "source_port": "optimization",
+      "target": "gen-inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "gen-generation-prompt",
+      "source_port": "prompt",
+      "target": "gen-inference",
+      "target_port": "generation"
+    },
+    {
+      "source": "gen-guidance",
+      "source_port": "guidance",
+      "target": "gen-inference",
+      "target_port": "guidance"
+    },
+    {
+      "source": "gen-timestep",
+      "source_port": "timestep",
+      "target": "gen-inference",
+      "target_port": "timestep"
+    },
+    {
+      "source": "gen-checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "gen-inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "stems-model",
+      "source_port": "model",
+      "target": "stems-inference",
+      "target_port": "model"
+    },
+    {
+      "source": "stems-model-assets",
+      "source_port": "assets",
+      "target": "stems-inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "stems-runtime",
+      "source_port": "runtime",
+      "target": "stems-inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "stems-model-optimization",
+      "source_port": "optimization",
+      "target": "stems-inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "stems-condition",
+      "source_port": "prompt",
+      "target": "stems-inference",
+      "target_port": "prompt"
+    },
+    {
+      "source": "stems-checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "stems-inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "vocal-dataset-source",
+      "source_port": "dataset_source",
+      "target": "vocal-inference",
+      "target_port": "dataset_source"
+    },
+    {
+      "source": "vocal-model",
+      "source_port": "model",
+      "target": "vocal-inference",
+      "target_port": "model"
+    },
+    {
+      "source": "vocal-model-assets",
+      "source_port": "assets",
+      "target": "vocal-inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "vocal-runtime",
+      "source_port": "runtime",
+      "target": "vocal-inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "vocal-model-optimization",
+      "source_port": "optimization",
+      "target": "vocal-inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "vocal-generation-prompt",
+      "source_port": "prompt",
+      "target": "vocal-inference",
+      "target_port": "generation"
+    },
+    {
+      "source": "vocal-data",
+      "source_port": "data",
+      "target": "vocal-inference",
+      "target_port": "data"
+    },
+    {
+      "source": "vocal-objective",
+      "source_port": "objective",
+      "target": "vocal-inference",
+      "target_port": "objective"
+    },
+    {
+      "source": "vocal-conversion",
+      "source_port": "sampler",
+      "target": "vocal-inference",
+      "target_port": "sampler"
+    },
+    {
+      "source": "vocal-checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "vocal-inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "master-model",
+      "source_port": "model",
+      "target": "master-inference",
+      "target_port": "model"
+    },
+    {
+      "source": "master-model-assets",
+      "source_port": "assets",
+      "target": "master-inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "master-runtime",
+      "source_port": "runtime",
+      "target": "master-inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "master-model-optimization",
+      "source_port": "optimization",
+      "target": "master-inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "master-generation-prompt",
+      "source_port": "prompt",
+      "target": "master-inference",
+      "target_port": "generation"
+    },
+    {
+      "source": "master-data",
+      "source_port": "data",
+      "target": "master-inference",
+      "target_port": "data"
+    },
+    {
+      "source": "master-sampling",
+      "source_port": "sampler",
+      "target": "master-inference",
+      "target_port": "sampler"
+    },
+    {
+      "source": "master-instruction",
+      "source_port": "prompt",
+      "target": "master-inference",
+      "target_port": "prompt"
+    },
+    {
+      "source": "master-checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "master-inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "gen-inference",
+      "source_port": "audio",
+      "target": "stems-inference",
+      "target_port": "audio"
+    },
+    {
+      "source": "stems-inference",
+      "source_port": "vocals",
+      "target": "vocal-inference",
+      "target_port": "audio"
+    },
+    {
+      "source": "vocal-inference",
+      "source_port": "audio",
+      "target": "stem-mixer",
+      "target_port": "vocals"
+    },
+    {
+      "source": "stems-inference",
+      "source_port": "other",
+      "target": "stem-mixer",
+      "target_port": "instrumental"
+    },
+    {
+      "source": "stem-mixer",
+      "source_port": "audio",
+      "target": "master-inference",
+      "target_port": "audio"
+    },
+    {
+      "source": "master-inference",
+      "source_port": "audio",
+      "target": "final-inspector",
+      "target_port": "audio"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+[profiles.linux_cpu]
+python = "3.11"
+platform = "linux"
+dependencies = [
+  "numpy",
+  "soundfile",
+  "scipy",
+  "torch",
+  "accelerate",
+  "safetensors",
+  "transformers>=4.57,<5",
+  "peft>=0.18,<0.20",
+  "huggingface-hub>=0.34,<1",
+  "muq",
+  "ema-pytorch",
+  "omegaconf",
+  "librosa",
+  "x-transformers",
+  "msaf",
+  "loguru",
+  "tqdm",
+  "einops",
+  "torchaudio",
+]

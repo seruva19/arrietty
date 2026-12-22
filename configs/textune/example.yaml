@@ -1,0 +1,50 @@
+project_name: textune-lora
+output_dir: outputs/textune
+run_mode: train
+
+dataset:
+  # A description and the tune it describes. The ABC column may hold the notation
+  # inline or a path to a .abc file.
+  manifest_csv: datasets/example-manifest.csv
+
+textune:
+  text_column: caption
+  abc_column: abc
+  max_length: 512
+
+  # What to write, in words. The three control fields are optional but they pin the ABC
+  # headers: with meter 6/8 the tune opens M:6/8, and without it the model chooses.
+  prompt: "This is a traditional Irish dance music. It is a jig."
+  note_length: "1/8"
+  meter: "6/8"
+  key: "D"
+
+  # Nucleus first, then temperature - upstream's order, and it matters: narrowing after
+  # scaling changes which tokens are in the nucleus at all.
+  top_p: 0.9
+  temperature: 1.0
+  tunes: 1
+
+trainer:
+  backend: textune
+  model_variant: textune-base
+  checkpoints_dir: checkpoints
+  device: cuda
+  precision: fp32
+  epochs: 8
+  batch_size: 4
+  gradient_accumulation: 2
+  learning_rate: 0.0001
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  # Stock BART naming; `o_proj` is the Llama spelling and matches nothing here.
+  target_modules: q_proj,k_proj,v_proj,out_proj,fc1,fc2
+
+eval:
+  seed: 0

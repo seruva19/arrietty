@@ -1,0 +1,45 @@
+project_name: rave-transfer
+output_dir: outputs/rave
+
+run_mode: train
+
+dataset:
+  # One column, audio_path: recordings of the sound to learn. They are resampled to 48 kHz mono, joined into one stream
+  # and cut into 5.46 s chunks (upstream's preprocessing); one chunk in fifty (at least one) is held out, as upstream's
+  # split does. Minutes of audio are the useful scale; the fine-tune needs at least batch_size + 1 chunks.
+  manifest_csv: datasets/example-manifest.csv
+
+rave:
+  audio_column: audio_path
+  n_signal: 126976              # train.py's crop: 62 blocks of 2048 samples
+  phase_1_steps: 100            # transfer.gin: reconstruction only, then the adversarial phase
+  allpass_p: 0.8                # get_dataset's all-pass phase augmentation
+  discriminator_learning_rate: 0.00001
+
+  # --- generation: a recording re-synthesised through the model ---
+  source_path: null             # e.g. a melody or a voice recording
+  temperature: 0.0              # 0 decodes the posterior mean; 1 samples it as RAVE.forward does
+
+trainer:
+  backend: rave
+  model_variant: organ_archive_b512_r48000
+  checkpoints_dir: checkpoints/rave
+  vendor_repo: vendor/RAVE
+  device: cuda
+  precision: fp32
+  epochs: 10
+  batch_size: 8
+  gradient_accumulation: 1
+  learning_rate: 0.0001
+  warmup_steps: 0
+  weight_decay: 0.0
+  max_grad_norm: 0.0            # upstream does not clip
+  gradient_checkpointing: false
+  save_every: 1
+  log_every: 25
+
+lora:
+  target_modules: encoder,decoder,discriminator
+
+eval:
+  seed: 0

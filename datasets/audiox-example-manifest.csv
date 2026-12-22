@@ -1,0 +1,2 @@
+audio_path,caption,video_path,audio_condition_path
+audiox-example.wav,"A short synthetic harmonic tone used as an AudioX training example",,

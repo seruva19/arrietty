@@ -1,0 +1,38 @@
+project_name: phraseldm-local-lora
+output_dir: outputs/phraseldm
+run_mode: train
+dataset:
+  manifest_csv: datasets/phraseldm-latents.csv
+phraseldm:
+  source_dir: vendor/PhraseLDM_code
+  model_dir: checkpoints/phraseldm/phrase-ldm-uncond
+  vae_dir: checkpoints/phraseldm/phrase-vae
+  tokenizer_dir: checkpoints/phraseldm/phrase-vae-tokenizer
+  latent_column: latent_path
+  midi_column: midi_path
+  # Set true only for phrase-segmented C-major/A-minor MIDI within the POP909-style contract.
+  midi_key_normalized: false
+  latent_scale: 0.7590118646621704
+  bars: 64
+  section_string: ""
+  inference_steps: 1000
+  num_outputs: 1
+trainer:
+  backend: phraseldm
+  model_variant: uncond
+  checkpoints_dir: checkpoints/phraseldm
+  device: cuda
+  precision: fp32
+  epochs: 3
+  batch_size: 1
+  gradient_accumulation: 4
+  learning_rate: 0.0001
+  max_grad_norm: 1.0
+  auto_download_checkpoints: false
+lora:
+  rank: 8
+  alpha: 32
+  dropout: 0.05
+  target_modules: to_q,to_k,to_v,to_out.0
+eval:
+  seed: 42

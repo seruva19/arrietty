@@ -1,0 +1,19 @@
+project_name: hunyuanvideo_foley-fit
+output_dir: ../../outputs/hunyuanvideo_foley
+dataset:
+  manifest_csv: samples.csv
+trainer:
+  backend: hunyuanvideo_foley
+  model_variant: hunyuanvideo_foley_xxl
+  checkpoints_dir: ../../checkpoints/hunyuanvideo_foley
+  device: cpu
+  precision: fp32
+  epochs: 1
+  batch_size: 1
+  auto_download_checkpoints: false
+lora:
+  rank: 4
+  alpha: 4
+  target_modules: waveform_projection
+audio_midi:
+  engine: cpu

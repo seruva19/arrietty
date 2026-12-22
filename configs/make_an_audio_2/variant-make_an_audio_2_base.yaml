@@ -1,0 +1,20 @@
+project_name: make_an_audio_2-fit
+output_dir: ../../outputs/make_an_audio_2
+dataset:
+  manifest_csv: samples.csv
+trainer:
+  backend: make_an_audio_2
+  model_variant: make_an_audio_2_base
+  checkpoints_dir: ../../checkpoints/make_an_audio_2
+  device: cpu
+  precision: fp32
+  epochs: 4
+  learning_rate: 0.03
+  batch_size: 1
+  auto_download_checkpoints: false
+lora:
+  rank: 4
+  alpha: 4
+  target_modules: waveform_projection
+audio_midi:
+  engine: cpu

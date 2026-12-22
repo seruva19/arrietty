@@ -1,0 +1,20 @@
+@import "./styles/tokens.css";
+@import "./styles/score-editor.css";
+@import "./styles/layout.css";
+@import "./styles/workflow-tabs.css";
+@import "./styles/nodes.css";
+@import "./styles/node-smart.css";
+@import "./styles/node-preflight.css";
+@import "./styles/node-overview.css";
+@import "./styles/context.css";
+@import "./styles/connection-replacement.css";
+@import "./styles/template-browser.css";
+
+button:is(.studio-start-close, .drawer-close, .workflow-tab-close, .problems-close,
+  .node-delete, .node-collapse, .edge-action-btn, .error-toast-dismiss) {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  line-height: 0;
+  flex-shrink: 0;
+}

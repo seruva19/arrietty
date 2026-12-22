@@ -1,0 +1,113 @@
+project_name: FUTGA Training
+output_dir: ../../output/node-futga
+run_mode: train
+eval:
+  adapter_path: null
+  ar_adapter_path: null
+  nar_adapter_path: null
+  checkpoint_step: null
+  prompt_id: ''
+  lyrics: ''
+  style_prompt: ''
+  reference_audio: null
+  duration_seconds: 30.0
+  seed: 0
+  steps: 16
+  cfg_strength: 2.0
+  candidate_count: 1
+  compare_base: false
+  evaluate_saved_checkpoints: false
+  compare_base_once: true
+  seeds_per_prompt: 1
+  audio_output: null
+  output_policy: legacy_explicit
+dataset:
+  manifest_csv: ../../datasets/example-manifest.csv
+  dataset_json: null
+  yue_jsonl: null
+  tensor_dir: null
+  audio_dir: null
+  caption_column: caption
+  custom_tag: mystyle
+  tag_position: prepend
+  genre_ratio: 0
+  max_duration: 240.0
+  all_instrumental: true
+  preprocess_steps:
+  - type: dataset_validator
+    params:
+      target_backend: futga
+      check_files: true
+      fail_on_error: true
+      validation_only: false
+  snapshot_cache_dir: null
+  snapshot_reuse: true
+  snapshot_rebuild: false
+trainer:
+  checkpoints_dir: ../../checkpoints/futga
+  backend: futga
+  vendor_repo: null
+  model_variant: futga_7b
+  base_model: null
+  device: cpu
+  precision: fp32
+  batch_size: 1
+  gradient_accumulation: 1
+  epochs: 4
+  learning_rate: 0.02
+  warmup_steps: 100
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  optimizer_type: adamw
+  scheduler_type: cosine
+  gradient_checkpointing: true
+  offload_encoder: false
+  cfg_ratio: 0.15
+  save_every: 10
+  log_every: 10
+  log_heavy_every: 50
+  log_level: info
+  capture_system_stats: true
+  sample_every_n_epochs: 1
+  sample_subdir: samples
+  num_workers: 0
+  resume_from: null
+  resume_mode: native
+  auto_download_checkpoints: false
+  asset_offline_mode: false
+  quantization_mode: none
+  quantize_frozen_only: true
+  quantization_fail_if_unsupported: true
+  phase_offload_mode: none
+  phase_offload_fail_if_unsupported: true
+  block_swap_count: 0
+  block_swap_resident_blocks: -1
+  block_swap_resident_fraction: 1.0
+  block_swap_pin_memory: true
+  precompute_vae_latents: false
+  precompute_conditioning_embeddings: false
+  precompute_cache_dir: ../../cache/precompute
+  precompute_reuse: true
+  precompute_rebuild: false
+  offload_after_precompute: true
+  precompute_fail_if_unsupported: true
+  offload_encoder_fail_if_unsupported: true
+lora:
+  rank: 4
+  alpha: 4
+  dropout: 0.0
+  target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  attention_type: both
+  bias: none
+music_captioning:
+  engine: cpu
+  source_audio: null
+  native_checkpoint: null
+  precision: bf16
+  window_sec: 30.0
+  hop_sec: 25.0
+  full_song_mode: true

@@ -1,0 +1,31 @@
+project_name: folk-rnn-v2-cpu-example
+output_dir: ../../output/folkrnn-cpu-example
+eval:
+  seed: 20260926
+  adapter_path: null
+  compare_base: false
+dataset:
+  manifest_csv: null
+  preprocess_steps: []
+trainer:
+  backend: folkrnn
+  model_variant: folk-rnn-v2
+  checkpoints_dir: ../../checkpoints/folkrnn
+  device: cpu
+  precision: fp32
+  batch_size: 1
+  learning_rate: 0.0001
+  num_workers: 0
+  auto_download_checkpoints: false
+lora:
+  rank: 1
+  alpha: 1
+  dropout: 0.0
+folkrnn:
+  checkpoint_path: ../../checkpoints/folkrnn/folk-rnn-v2.pkl
+  abc_corpus_path: ../../datasets/folkrnn/cc0-example-v1.txt
+  prompt_abc: M:4/4 K:Cmaj
+  max_steps: 1
+  max_tokens: 4
+  temperature: 1.0
+  top_k: 8

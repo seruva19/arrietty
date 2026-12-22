@@ -1,0 +1,223 @@
+{
+  "version": 8,
+  "name": "Stable Audio 3 small-music-base Inference",
+  "nodes": [
+    {
+      "id": "model",
+      "type": "model_stable_audio3",
+      "params": {
+        "model_variant": "small-music-base",
+        "checkpoints_dir": "checkpoints/stable-audio-3",
+        "vendor_repo": "vendor/stable-audio-3"
+      },
+      "position": {
+        "x": 320.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "model-assets",
+      "type": "assets_stable_audio3",
+      "params": {
+        "download_checkpoints": true,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 620.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "runtime_stable_audio3",
+      "params": {
+        "auto_download_checkpoints": true,
+        "batch_size": 1,
+        "num_workers": 0
+      },
+      "position": {
+        "x": 920.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory"
+      ]
+    },
+    {
+      "id": "checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "Stable Audio 3 small-music-base Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "output/stable_audio3-example-lora/final_adapter",
+        "selected_checkpoint_step": 1
+      },
+      "position": {
+        "x": 2340.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "generation-prompt",
+      "type": "generation_prompt",
+      "params": {
+        "lyrics": "",
+        "style_prompt": "",
+        "duration_seconds": 30,
+        "seed": 0,
+        "steps": 16,
+        "cfg_strength": 2.0,
+        "candidate_count": 1
+      },
+      "position": {
+        "x": 920.0,
+        "y": 580.0
+      },
+      "hidden_fields": [
+        "lyrics"
+      ]
+    },
+    {
+      "id": "inference",
+      "type": "inference_stable_audio3",
+      "params": {
+        "compare_base": false,
+        "audio_output": "inference"
+      },
+      "position": {
+        "x": 1240.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "prompt",
+      "type": "stable_audio3_prompt",
+      "params": {
+        "prompt_column": "caption",
+        "fallback_prompt_column": "title",
+        "normalize_case": false
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "sa3-lora",
+      "type": "stable_audio3_lora",
+      "params": {
+        "adapter_type": "dora-rows",
+        "base_precision": "bf16",
+        "steps": 1000,
+        "demo_every": 500,
+        "seed": 42,
+        "exclude_modules": "seconds_total",
+        "svd_bases_path": ""
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 240.0
+      }
+    },
+    {
+      "id": "sa3-dataset",
+      "type": "stable_audio3_dataset",
+      "params": {
+        "materialize_mode": "symlink",
+        "logger": "csv"
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 420.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "inference",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "generation-prompt",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "generation"
+    },
+    {
+      "source": "prompt",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "prompt"
+    },
+    {
+      "source": "sa3-lora",
+      "source_port": "lora_policy",
+      "target": "inference",
+      "target_port": "lora_policy"
+    },
+    {
+      "source": "sa3-dataset",
+      "source_port": "preprocess",
+      "target": "inference",
+      "target_port": "preprocess"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "inference",
+      "target_port": "checkpoints"
+    }
+  ]
+}

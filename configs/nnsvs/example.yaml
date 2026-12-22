@@ -1,0 +1,45 @@
+project_name: nnsvs-voice
+output_dir: outputs/nnsvs
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path, label_path. One segment per row: a sung recording (WAV, resampled to 48 kHz if needed)
+  # and its phone-aligned HTS full-context labels in Sinsy's Japanese format (as ENUNU / NNSVS recipes produce them),
+  # at most 100 s (20,000 frames) each.
+  manifest_csv: datasets/example-manifest.csv
+
+nnsvs:
+  audio_column: audio_path
+  label_column: label_path
+
+  # --- generation ---
+  # MusicXML with Japanese kana lyrics (Sinsy makes the labels), or full-context .lab labels
+  score_path: ""
+  key_shift: 0
+  vuv_threshold: 0.3
+
+trainer:
+  backend: nnsvs
+  model_variant: nnsvs-canon-premium-v1
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/NNSVS
+  device: cuda
+  precision: fp32
+  epochs: 50
+  batch_size: 1
+  gradient_accumulation: 1
+  # The acoustic optimizer uses schedule-free RAdam with weight decay 1e-4 and
+  # gradient norm clipped at 3; this example sets the learning rate to 3e-4.
+  learning_rate: 0.0003
+  warmup_steps: 0
+  weight_decay: 0.0001
+  max_grad_norm: 3.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  target_modules: lf0_model,mgc_model,bap_model,vuv_model
+
+eval:
+  seed: 0

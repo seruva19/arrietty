@@ -1,0 +1,16 @@
+# Official indexes and dependency constraints for the ACE-Step PyTorch 2.7 runtime.
+index-strategy = "unsafe-first-match"
+constraint-dependencies = [
+  "torch==2.7.1+cu128",
+  "torchaudio==2.7.1+cu128",
+  "torchtune==0.6.1",
+]
+
+[[index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+
+[[index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true

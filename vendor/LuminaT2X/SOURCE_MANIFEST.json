@@ -1,0 +1,189 @@
+{
+  "files": [
+    {
+      "bytes": 1092,
+      "path": "LICENSE",
+      "sha256": "d736ee51c4e606dbbef7a000f464347e45cfbc922227036b354b52eff88128ad"
+    },
+    {
+      "bytes": 957,
+      "path": "UPSTREAM_NOTICE",
+      "sha256": "3efa1551cdb8897debbe6f8e580b8d42ef8c92428fcce6037fd065ff8f548372"
+    },
+    {
+      "bytes": 1852,
+      "path": "configs/lumina-text2music.yaml",
+      "sha256": "f67a513a341c470ab795a0299aebc2b8afcdbe6d09b0a0800b47c27ed3d6cc26"
+    },
+    {
+      "bytes": 14901,
+      "path": "demo_music.py",
+      "sha256": "a6f2cb376a228ad4f15f081876ca7e53e590905c1e33b367c2935b877fe2a9d3"
+    },
+    {
+      "bytes": 0,
+      "path": "models/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 31712,
+      "path": "models/autoencoder1d.py",
+      "sha256": "019aaf3dada4e378ced5e2309f545541bfea0ec0933f15a756651a35f668279a"
+    },
+    {
+      "bytes": 0,
+      "path": "models/diffusion/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1684,
+      "path": "models/diffusion/component.py",
+      "sha256": "3705f1c0b70b2a1892c724260346b27e26261167aaff0476ac6dc00bef8ff346"
+    },
+    {
+      "bytes": 13094,
+      "path": "models/diffusion/ddim.py",
+      "sha256": "2874c136b0c2868e6900970081ff23792f1000bc0b17a93bee48503ee7f11635"
+    },
+    {
+      "bytes": 70578,
+      "path": "models/diffusion/ddpm.py",
+      "sha256": "e6c0b21280c3bb9da8508d07406a42873fd5c40ab32a623c55b4c9b23cc71ae8"
+    },
+    {
+      "bytes": 47094,
+      "path": "models/diffusion/ddpm_audio.py",
+      "sha256": "dac8729c1d862dce0a8fa1194d0cd4f1ed5ef3a3e41ae9bb8d1eb1a72b84b0da"
+    },
+    {
+      "bytes": 0,
+      "path": "models/diffusion/distributions/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 3038,
+      "path": "models/diffusion/distributions/distributions.py",
+      "sha256": "74bc2b3ee7b4031bd3555d423a45f1805256e3e4326fa489597ca22c8baf5d8a"
+    },
+    {
+      "bytes": 3060,
+      "path": "models/diffusion/ema.py",
+      "sha256": "4c96ae15dafafeaa7028bbdd99c614e5706d2239556ad03ccb130a13a534904b"
+    },
+    {
+      "bytes": 25057,
+      "path": "models/diffusion/flag_large_dit.py",
+      "sha256": "5b7349f78721f98a96e74651f1be3c6aad555172e6f3497debbc50667a676062"
+    },
+    {
+      "bytes": 12172,
+      "path": "models/diffusion/util.py",
+      "sha256": "3a52592e6ab7e2dce20d4fd27706439ed3eba26d0801b7bd25cdbf40f73210e5"
+    },
+    {
+      "bytes": 12218,
+      "path": "models/encoders/CLAP/CLAPWrapper.py",
+      "sha256": "f39f1ec7e1b1c5c699da87fd1fdacd26b46a8a9d21d0e1c8a83c29b2fab8487f"
+    },
+    {
+      "bytes": 34,
+      "path": "models/encoders/CLAP/__init__.py",
+      "sha256": "a681e726c7a8adba50b089ed6cabbdbf6a27221c9b8bcd829e2020e61dcfe0a6"
+    },
+    {
+      "bytes": 6871,
+      "path": "models/encoders/CLAP/audio.py",
+      "sha256": "3e596617753acb82dbf483020fcada2db0d895ac963191ef758cbf9e4a3dc771"
+    },
+    {
+      "bytes": 3294,
+      "path": "models/encoders/CLAP/clap.py",
+      "sha256": "ab6fadf421999fa268e9336b130830239a11756d7ed84350ca58bbae8ebca232"
+    },
+    {
+      "bytes": 466,
+      "path": "models/encoders/CLAP/config.yml",
+      "sha256": "01fb123ecab58fb3fd962cf7e2c5b00474940ec55a69f2e0e6f4051e64d0d72d"
+    },
+    {
+      "bytes": 861,
+      "path": "models/encoders/CLAP/utils.py",
+      "sha256": "050ed50e2a9d89ca3a91cb8e13494c3113e46ab888eb273d9722af05a0f28384"
+    },
+    {
+      "bytes": 0,
+      "path": "models/encoders/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 7066,
+      "path": "models/encoders/modules.py",
+      "sha256": "796a5a80034d9569100297f4299180cce21e3b9861ee293ee901a0ffb4eecb5d"
+    },
+    {
+      "bytes": 3912,
+      "path": "models/lr_scheduler.py",
+      "sha256": "4a17d878cd2f37c6f8975c863c7d5cac7510af8dfb27bc96ce7d144b5f775262"
+    },
+    {
+      "bytes": 825,
+      "path": "models/safe_load.py",
+      "sha256": "7af010a4af8bf0522e6b68c8111f7fa50571795847fd444e910a8a34dc00d917"
+    },
+    {
+      "bytes": 4568,
+      "path": "models/util.py",
+      "sha256": "11d6569581bd0d5a9483b362845103ce21cf0d160d7889fd376999384fa8254e"
+    },
+    {
+      "bytes": 0,
+      "path": "models/vocoder/bigvgan/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 4635,
+      "path": "models/vocoder/bigvgan/activations.py",
+      "sha256": "4ab1632576fccb9675c3e06247b2525002079450409fc1b359e4359af761dcc9"
+    },
+    {
+      "bytes": 206,
+      "path": "models/vocoder/bigvgan/alias_free_torch/__init__.py",
+      "sha256": "32a5a409e58a48e8aa7349764ec9d236e89cd9f80319a53767f13f26d4cf51a0"
+    },
+    {
+      "bytes": 811,
+      "path": "models/vocoder/bigvgan/alias_free_torch/act.py",
+      "sha256": "897b06527d9d77a4054f106c9e736bab20496aa11d02e03d9e3283fd7c48a9da"
+    },
+    {
+      "bytes": 3443,
+      "path": "models/vocoder/bigvgan/alias_free_torch/filter.py",
+      "sha256": "bb3eecfd0296fa42ef4fc0ec39a79a8b78afa8d0adb2589432726a587d0b92f5"
+    },
+    {
+      "bytes": 1705,
+      "path": "models/vocoder/bigvgan/alias_free_torch/resample.py",
+      "sha256": "43d711dba13df19996bd20f4428b0e46ebcdb5ff33f3d26549be0da1c58c1249"
+    },
+    {
+      "bytes": 18615,
+      "path": "models/vocoder/bigvgan/models.py",
+      "sha256": "0b7d9e9c1e5ef4c5f12ee1b43199234daab9296bd735de1a8449c329234036fe"
+    },
+    {
+      "bytes": 143,
+      "path": "requirements.txt",
+      "sha256": "5660d83ca6438f77f090aba15c7a0da7d839309309d3cadc8ddcea4739aede5d"
+    },
+    {
+      "bytes": 253,
+      "path": "run_music.sh",
+      "sha256": "921076f6d4fcab5289f5bdeb549132d32097a46ac35d5a999a88de5985243029"
+    }
+  ],
+  "format": "arrietty-lumina-t2music-source-v1",
+  "license": "MIT",
+  "repository": "https://github.com/Alpha-VLLM/Lumina-T2X",
+  "revision": "1c606962f95899da711633ee3a333d21c753e2d9",
+  "subtree": "lumina_music/"
+}

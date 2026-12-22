@@ -1,0 +1,12 @@
+/* Only simplify edge effects. Zoom must not change node geometry or controls. */
+.semantic-overview .arrietty-edge-shadow,
+.semantic-overview .arrietty-edge-pulse,
+.canvas-stress-graph .arrietty-edge-shadow,
+.canvas-stress-graph .arrietty-edge-pulse {
+  display: none;
+}
+
+.canvas-stress-graph .node-card {
+  box-shadow: 0 4px 10px var(--node-shadow);
+  transition: none;
+}

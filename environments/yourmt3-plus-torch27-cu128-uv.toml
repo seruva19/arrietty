@@ -1,0 +1,16 @@
+# YourMT3+ runs in an isolated uv environment (GPL-3.0 upstream code, Apache-2.0 weights).
+index-strategy = "unsafe-first-match"
+constraint-dependencies = [
+  "torch==2.7.1+cu128",
+  "torchaudio==2.7.1+cu128",
+  "numpy==1.26.4",
+]
+
+[[index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+
+[[index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true

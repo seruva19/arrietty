@@ -1,0 +1,72 @@
+project_name: text2score-lora
+output_dir: outputs/text2score
+
+run_mode: train
+
+dataset:
+  # A plan and the score that realises it. Either column may hold the text inline or a
+  # path (.txt for the plan, .abc for the score).
+  manifest_csv: datasets/example-manifest.csv
+
+text2score:
+  plan_column: plan
+  abc_column: abc
+
+  # The plan to realise. Paste the block, or give a path to a .txt holding it. Upstream
+  # writes this with an LLM behind an OpenAI key; Arrietty takes the plan itself so no
+  # external service sits inside a run. The format is:
+  #
+  #   Total Measures: 8
+  #
+  #   Genre: classical piano
+  #
+  #   Instruments: Violins, Pan Flute
+  #
+  #   Measure: 1
+  #     Instruments: Violins
+  #     Pitch Range: 43-66
+  #     Note Density: Low
+  #     Tempo: 124 BPM
+  #     Time Signature: 4/4
+  #     Key Signature: -1
+  #     Chords: [0, 2, 6, 7]
+  #
+  # A plan over 4096 tokens is truncated silently, which costs its last measures.
+  plan: ""
+
+  # Top-k FIRST, then nucleus, then temperature - upstream's order, and the reverse of
+  # what its sibling models do. Not interchangeable: k-first keeps the nucleus of the
+  # top nine, p-first keeps the top nine of the nucleus.
+  top_k: 9
+  top_p: 0.9
+  temperature: 1.2
+  max_patch: 2048
+  scores: 1
+
+trainer:
+  backend: text2score
+  model_variant: text2score-finetune
+  checkpoints_dir: checkpoints
+  # Text2Score has no vendored tree of its own: its repository carries no licence, so
+  # the shared halves come from NotaGen, which is MIT.
+  vendor_repo: ../../vendor/NotaGen
+  device: cuda
+  precision: fp32
+  epochs: 4
+  batch_size: 1
+  gradient_accumulation: 8
+  learning_rate: 0.0001
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  # Both decoders are GPT-2 stacks. The frozen ModernBERT encoder calls its projections
+  # `Wqkv` and `Wo`, so this list cannot reach it - and the trainer checks.
+  target_modules: c_attn,c_proj
+
+eval:
+  seed: 0

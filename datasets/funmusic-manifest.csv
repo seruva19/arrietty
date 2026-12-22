@@ -1,0 +1,3 @@
+id,funmusic_parquet,split
+train-000,../data/funmusic/train/parquet/parquet_000000000.tar,train
+validation-000,../data/funmusic/validation/parquet/parquet_000000000.tar,validation

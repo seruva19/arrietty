@@ -1,0 +1,24 @@
+aws:
+  dora_dir: ${oc.env:AUDIOCRAFT_DORA_DIR,./outputs}
+  partitions:
+    global: ${oc.env:AUDIOCRAFT_SLURM_PARTITION,debug}
+    team: ${oc.env:AUDIOCRAFT_SLURM_PARTITION,debug}
+  reference_dir: ${oc.env:AUDIOCRAFT_REFERENCE_DIR,./reference}
+fair:
+  dora_dir: ${oc.env:AUDIOCRAFT_DORA_DIR,./outputs}
+  partitions:
+    global: ${oc.env:AUDIOCRAFT_SLURM_PARTITION,debug}
+    team: ${oc.env:AUDIOCRAFT_SLURM_PARTITION,debug}
+  reference_dir: ${oc.env:AUDIOCRAFT_REFERENCE_DIR,./reference}
+darwin:
+  dora_dir: /tmp/audiocraft_${oc.env:USER}
+  partitions:
+    global: debug
+    team: debug
+  reference_dir: /tmp
+rsc:
+  dora_dir: ${oc.env:AUDIOCRAFT_DORA_DIR,./outputs}
+  partitions:
+    global: ${oc.env:AUDIOCRAFT_SLURM_PARTITION,debug}
+    team: ${oc.env:AUDIOCRAFT_SLURM_PARTITION,debug}
+  reference_dir: ${oc.env:AUDIOCRAFT_REFERENCE_DIR,./reference}

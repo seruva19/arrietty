@@ -1,0 +1,51 @@
+project_name: stylesinger-voice
+output_dir: outputs/stylesinger
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path, phones, phone_durations, notes, note_durations, note_types.
+  # 48 kHz Chinese singing; every list space-separated with one entry per phone (GTSinger's annotations fit directly:
+  # ph, ph_durs, ep_pitches, ep_notedurs, ep_types). Phones may use GTSinger's spelling (a_zh, <AP>, <SP>).
+  manifest_csv: datasets/example-manifest.csv
+
+stylesinger:
+  audio_column: audio_path
+  phones_column: phones
+  phone_durations_column: phone_durations
+  notes_column: notes
+  note_durations_column: note_durations
+  note_types_column: note_types
+  # harvest (pyworld); upstream's parselmouth is GPL-3.0 and is not a dependency
+  f0_extractor: harvest
+
+  # --- generation: the recording whose timbre and style to sing in, and the score (one entry per phone) ---
+  reference_path: ""
+  phones: ""
+  notes: ""
+  note_durations: ""
+  note_types: ""
+  pitch_shift: 0
+
+trainer:
+  backend: stylesinger
+  model_variant: stylesinger-zh
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/StyleSinger
+  device: cuda
+  precision: fp32
+  epochs: 10
+  batch_size: 8
+  gradient_accumulation: 1
+  learning_rate: 0.0001
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: the acoustic model is fine-tuned whole. Recorded for the adapter summary.
+  target_modules: acoustic_model
+
+eval:
+  seed: 0

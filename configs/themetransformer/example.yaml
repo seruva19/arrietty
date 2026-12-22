@@ -1,0 +1,55 @@
+project_name: themetransformer-lora
+output_dir: outputs/themetransformer
+
+run_mode: train
+
+dataset:
+  # A column of paths to theme-annotated MIDI. Training needs POP909 structure: tracks
+  # named MELODY, BRIDGE and PIANO, plus exactly one named "theme info track" whose
+  # notes mark where the theme recurs.
+  manifest_csv: datasets/example-manifest.csv
+
+themetransformer:
+  midi_column: midi_path
+  max_length: 512
+
+  # The theme to develop. Unlike a training file, this needs no annotation track - the
+  # motif is read from its first track.
+  theme_midi: ""
+  # 0 means "look the theme's filename up in the table shipped with the weights", which
+  # only answers for upstream's own POP909 themes. Set it for anything else.
+  tempo: 0
+  bars: 32
+
+  # Grammar-invalid tokens are masked before temperature and nucleus sampling.
+  # The legacy rejection_budget name limits consecutive non-Bar tokens and resets
+  # at each Bar; reaching the limit stops generation with an error.
+  temperature: 1.2
+  top_p: 0.9
+  rejection_budget: 1024
+
+trainer:
+  backend: themetransformer
+  model_variant: themetransformer-ep2311
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/ThemeTransformer
+  device: cuda
+  precision: fp32
+  epochs: 8
+  batch_size: 2
+  gradient_accumulation: 4
+  learning_rate: 0.0002
+  max_grad_norm: 3.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  # `nn.MultiheadAttention` fuses query, key and value into one Parameter, so there is
+  # no q_proj here; PEFT adapts the module itself, including its nested out_proj.
+  target_modules: self_attn,multihead_attn,linear1,linear2
+
+eval:
+  seed: 1000

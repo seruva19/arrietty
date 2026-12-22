@@ -1,0 +1,65 @@
+# heartlib (HeartMuLa) LoRA training example.
+#
+# Environment / prerequisites:
+#   * vendor/heartlib present (included upstream snapshot).
+#   * HeartMuLa base checkpoints under checkpoints/heartlib/.
+#   * The official HeartCodec encoder converts each manifest audio_path into
+#     genuine eight-codebook targets. Exact precomputed token files remain supported.
+#   * A CUDA GPU with bf16 support.
+#
+# Dataset columns: id, split, audio_path, tags, lyrics.
+
+project_name: heartlib-example
+output_dir: ../../output/heartlib-example
+
+dataset:
+  manifest_csv: ../../datasets/example-manifest.csv
+  max_duration: 120
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.1
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+  attention_type: both
+  bias: none
+
+trainer:
+  backend: heartlib
+  vendor_repo: ../../vendor/heartlib
+  checkpoints_dir: ../../checkpoints/heartlib
+  model_variant: heartmula_3b
+  device: cuda
+  precision: bf16
+  batch_size: 1
+  gradient_accumulation: 4
+  epochs: 3
+  learning_rate: 1.0e-4
+  warmup_steps: 10
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  optimizer_type: adamw
+  scheduler_type: cosine
+  save_every: 1
+  log_every: 1
+  num_workers: 0
+  auto_download_checkpoints: true
+  precompute_vae_latents: true
+  precompute_conditioning_embeddings: false
+  precompute_cache_dir: ../../cache/precompute
+  precompute_reuse: true
+  precompute_rebuild: false
+  offload_after_precompute: true
+
+heartlib:
+  tags_column: tags
+  lyrics_column: lyrics
+  version: "3B"
+  max_audio_length_ms: 120000
+  temperature: 1.0
+  topk: 50
+  cfg_scale: 1.5
+  token_source: official_encoder
+  token_column: heartcodec_tokens
+  token_provenance: HeartCodec-oss-encoder@92ca812778d7c4278f768de3ce06b7d62aa129dd
+  scheduled_sampling_max_probability: 0.0

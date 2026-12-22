@@ -1,0 +1,17 @@
+project_name: muq-fit
+output_dir: ../../outputs/muq
+dataset:
+  manifest_csv: samples.csv
+trainer:
+  backend: muq
+  model_variant: muq_large_msd
+  checkpoints_dir: ../../checkpoints/muq
+  device: cpu
+  precision: fp32
+  epochs: 1
+  batch_size: 1
+  auto_download_checkpoints: false
+lora:
+  rank: 4
+  alpha: 4
+  target_modules: music_projection

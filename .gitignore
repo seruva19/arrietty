@@ -1,0 +1,111 @@
+# Local environments and dependency trees
+/.venv/
+/venv/
+/env/
+node_modules/
+
+# Secrets and machine-local configuration. Commit only explicit *.example files.
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Training inputs, downloaded weights, caches, and generated runs
+/datasets/**
+!/datasets/LICENSE
+!/datasets/README.md
+!/datasets/example-manifest.csv
+!/datasets/funmusic-manifest.csv
+!/datasets/audiox-example-manifest.csv
+!/datasets/audiox-example.wav
+!/datasets/folkrnn/
+!/datasets/folkrnn/cc0-example-v1.txt
+/checkpoints/
+/output/
+/outputs/
+/runs/
+/.arrietty/
+/artifacts/
+/.artifacts/
+/cache/
+/.cache/
+/.tmp
+/.tmp-*
+/.tmp_*
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.onnx
+*.gguf
+
+# Python caches, test output, and packaging output
+__pycache__/
+*.py[cod]
+*$py.class
+/.pytest_cache/
+/.mypy_cache/
+/.ruff_cache/
+/.coverage
+/.coverage.*
+/htmlcov/
+coverage.xml
+*.egg-info/
+/.eggs/
+/dist/
+/build/
+
+# Temporary frontend build output. The production bundle under `web/` is
+# committed so a source checkout and sdist can serve the UI without Node.js.
+/frontend/dist/
+
+# vendor/ holds permitted upstream source snapshots and explicitly provisioned
+# local source. Shao publishes no source-code license, so its user-owned checkout
+# must never enter this repository.
+/vendor/Shao/
+/vendor/HQSVC/
+/vendor/SongEcho/
+/vendor/YingMusicSingerV1/
+/vendor/Tango/
+# Nested git metadata, model weights, and large runtime assets also stay local.
+# Restore supported excluded assets with scripts/fetch_vendor_assets.py.
+vendor/**/.git/
+vendor/**/.git_disabled/
+vendor/**/*.pth
+vendor/**/*.bin
+# Polyphone-BERT g2p models shipped by DiffRhythm and DiffRhythm2 (~75 MB each).
+vendor/**/*.onnx
+# YuE audio codec checkpoints (multi-GB once downloaded)
+vendor/YuE/inference/xcodec_mini_infer/final_ckpt/*
+!vendor/YuE/inference/xcodec_mini_infer/final_ckpt/config.yaml
+vendor/YuE/inference/xcodec_mini_infer/semantic_ckpts/**
+!vendor/YuE/inference/xcodec_mini_infer/semantic_ckpts/hf_1_325000/
+vendor/YuE/inference/xcodec_mini_infer/semantic_ckpts/hf_1_325000/*
+!vendor/YuE/inference/xcodec_mini_infer/semantic_ckpts/hf_1_325000/config.json
+!vendor/YuE/inference/xcodec_mini_infer/semantic_ckpts/hf_1_325000/preprocessor_config.json
+
+# Local development state and tool metadata
+STATE.md
+STATE_TRACE.md
+STATE_ARCHIVE.md
+/.private/
+/studio_uploads/
+.dev-history/
+.agents/
+.codex/
+.claude/
+docs/internal/**
+# Editors, operating-system metadata, and logs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log
+*.log.*
+
+# Local preparation plans and development artifacts
+/.dev/

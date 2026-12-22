@@ -1,0 +1,9 @@
+# Official PyTorch CUDA 12.4 wheels for the Moonbeam managed environment.
+constraint-dependencies = [
+  "torch==2.6.0+cu124",
+  "torchaudio==2.6.0+cu124",
+]
+
+[[index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"

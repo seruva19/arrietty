@@ -1,0 +1,6 @@
+# Isolated exact extras whose DAC/audiotools stack declares protobuf<3.20.
+# TensorBoard must stay on a release line compatible with protobuf<3.20.
+override-dependencies = [
+  "protobuf>=3.9.2,<3.20",
+  "tensorboard>=2.10,<2.12",
+]

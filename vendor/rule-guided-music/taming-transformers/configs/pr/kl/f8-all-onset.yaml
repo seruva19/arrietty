@@ -1,0 +1,15 @@
+model:
+  params:
+    embed_dim: 4
+    ddconfig:
+      double_z: true
+      z_channels: 4
+      resolution: 128
+      in_channels: 3
+      out_ch: 3
+      ch: 128
+      ch_mult: [1,2,2,4]  # num_down = len(ch_mult)-1, f = 2^num_down
+      num_res_blocks: 2
+      attn_resolutions: [] # this needs to be the last layer
+      dropout: 0.0
+

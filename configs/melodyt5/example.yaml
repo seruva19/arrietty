@@ -1,0 +1,61 @@
+project_name: melodyt5-lora
+output_dir: outputs/melodyt5
+
+run_mode: train
+
+dataset:
+  # Score-to-score pairs. Each row has an input score, the output it should become, and
+  # the task that names the transformation. Either column may hold ABC inline or a path
+  # to a .abc file.
+  manifest_csv: datasets/example-manifest.csv
+
+melodyt5:
+  input_column: input
+  output_column: output
+  task_column: task
+
+  # One of: cataloging, generation, harmonization, melodization, segmentation,
+  # transcription, variation. The name is tokenised as ordinary text and goes on the
+  # first line of the input, so a misspelling conditions on nothing rather than erroring.
+  task: variation
+
+  # The score to transform: ABC inline, or a path ending in .abc.
+  input_abc: ""
+
+  # What the decoder starts from. May be empty for generation and variation. It must not
+  # end mid-bar - the bar split drops a trailing fragment silently. For harmonization and
+  # segmentation it must start with an `E:` line: the input side opens with its %%task
+  # marker, and the copy aligns the two sides by patch index.
+  output_prefix: ""
+
+  # Nucleus, then top-k, then temperature - upstream's order and upstream's defaults.
+  # 2.6 is hot, and deliberate: the released weights were tuned with it.
+  top_p: 0.8
+  top_k: 8
+  temperature: 2.6
+  max_patch: 128
+  tunes: 1
+
+trainer:
+  backend: melodyt5
+  model_variant: melodyt5-base
+  checkpoints_dir: checkpoints
+  device: cuda
+  precision: fp32
+  epochs: 8
+  batch_size: 2
+  gradient_accumulation: 4
+  learning_rate: 0.0002
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  # Every stack is a GPT-2, so the projections are the Conv1D layers.
+  target_modules: c_attn,c_proj
+
+eval:
+  seed: 0

@@ -1,0 +1,54 @@
+# MusiConGen rank-8 LoRA example. The released checkpoint and derivatives are
+# non-commercial (CC-BY-NC-4.0 effective terms).
+
+project_name: musicon-gen-example
+output_dir: ../../output/musicon-gen-example
+
+dataset:
+  manifest_csv: ../../datasets/musicon-gen-manifest.csv
+  max_duration: 30
+
+lora:
+  rank: 8
+  alpha: 16
+  dropout: 0.0
+  # The native backend parametrizes packed in_proj_weight directly; these are
+  # architecture labels, not ordinary PEFT module-name targets.
+  target_modules: [self_attn.in_proj_weight, self_attn.out_proj, linear1, linear2]
+
+trainer:
+  backend: musicon_gen
+  vendor_repo: ../../vendor/MusiConGen
+  checkpoints_dir: ../../checkpoints/musicon_gen
+  model_variant: musicongen
+  device: cuda
+  precision: bf16
+  batch_size: 1
+  gradient_accumulation: 8
+  epochs: 8
+  learning_rate: 1.0e-4
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  save_every: 1
+  log_every: 1
+  sample_every_n_epochs: 1
+  sample_subdir: samples
+  num_workers: 0
+  auto_download_checkpoints: true
+
+eval:
+  seed: 17
+  style_prompt: melodic electronic pop with a steady groove
+
+musicon_gen:
+  caption_column: caption
+  chord_column: chords
+  chord_path_column: chord_path
+  beat_path_column: beats_path
+  bpm_column: bpm
+  meter_column: meter
+  duration_seconds: 30
+  temperature: 1.0
+  top_k: 250
+  top_p: 0.0
+  guidance_scale: 3.0

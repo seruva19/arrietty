@@ -1,0 +1,19 @@
+# PyTorch CUDA 12.8 wheels plus a deterministic MPI runtime for Rule-Guided Music.
+index-strategy = "unsafe-first-match"
+constraint-dependencies = [
+  "torch==2.7.1+cu128",
+  "torchaudio==2.7.1+cu128",
+  "torchvision==0.22.1+cu128",
+  "numpy==1.26.0",
+  "mpi4py==4.1.2",
+  "mpich==5.0.2; sys_platform == 'linux'",
+]
+
+[[index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+
+[[index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true

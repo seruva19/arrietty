@@ -1,0 +1,15 @@
+project_name: basic_pitch-fit
+output_dir: ../../outputs/basic_pitch
+dataset:
+  manifest_csv: samples.csv
+trainer:
+  backend: basic_pitch
+  model_variant: basic_pitch_icassp2022
+  checkpoints_dir: ../../checkpoints/basic_pitch
+  device: cpu
+  precision: fp32
+  epochs: 1
+  batch_size: 1
+  auto_download_checkpoints: false
+lora:
+  target_modules: output_calibration

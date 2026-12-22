@@ -1,0 +1,66 @@
+project_name: ming-omni-tts-music
+output_dir: outputs/ming_omni_tts
+
+run_mode: train
+
+dataset:
+  # Columns: audio_path, and for music genre / mood / instrument / theme (upstream's structured description; the clip's
+  # own length is written as its Duration) or a caption; for sound, a caption. A task column (music / sound) may mark
+  # rows; otherwise default_task applies. Upstream's categories are Chinese, e.g. instrument 架子鼓 (drum kit),
+  # 电吉他 (electric guitar), 合成拨弦 (synth pluck); genre 流行摇滚 (pop rock), 电子舞曲 (EDM); mood 快乐 (happy).
+  manifest_csv: datasets/example-manifest.csv
+
+ming_omni_tts:
+  audio_column: audio_path
+  caption_column: caption
+  genre_column: genre
+  mood_column: mood
+  instrument_column: instrument
+  theme_column: theme
+  task_column: task
+  default_task: music
+  max_seconds: 30.0
+  # cross-entropy on the stop head at the final patch (upstream releases no trainer; the flow loss is its own)
+  stop_loss_weight: 1.0
+
+  # --- generation ---
+  task: music
+  genre: 电子舞曲
+  mood: 自信 / 坚定
+  instrument: 架子鼓
+  theme: 节日
+  # written into the description; the release ends near 30 s and 60 s when asked, but runs on past short values
+  seconds: 30
+  caption: ""
+  max_steps: 400
+  # empty: upstream's per-task defaults (music cfg 2.0 / sigma 0.25 / temperature 0; sound 4.5 / 0.3 / 2.5)
+  cfg:
+  sigma:
+  temperature:
+
+trainer:
+  backend: ming_omni_tts
+  model_variant: ming-omni-tts-0.5b
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/MingOmniTTS
+  device: cuda
+  precision: bf16
+  epochs: 10
+  batch_size: 2
+  gradient_accumulation: 1
+  learning_rate: 0.0001
+  warmup_steps: 0
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 16
+  dropout: 0.0
+  # attention of the Qwen2.5 LLM and of the DiT flow head and patch aggregator; the audio VAE is never adapted
+  target_modules: q_proj,k_proj,v_proj,o_proj,to_q,to_k,to_v,to_out.0
+
+eval:
+  seed: 0

@@ -1,0 +1,121 @@
+project_name: MuLaCover LoRA Training
+output_dir: ../../output/node-mulacover
+run_mode: train
+dataset:
+  manifest_csv: ../../datasets/mulacover/train.csv
+  max_duration: 41
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, output_proj]
+  attention_type: both
+  bias: none
+eval:
+  adapter_path: null
+  ar_adapter_path: null
+  nar_adapter_path: null
+  checkpoint_step: null
+  prompt_id: ''
+  lyrics: ''
+  style_prompt: ''
+  duration_seconds: 30.0
+  seed: 42
+  steps: 16
+  cfg_strength: 2.0
+  candidate_count: 1
+  compare_base: true
+  evaluate_saved_checkpoints: false
+  compare_base_once: true
+  seeds_per_prompt: 1
+  audio_output: ../../output/mulacover.wav
+trainer:
+  checkpoints_dir: ../../checkpoints/mulacover
+  backend: mulacover
+  vendor_repo: null
+  model_variant: mulacover-4b
+  base_model: null
+  device: cuda
+  precision: bf16
+  batch_size: 1
+  gradient_accumulation: 8
+  epochs: 3
+  learning_rate: 0.0001
+  warmup_steps: 0
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  optimizer_type: adamw
+  scheduler_type: cosine
+  gradient_checkpointing: true
+  offload_encoder: false
+  cfg_ratio: 0.15
+  save_every: 1
+  log_every: 1
+  log_heavy_every: 1
+  log_level: info
+  capture_system_stats: true
+  sample_every_n_epochs: 1
+  sample_subdir: samples
+  num_workers: 0
+  resume_from: null
+  auto_download_checkpoints: false
+  asset_offline_mode: false
+  quantization_mode: none
+  quantize_frozen_only: true
+  quantization_fail_if_unsupported: true
+  phase_offload_mode: none
+  phase_offload_fail_if_unsupported: true
+  block_swap_count: 0
+  block_swap_resident_blocks: -1
+  block_swap_resident_fraction: 1.0
+  block_swap_pin_memory: true
+  precompute_vae_latents: false
+  precompute_conditioning_embeddings: false
+  precompute_cache_dir: ../../cache/precompute
+  precompute_reuse: true
+  precompute_rebuild: false
+  offload_after_precompute: true
+  precompute_fail_if_unsupported: true
+mulacover:
+  source_dir: ../../vendor/MuLaCover
+  checkpoint_root: ../../checkpoints/mulacover
+  heartcodec_source_dir: ../../vendor/heartlib
+  heartcodec_encoder_dir: ../../checkpoints/mulacover/HeartCodec-oss-encoder
+  token_source: exact
+  audio_column: audio_path
+  audio_tokens_column: audio_tokens_path
+  lyrics_column: lyrics
+  tags_column: tags
+  conditioning_source: midi
+  melody_midi_column: melody_midi
+  chord_midi_column: chord_midi
+  drum_midi_column: ''
+  reference_audio_column: reference_audio
+  max_training_frames: 512
+  conditioning_mode: midi
+  ref_audio: null
+  melody_midi: ../../datasets/mulacover/melody.mid
+  chord_midi: ../../datasets/mulacover/chords.mid
+  drum_midi: null
+  bpm: null
+  lyrics: '[Verse]
+
+    Write one lyric line per line.
+
+
+    [Chorus]
+
+    Preserve section breaks.'
+  tags: topic:[Longing]; genre:[country]; instrument:[Strings,acoustic guitar]; mood:[hopeful]
+  symbolic_save_dir: null
+  output_audio: ../../output/mulacover.wav
+  model_device: null
+  codec_device: null
+  qwen_device: null
+  transcriptor_device: null
+  max_audio_length_ms: 300000
+  temperature: 1.0
+  topk: 250
+  cfg_scale: 1.5
+  lazy_load: true
+  verify_checksums: true

@@ -1,0 +1,64 @@
+project_name: arrietty-musemorphose
+output_dir: ../../output/musemorphose
+run_mode: train
+
+dataset:
+  # One row per REMI piece: a pickle holding (bar_positions, events). MIDI is not
+  # accepted - upstream ships no MIDI-to-REMI encoder, and its chord events come from
+  # a recogniser that was never released.
+  manifest_csv: ../../datasets/example-manifest.csv
+
+musemorphose:
+  remi_column: remi_path
+  # Defaults to pickles/remi_vocab.pkl inside the vendored source when left empty.
+  vocab_path: ""
+  max_bars: 16
+  enc_seqlen: 128
+  dec_seqlen: 1280
+
+  # This is a VAE. With beta pinned high from step one the latent collapses, the
+  # decoder goes unconditional, and the reconstruction loss still falls - the run looks
+  # healthy while the attribute control stops working.
+  kl_max_beta: 0.01
+  kl_cycle_steps: 8000
+  no_kl_steps: 2000
+  free_bit_lambda: 0.25
+  constant_kl: false
+
+  # The style knob. Both are bar-level classes 0-7; -1 keeps the value measured from
+  # the source bar, which makes generation a plain reconstruction.
+  rhythm_class: -1
+  polyphony_class: -1
+  temperature: 1.2
+  top_p: 0.9
+  soundfont_path: ""
+
+trainer:
+  backend: musemorphose
+  model_variant: musemorphose-base
+  checkpoints_dir: ../../checkpoints/musemorphose
+  vendor_repo: ../../vendor/MuseMorphose
+  device: cuda
+  precision: fp32
+  epochs: 4
+  batch_size: 4
+  gradient_accumulation: 1
+  learning_rate: 0.0001
+  weight_decay: 0.01
+  # Upstream clips at 0.5; the VAE is sensitive to larger steps early on.
+  max_grad_norm: 0.5
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  # Attention is nn.MultiheadAttention with a fused in_proj_weight, so q/k/v cannot be
+  # targeted. These three are what PEFT can actually reach.
+  target_modules: out_proj,linear1,linear2
+
+eval:
+  seed: 0
+  adapter_path: ../../output/musemorphose/final_adapter
+  audio_output: ../../output/musemorphose/sample.wav

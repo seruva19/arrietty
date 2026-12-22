@@ -1,0 +1,296 @@
+{
+ "commit": "86f18268117dde73bb274401c610e639e4a8fae1",
+ "files": {
+  "LICENSE": {
+   "bytes": 1067,
+   "sha256": "1265290fd05283ade80b96e9101fc5e71ed87ed984b36993eb88a8932674b26a"
+  },
+  "src/configs/data_config.yml": {
+   "bytes": 476,
+   "sha256": "96fb39e5dea66fd7ea8a65661c70ed8c6a9cd71d3d5aa7f710bcda1f6e339bb8",
+   "upstream_bytes": 581,
+   "upstream_sha256": "05968df0f43316dbd2aab72846c7153b4093486334883c1e9b21eb0258016a1c"
+  },
+  "src/configs/ezaudio-l.yml": {
+   "bytes": 1209,
+   "sha256": "99afde64d9a39022ce4f3bd668f2552ca93e38cf9f549953d3a2e0fd4b074d34"
+  },
+  "src/configs/opt_config.yml": {
+   "bytes": 305,
+   "sha256": "fd405b17d98f49e20735c1a889cc65dee924bcfaf3b21a32db31d6a7c4287703",
+   "upstream_bytes": 385,
+   "upstream_sha256": "05230bee8866bc878cd157b4d8ff29405ef73aa6e605a09fad7ad114a14c187c"
+  },
+  "src/dataset/audiocaps_v2.py": {
+   "bytes": 4186,
+   "sha256": "d25d7b29777737cefaebf3feac9a008891092ee44435fc8c490679683cb3447b",
+   "upstream_bytes": 4410,
+   "upstream_sha256": "99bc1b3c813bb8200b3337b18a2c4f864bfbbd1d2f66443e64cc4be923551a12"
+  },
+  "src/dataset/utils/tango_mix.py": {
+   "bytes": 2197,
+   "sha256": "65e3cf8e1a0faa2348df83ecd4b92832b1aeac0481735230866339595b6354d0"
+  },
+  "src/dataset/utils/wav_aug.py": {
+   "bytes": 3629,
+   "sha256": "d2388ce82e5424dcc04e55be3aefe2354307392b73028de32c470589a6afcf94"
+  },
+  "src/inference.py": {
+   "bytes": 7269,
+   "sha256": "c6ae529352e658e752093ee71168d507579d08fc61d3fb8954493fcf59370a66"
+  },
+  "src/inference_controlnet.py": {
+   "bytes": 5965,
+   "sha256": "6ce5ee0315756fbda4c30fd13b830b378d85cf889c04e9d6c255f8e7566b47f5"
+  },
+  "src/models/blocks.py": {
+   "bytes": 8323,
+   "sha256": "ad30ad69efb40eb426407a9a5388d0cb34024df8fbbcdd4ef318ebb4760203ed"
+  },
+  "src/models/conditioners.py": {
+   "bytes": 6810,
+   "sha256": "6d2d0e171b48760e6f9a501bf5638d6bb288a419b4df8b2460e643d7260e78af",
+   "upstream_bytes": 6940,
+   "upstream_sha256": "dc51dd27f146d7538acf7a70f4f9a36272f6d06ef51b2f7e94748e3fc12f32c8"
+  },
+  "src/models/conditions/__init__.py": {
+   "bytes": 42,
+   "sha256": "989884644b93595d4a0a0f8f7ae080954aef442126cc04408274552947153f0f"
+  },
+  "src/models/conditions/chroma.py": {
+   "bytes": 3396,
+   "sha256": "749e65d60e3089f9fe63661a936c2ed5a0f561283d7bfe8361b2e6592f620f68"
+  },
+  "src/models/conditions/condition_wrapper.py": {
+   "bytes": 1792,
+   "sha256": "1b1adfa36d2c496e07c17d905cb8d4922395eebd07a76834e6178e7e5e4a872e"
+  },
+  "src/models/conditions/energy.py": {
+   "bytes": 3042,
+   "sha256": "230fd55eb8166478f902dfdacddbb9310e0a9f5a4e4a50a0079818ed80a1f7ce",
+   "upstream_bytes": 3173,
+   "upstream_sha256": "b5458af8a92b0e730a6378dffa2e9d0ca0fc47b33213a8c07e02727f9391ff92"
+  },
+  "src/models/conditions/mbenergy.py": {
+   "bytes": 3600,
+   "sha256": "b092cef5cf8c9731d9eca130fae34a857732eb844df8eb65ef17e20a1fe7b4ef",
+   "upstream_bytes": 3732,
+   "upstream_sha256": "dc1ebf78116091c7b6a286525654178ad9870c404e38ce97817a78c4778bedc5"
+  },
+  "src/models/conditions/voice.py": {
+   "bytes": 1629,
+   "sha256": "a6c9479dcf5f39e59d45d661b305a0fb9f4c6d237d1c5f341be7e99b5cfff3ae"
+  },
+  "src/models/controlnet.py": {
+   "bytes": 13103,
+   "sha256": "367b34f13b03a00a88b5b8a9f4d2f08bf4460fb7de3fff76c34e5ba4bc485d57",
+   "upstream_bytes": 13181,
+   "upstream_sha256": "7d3b6961bb579901a1d471f64548684d2fb92a1c3cbf08bda48f08c086c2c414"
+  },
+  "src/models/udit.py": {
+   "bytes": 15272,
+   "sha256": "6d0949d2bed42c44347876321f97d3204a772307aab03027a20d58ff24c707ff",
+   "upstream_bytes": 15710,
+   "upstream_sha256": "752068181a790331a291c3589a956dd0b6d35e503c1d8e9205c01b73d7e59d71"
+  },
+  "src/models/utils/__init__.py": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "src/models/utils/attention.py": {
+   "bytes": 5407,
+   "sha256": "68437101fe8cbded9baef57375ffc9e98c4e8ee5ef5e3173bd7cd5c01e3e7862"
+  },
+  "src/models/utils/modules.py": {
+   "bytes": 12334,
+   "sha256": "8fde45edba85f6af304e3b8d8b280197fe50a6be9509e602c3aa8b9f0d03014a"
+  },
+  "src/models/utils/rotary.py": {
+   "bytes": 3319,
+   "sha256": "9411977556f852a8511dd16803a4aed90ca88c0ddbfad116d4439274e1fc2ba3",
+   "upstream_bytes": 3407,
+   "upstream_sha256": "f34428e313668e5c904e421ffc17f88ffc3a6aab40cd27e246325042c43804df"
+  },
+  "src/models/utils/span_mask.py": {
+   "bytes": 5470,
+   "sha256": "d56e039fb75d8782173a46576eb9c48718db18b1ebb505411cda0af6722d422b",
+   "upstream_bytes": 5632,
+   "upstream_sha256": "a9e9643a82c941108bb1fdcd923a1b8efe49d72536b3dce07477977cf03f1d65"
+  },
+  "src/models/utils/timm.py": {
+   "bytes": 4131,
+   "sha256": "07fc99752889bf3a1e03dfeafa8d86ea94c989405827c18141cae98166797ccd",
+   "upstream_bytes": 4491,
+   "upstream_sha256": "2dfa47ed40af4de1b5804ad8a5dd82cc158bbe42a8a211edfffbae5f73bc31e1"
+  },
+  "src/modules/autoencoder_wrapper.py": {
+   "bytes": 3114,
+   "sha256": "d66b6c2df07b8f401dbcf5107f9fbe054bbc69ec6a77a0be2a67fae568aaaa73"
+  },
+  "src/modules/clap_wrapper.py": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "src/modules/dac/__init__.py": {
+   "bytes": 309,
+   "sha256": "0771946f314a03d9bad076da3afd614a0dd5ae7a4b84076574d447a0fa137161",
+   "upstream_bytes": 307,
+   "upstream_sha256": "15575d30dc28e2ac6978b1c4f67b3b79a8e4198e1645ef7ccbfb2706b988b5fe"
+  },
+  "src/modules/dac/__main__.py": {
+   "bytes": 666,
+   "sha256": "94c3f738a79bdccaebfc1c92b015a46ddb9d9bbba1a41c29ef38d082b61dce6e"
+  },
+  "src/modules/dac/compare/__init__.py": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "src/modules/dac/compare/encodec.py": {
+   "bytes": 1592,
+   "sha256": "1d05139a912522dd7793142f1917914187d531f3c818635979841727ffbcf704"
+  },
+  "src/modules/dac/model/__init__.py": {
+   "bytes": 117,
+   "sha256": "19c5e09cc2236f7b32c3dcc4b8aaedf84e22bac100ddbd62fdd82b7bc702655b"
+  },
+  "src/modules/dac/model/base.py": {
+   "bytes": 9384,
+   "sha256": "2361726838faae352f1265d514e3e2f8d978a2b278dcf66bb5799dfbd2ba7b83"
+  },
+  "src/modules/dac/model/dac.py": {
+   "bytes": 11056,
+   "sha256": "4b60c1d9514d24242247d3f5f9acf65f82be2ccabb701aafcfcda88b286ca6e9"
+  },
+  "src/modules/dac/model/discriminator.py": {
+   "bytes": 7056,
+   "sha256": "2fa20d5955c2402dc7ee204e1d86275074c475203b0ece97aafc934aab9ff6e1"
+  },
+  "src/modules/dac/nn/__init__.py": {
+   "bytes": 63,
+   "sha256": "9c3815860820bc1ef0e10c71140c90634b9eeef2bbf2a00445763ed4552c149a"
+  },
+  "src/modules/dac/nn/layers.py": {
+   "bytes": 806,
+   "sha256": "f61aa8f12e2ee369d84d786f0ed44691ea9f83f53a38f8c4e6a409fb65bb5788",
+   "upstream_bytes": 809,
+   "upstream_sha256": "ec2649649d787b166a138d5ad9dcd585aeabbcd93670771b30cbbbab731c4b63"
+  },
+  "src/modules/dac/nn/loss.py": {
+   "bytes": 12042,
+   "sha256": "47900c21076f850bf07fa9aa8b8a66b53613801d9ca3861867c35b3a6c8b3e70"
+  },
+  "src/modules/dac/nn/quantize.py": {
+   "bytes": 9054,
+   "sha256": "f14a4089264f2e6bb582d887e34988ce21660a44ae306fd7bdb29c4b89eff572"
+  },
+  "src/modules/dac/utils/__init__.py": {
+   "bytes": 3283,
+   "sha256": "b8eada0202a6f8a55c8b11a02a8a711c5afaa3a0c7f97f3b73e79bd3e3191b70"
+  },
+  "src/modules/dac/utils/decode.py": {
+   "bytes": 2998,
+   "sha256": "8b64cc408e25f5b2dbab01cf787d456552901e887a88c8aae53ee3f6832bab17"
+  },
+  "src/modules/dac/utils/encode.py": {
+   "bytes": 3117,
+   "sha256": "6052fd02ba78c37401c2b5087a8b50ea9e2be806975c317ba8534cdfc47f0f4c"
+  },
+  "src/modules/stable_vae/__init__.py": {
+   "bytes": 1207,
+   "sha256": "44c7fbe3c0a7070665fc64e02f2a2823a5a073dde31de6431eb5b6123bafc012"
+  },
+  "src/modules/stable_vae/models/autoencoders.py": {
+   "bytes": 27259,
+   "sha256": "395a9c75797fa5d02f95eb062c266dd36efdb4604b4bc6e3cc9b2b6f5818af2e",
+   "upstream_bytes": 27956,
+   "upstream_sha256": "3b239d439e6b2c523379c5d3eb54d70ec3a2cee9109fa4dc97a77a1dc107a673"
+  },
+  "src/modules/stable_vae/models/blocks.py": {
+   "bytes": 11511,
+   "sha256": "6df3552fa20536f450bddc034e10b5bb193cbe59642a476619b2619bd5350207",
+   "upstream_bytes": 11629,
+   "upstream_sha256": "3f07c049d2122ebe38e52332d1ef2669fac22b0c5ae4cd6514983accf2d4bbd9"
+  },
+  "src/modules/stable_vae/models/bottleneck.py": {
+   "bytes": 9613,
+   "sha256": "60911d9e7f0fa9ac041282aa207b621ddbd60aea779567a48668cd161a0da962"
+  },
+  "src/modules/stable_vae/models/factory.py": {
+   "bytes": 6305,
+   "sha256": "f105f50d953174c15e3b9e40ef0eb44560d506a6ae1cb8076bb09c6bcf7f0bc0",
+   "upstream_sha256": "7409b3f4b790d82e838344dff531f2e2399eeea8139297d9b325f878b415f44a",
+   "upstream_bytes": 6303
+  },
+  "src/modules/stable_vae/models/nn/__init__.py": {
+   "bytes": 63,
+   "sha256": "9c3815860820bc1ef0e10c71140c90634b9eeef2bbf2a00445763ed4552c149a"
+  },
+  "src/modules/stable_vae/models/nn/layers.py": {
+   "bytes": 797,
+   "sha256": "f38664785402d6a5bf06620de16670501831437441498f4725e026d3453173d8",
+   "upstream_bytes": 809,
+   "upstream_sha256": "ec2649649d787b166a138d5ad9dcd585aeabbcd93670771b30cbbbab731c4b63"
+  },
+  "src/modules/stable_vae/models/nn/loss.py": {
+   "bytes": 12042,
+   "sha256": "47900c21076f850bf07fa9aa8b8a66b53613801d9ca3861867c35b3a6c8b3e70"
+  },
+  "src/modules/stable_vae/models/nn/quantize.py": {
+   "bytes": 9054,
+   "sha256": "f14a4089264f2e6bb582d887e34988ce21660a44ae306fd7bdb29c4b89eff572"
+  },
+  "src/modules/stable_vae/models/pretransforms.py": {
+   "bytes": 7729,
+   "sha256": "22c763d951a8fd327b71dc2c8d41fd621768ce207e1e0c3bd61bbb6993c6d990",
+   "upstream_bytes": 8436,
+   "upstream_sha256": "eb70ee1d2619c97777079a48346136e1504136a6b74e4dd08641b57fb8db0dd6"
+  },
+  "src/modules/stable_vae/models/utils.py": {
+   "bytes": 1505,
+   "sha256": "f8540d03db9cd4a20dc5e06a09eac678d07f5a762f90e211cf3ef47d8e9e30ae"
+  },
+  "src/train.py": {
+   "bytes": 14448,
+   "sha256": "eb805a81566b2e01ba448a5c0585023bdf75b7dd8db4c2603707ac4272e37b52",
+   "upstream_bytes": 14530,
+   "upstream_sha256": "fbdfc55ad06fc90d95f0c5e60d901cc054c451cbdb0068b07d9069442eea3bd6"
+  },
+  "src/utils/__init__.py": {
+   "bytes": 20,
+   "sha256": "a46f983d51b4809209eace31700cfd4bf0a7531a54733df7c25f5e3544a0c469"
+  },
+  "src/utils/utils.py": {
+   "bytes": 3103,
+   "sha256": "e887942c4ac59a2a2541436c265c44f28398d40922ae743b05c12e9682d7dc74"
+  }
+ },
+ "format": "arrietty-ezaudio-source-v1",
+ "license": "MIT",
+ "redistribution_modifications": {
+  "files": [
+   "src/configs/data_config.yml",
+   "src/configs/opt_config.yml",
+   "src/dataset/audiocaps_v2.py",
+   "src/models/conditioners.py",
+   "src/models/conditions/energy.py",
+   "src/models/conditions/mbenergy.py",
+   "src/models/controlnet.py",
+   "src/models/udit.py",
+   "src/models/utils/rotary.py",
+   "src/models/utils/span_mask.py",
+   "src/models/utils/timm.py",
+   "src/modules/dac/__init__.py",
+   "src/modules/dac/nn/layers.py",
+   "src/modules/stable_vae/models/autoencoders.py",
+   "src/modules/stable_vae/models/blocks.py",
+   "src/modules/stable_vae/models/factory.py",
+   "src/modules/stable_vae/models/nn/layers.py",
+   "src/modules/stable_vae/models/pretransforms.py",
+   "src/train.py"
+  ],
+  "reason": "Comment and documentation-string modifications; executable code is unchanged.",
+  "scope": "comments_and_documentation_strings"
+ },
+ "repo": "https://github.com/haidog-yaqub/EzAudio",
+ "tree_sha1": "b05063fe47db6235293d40dbbece7beba5eadd69"
+}

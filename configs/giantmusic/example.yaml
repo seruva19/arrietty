@@ -1,0 +1,43 @@
+project_name: giantmusic-lora
+output_dir: outputs/giantmusic
+
+run_mode: train
+
+dataset:
+  manifest_csv: datasets/example-manifest.csv
+
+giantmusic:
+  midi_column: midi_path
+  train_window: 1024
+  prime_midi: ""
+  prime_tokens: 1024
+  generate_tokens: 600
+  temperature: 0.9
+  top_p: 0.96
+  add_outro: false
+
+trainer:
+  backend: giantmusic
+  # giantmusic-medium writes duration-and-velocity before patch-and-pitch;
+  # giantmusic-medium-swapped the other way round. Same shape - the variant IS the order.
+  model_variant: giantmusic-medium
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/GiantMusicTransformer
+  device: cuda
+  precision: bf16
+  epochs: 4
+  batch_size: 1
+  gradient_accumulation: 8
+  learning_rate: 0.0001
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: to_q,to_k,to_v,to_out
+
+eval:
+  seed: 0

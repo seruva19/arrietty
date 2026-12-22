@@ -1,0 +1,59 @@
+project_name: freesvc-voice
+output_dir: outputs/freesvc
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path and, optionally, speaker and language. Clean singing of the target voice; clips are trimmed
+  # at 20 dB and must keep at least 0.4 s. FreeSVC's weights are CC BY-NC-SA 4.0: non-commercial use only.
+  manifest_csv: datasets/example-manifest.csv
+
+freesvc:
+  audio_column: audio_path
+  speaker_column: speaker
+  language_column: language
+  # the language id of clips whose language column is empty: chinese, dutch, english, french, german, italian,
+  # japanese, other, polish, portuguese or spanish ("other" is what the release used for vocal exercises)
+  language: english
+  # upstream crops every item to at most 128 frames (1.7 s at 24 kHz)
+  max_frames: 128
+
+  # --- generation ---
+  source_path: ""
+  # empty: the adapter voice's language, else `language`
+  source_language: ""
+  # target voice: a recording or a folder of them (at most 20, their embeddings averaged). Empty after a fine-tune uses
+  # the adapter's voice; empty without an adapter keeps the source's own voice.
+  reference_path: ""
+  speaker: ""
+  key_shift: 0.0
+  # multiplies the source pitch (upstream's --pitch-factor, whose default 0.9544 lowers it by 0.8 semitone)
+  pitch_factor: 1.0
+
+trainer:
+  backend: freesvc
+  model_variant: freesvc-g-0225000
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/FreeSVC
+  device: cuda
+  # float32 only (the precision field is not offered); upstream's fp16_run is off
+  precision: fp32
+  # config.yaml: 20 epochs at 2e-4, batch 128, decay 0.98 per epoch
+  epochs: 20
+  batch_size: 16
+  gradient_accumulation: 1
+  learning_rate: 0.0002
+  warmup_steps: 0
+  # AdamW's default, which upstream leaves in place
+  weight_decay: 0.01
+  # upstream computes the gradient norm but never clips
+  max_grad_norm: 0.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: the prior encoder, posterior encoder, flow and decoder are trained whole, as upstream trains them.
+  target_modules: enc_p,enc_q,flow,dec
+
+eval:
+  seed: 0

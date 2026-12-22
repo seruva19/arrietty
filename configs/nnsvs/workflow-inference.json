@@ -1,0 +1,212 @@
+{
+  "version": 8,
+  "name": "NNSVS Inference",
+  "nodes": [
+    {
+      "id": "model",
+      "type": "model_nnsvs",
+      "params": {
+        "model_variant": "nnsvs-canon-premium-v1",
+        "checkpoints_dir": "checkpoints/nnsvs",
+        "vendor_repo": "vendor/NNSVS"
+      },
+      "position": {
+        "x": 320.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "model-assets",
+      "type": "assets_nnsvs",
+      "params": {
+        "download_checkpoints": true,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 620.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "runtime_nnsvs",
+      "params": {
+        "device": "cuda",
+        "auto_download_checkpoints": true,
+        "batch_size": 1,
+        "gradient_accumulation": 1,
+        "epochs": 50,
+        "max_grad_norm": 1.0
+      },
+      "position": {
+        "x": 920.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "NNSVS Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "output/nnsvs-example-lora/final_adapter",
+        "selected_checkpoint_step": 1
+      },
+      "position": {
+        "x": 2340.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "generation-prompt",
+      "type": "generation_prompt",
+      "params": {
+        "lyrics": "",
+        "style_prompt": "",
+        "duration_seconds": 30,
+        "seed": 0,
+        "steps": 16,
+        "cfg_strength": 2.0,
+        "candidate_count": 1
+      },
+      "position": {
+        "x": 920.0,
+        "y": 580.0
+      },
+      "hidden_fields": [
+        "lyrics",
+        "style_prompt",
+        "duration_seconds",
+        "steps",
+        "cfg_strength",
+        "candidate_count"
+      ]
+    },
+    {
+      "id": "inference",
+      "type": "inference_nnsvs",
+      "params": {
+        "compare_base": false,
+        "audio_output": "inference"
+      },
+      "position": {
+        "x": 1240.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "data",
+      "type": "nnsvs_data",
+      "params": {
+        "audio_column": "audio_path",
+        "label_column": "label_path"
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "score",
+      "type": "nnsvs_score",
+      "params": {
+        "score_path": "",
+        "score": "",
+        "key_shift": 0,
+        "vuv_threshold": 0.3
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 260.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "inference",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "generation-prompt",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "generation"
+    },
+    {
+      "source": "data",
+      "source_port": "data",
+      "target": "inference",
+      "target_port": "data"
+    },
+    {
+      "source": "score",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "prompt"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "inference",
+      "target_port": "checkpoints"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+project_name: orpheus-lora
+output_dir: outputs/orpheus
+
+run_mode: train
+
+dataset:
+  # A column of paths to MIDI files. Multi-instrument files are the point; drums are
+  # kept on their own patch.
+  manifest_csv: datasets/example-manifest.csv
+
+orpheus:
+  midi_column: midi_path
+
+  # A MIDI file to continue, or empty to start from the start token.
+  prime_midi: ""
+  prime_tokens: 512
+  generate_tokens: 1024
+  # Nucleus first, then temperature - x-transformers' order.
+  temperature: 0.9
+  top_p: 0.96
+  # Place the outro token before generating so the model writes an ending.
+  add_outro: false
+
+trainer:
+  backend: orpheus
+  model_variant: orpheus-medium
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/Orpheus
+  device: cuda
+  precision: bf16
+  epochs: 4
+  batch_size: 1
+  gradient_accumulation: 8
+  learning_rate: 0.0001
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  # x-transformers' attention naming.
+  target_modules: to_q,to_k,to_v,to_out
+
+eval:
+  seed: 0

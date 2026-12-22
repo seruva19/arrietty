@@ -1,0 +1,112 @@
+project_name: SongGeneration
+output_dir: ../../output/node-songgeneration-v2
+run_mode: train
+eval:
+  adapter_path: null
+  ar_adapter_path: null
+  nar_adapter_path: null
+  checkpoint_step: null
+  prompt_id: training-review
+  lyrics: ''
+  style_prompt: ''
+  duration_seconds: 10.0
+  seed: 42
+  steps: 16
+  cfg_strength: 2.0
+  candidate_count: 1
+  compare_base: true
+  evaluate_saved_checkpoints: true
+  compare_base_once: true
+  seeds_per_prompt: 1
+  audio_output: ../../samples
+dataset:
+  manifest_csv: ../../datasets/example-manifest.csv
+  dataset_json: null
+  yue_jsonl: null
+  tensor_dir: null
+  audio_dir: null
+  caption_column: caption
+  custom_tag: mystyle
+  tag_position: prepend
+  genre_ratio: 0
+  max_duration: 270.0
+  all_instrumental: true
+  preprocess_steps:
+  - type: dataset_validator
+    params:
+      target_backend: songgeneration
+      check_files: true
+      fail_on_error: true
+      validation_only: false
+trainer:
+  checkpoints_dir: ../../checkpoints/songgeneration
+  backend: songgeneration
+  vendor_repo: ../../vendor/SongGeneration
+  model_variant: songgeneration_large
+  base_model: null
+  device: cuda
+  precision: bf16
+  batch_size: 1
+  gradient_accumulation: 8
+  epochs: 8
+  learning_rate: 0.0001
+  warmup_steps: 40
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  optimizer_type: adamw
+  scheduler_type: cosine
+  gradient_checkpointing: true
+  offload_encoder: false
+  cfg_ratio: 0.15
+  save_every: 1
+  log_every: 5
+  log_heavy_every: 25
+  log_level: info
+  capture_system_stats: true
+  sample_every_n_epochs: 1
+  sample_subdir: samples
+  num_workers: 0
+  resume_from: null
+  auto_download_checkpoints: true
+  asset_offline_mode: false
+  quantization_mode: int8
+  quantize_frozen_only: true
+  quantization_fail_if_unsupported: true
+  phase_offload_mode: none
+  phase_offload_fail_if_unsupported: true
+  block_swap_count: 0
+  block_swap_resident_blocks: -1
+  block_swap_resident_fraction: 1.0
+  block_swap_pin_memory: true
+  precompute_vae_latents: true
+  precompute_conditioning_embeddings: false
+  precompute_cache_dir: ../../cache/precompute/songgeneration
+  precompute_reuse: true
+  precompute_rebuild: false
+  offload_after_precompute: true
+  precompute_fail_if_unsupported: true
+lora:
+  rank: 32
+  alpha: 64
+  dropout: 0.1
+  target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+  attention_type: both
+  bias: none
+songgeneration:
+  description_column: descriptions
+  fallback_caption_column: caption
+  normalize_case: true
+  prompt_audio_column: prompt_audio_path
+  auto_prompt_column: auto_prompt_audio_type
+  prompt_seconds: 10.0
+  generate_type: mixed
+  use_flash_attn: false
+  low_mem: false
+  sample_dir: ../../output/node-songgeneration-v2/samples

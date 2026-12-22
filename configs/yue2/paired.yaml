@@ -1,0 +1,67 @@
+# Sequential YuE2 AR + NAR LoRA training. AR learns the semantic song plan;
+# NAR learns the acoustic timbre/texture. Each checkpoint and the final package
+# contain fixed ar_adapter/ and nar_adapter/ members with independent scales.
+project_name: yue2-paired-lora
+output_dir: ../../output/yue2-paired-lora
+dataset:
+  manifest_csv: ../../datasets/yue2/manifest.csv
+trainer:
+  backend: yue2
+  model_variant: YuE2-3B
+  vendor_repo: ../../vendor/YuE2
+  checkpoints_dir: ../../checkpoints/yue2
+  device: cuda
+  precision: bf16
+  epochs: 5
+  batch_size: 1
+  gradient_accumulation: 8
+  learning_rate: 0.0001
+  warmup_steps: 20
+  save_every: 1
+  auto_download_checkpoints: true
+lora:
+  # Paired mode uses the explicit AR and NAR branch settings below.
+  rank: 8
+  alpha: 8
+  dropout: 0.0
+  bias: none
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+yue2:
+  objective: paired
+  ar_rank: 8
+  ar_alpha: 8
+  ar_learning_rate: 0.0001
+  ar_steps: 1200
+  ar_target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  ar_manifest_csv: null  # optional track-level semantic manifest; null reuses dataset.manifest_csv
+  nar_rank: 32
+  nar_alpha: 48
+  nar_learning_rate: 0.0001
+  nar_steps: 1200
+  nar_target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  nar_manifest_csv: null  # optional clip-level acoustic manifest; null reuses dataset.manifest_csv
+  ar_scale: 0.5
+  nar_scale: 1.0
+  cot: "off"
+  max_length: 4096
+  gradient_checkpointing: true
+  # Optional: persist frozen AR attention KV by exact NAR conditioning window.
+  # Reuses AR computation; it does not offload AR model parameters from GPU.
+  nar_disk_kv_cache: false
+  vae_model: m-a-p/YuE2-Vae
+  semantic_encoder: mothersuperior-v9
+  nar_companion: none
+  validation_rows: 1
+  ode_steps: 32
+  min_new_tokens: 200
+  guidance_scale: 1.01
+eval:
+  # During generation, adapter_path may point at the bundle root. These optional
+  # member overrides can instead load either branch from a different package.
+  adapter_path: null
+  ar_adapter_path: null
+  nar_adapter_path: null
+  seed: 42
+  duration_seconds: 10
+  style_prompt: industrial rock
+  lyrics: ""

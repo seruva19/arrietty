@@ -1,0 +1,165 @@
+project_name: YuE
+output_dir: ../../output/node-yue-en-cot
+run_mode: train
+eval:
+  adapter_path: null
+  ar_adapter_path: null
+  nar_adapter_path: null
+  checkpoint_step: null
+  prompt_id: training-review
+  lyrics: ''
+  style_prompt: ''
+  duration_seconds: 10.0
+  seed: 42
+  steps: 16
+  cfg_strength: 2.0
+  candidate_count: 1
+  compare_base: true
+  evaluate_saved_checkpoints: true
+  compare_base_once: true
+  seeds_per_prompt: 1
+  audio_output: ../../samples
+dataset:
+  manifest_csv: ../../datasets/example-manifest.csv
+  dataset_json: null
+  yue_jsonl: ../../output/node-yue-en-cot/yue/jsonl/dataset.jsonl
+  tensor_dir: null
+  audio_dir: null
+  caption_column: caption
+  custom_tag: mystyle
+  tag_position: prepend
+  genre_ratio: 0
+  max_duration: 150.0
+  all_instrumental: true
+  preprocess_steps:
+  - type: dataset_validator
+    params:
+      target_backend: yue
+      check_files: true
+      fail_on_error: true
+      validation_only: false
+trainer:
+  checkpoints_dir: ../../checkpoints
+  backend: yue
+  vendor_repo: ../../vendor/YuE
+  model_variant: jp_kr_cot
+  base_model: m-a-p/YuE-s1-7B-anneal-jp-kr-cot
+  device: cuda
+  precision: bf16
+  batch_size: 1
+  gradient_accumulation: 8
+  epochs: 8
+  learning_rate: 0.0001
+  warmup_steps: 80
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  optimizer_type: adamw
+  scheduler_type: cosine
+  gradient_checkpointing: true
+  offload_encoder: false
+  cfg_ratio: 0.15
+  save_every: 2
+  log_every: 5
+  log_heavy_every: 25
+  log_level: info
+  capture_system_stats: true
+  sample_every_n_epochs: 1
+  sample_subdir: samples
+  num_workers: 0
+  resume_from: null
+  auto_download_checkpoints: true
+  asset_offline_mode: false
+  quantization_mode: none
+  quantize_frozen_only: true
+  quantization_fail_if_unsupported: true
+  phase_offload_mode: none
+  phase_offload_fail_if_unsupported: true
+  block_swap_count: 0
+  block_swap_resident_blocks: -1
+  block_swap_resident_fraction: 1.0
+  block_swap_pin_memory: true
+  precompute_vae_latents: false
+  precompute_conditioning_embeddings: false
+  precompute_cache_dir: ../../cache/precompute
+  precompute_reuse: true
+  precompute_rebuild: false
+  offload_after_precompute: true
+  precompute_fail_if_unsupported: true
+lora:
+  rank: 32
+  alpha: 64
+  dropout: 0.1
+  target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  attention_type: both
+  bias: none
+yue:
+  tokenizer_model: ../../vendor/YuE/inference/mm_tokenizer_v0.2_hf/tokenizer.model
+  mmap_dir: ../../output/node-yue-en-cot/yue/mmap
+  data_cache_dir: ../../output/node-yue-en-cot/yue/cache
+  model_cache_dir: ../../checkpoints/yue/.hf-cache
+  preprocess_mode: cot
+  audio_prompt_modes:
+  - dual
+  - inst
+  - vocal
+  - mixture
+  data_split: 900,50,50
+  sequence_length: 8192
+  train_iters: 150
+  reset_position_ids: false
+  reset_attention_mask: false
+  eod_mask_loss: false
+  enable_shuffle: false
+  workers: 4
+  partitions: 1
+  split_sentences: false
+  keep_newlines: false
+  append_eod: true
+  instruction: Generate music from the given lyrics segment by segment.
+  instruction_dropout_rate: 0.0
+  order: textfirst
+  use_token_level_interleave: true
+  keep_sequential_samples: true
+  audio_prompt_len: 30
+  min_icl_song_duration_sec: 40.0
+  id_columns:
+  - id
+  codec_columns:
+  - yue_codec_path
+  - codec_path
+  vocals_codec_columns:
+  - yue_vocals_codec_path
+  - vocals_codec_path
+  instrumental_codec_columns:
+  - yue_instrumental_codec_path
+  - instrumental_codec_path
+  duration_columns:
+  - yue_audio_length_sec
+  - audio_length_in_sec
+  - duration_sec
+  msa_json_columns:
+  - yue_msa_json
+  msa_path_columns:
+  - yue_msa_path
+  segmented_lyrics_json_columns:
+  - yue_segmented_lyrics_json
+  segmented_lyrics_path_columns:
+  - yue_segmented_lyrics_path
+  genres_columns:
+  - genres
+  tags_columns:
+  - tags
+  language_columns:
+  - language
+  artist_columns:
+  - artist
+  title_columns:
+  - title
+  caption_columns:
+  - caption
+  use_wandb: false
+  wandb_project: YuE-finetune

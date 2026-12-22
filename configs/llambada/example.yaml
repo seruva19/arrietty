@@ -1,0 +1,53 @@
+project_name: llambada-lora
+output_dir: outputs/llambada
+
+run_mode: train
+
+dataset:
+  # Columns: id, vocal_path, audio_path (the accompaniment), caption. One pair per row, 10 s windows.
+  manifest_csv: datasets/example-manifest.csv
+
+llambada:
+  vocal_column: vocal_path
+  accompaniment_column: audio_path
+  caption_column: caption
+  # Upstream trains the stages separately: `semantic` (vocal + CLAP -> accompaniment MERT
+  # tokens) or `coarse` (semantic tokens + vocal EnCodec -> accompaniment EnCodec tokens).
+  stage: semantic
+  # What CLAP embeds during training: the caption, or the accompaniment's own audio.
+  clap_source: text
+  window_seconds: 10.0
+
+  # --- generation ---
+  vocal_path: ""
+  caption: This song is playing with drum and guitar
+  seconds: 10.0
+  semantic_temperature: 0.95
+  semantic_filter_thres: 0.9
+  coarse_temperature: 0.95
+  coarse_filter_thres: 0.9
+  mix_vocal: true
+
+trainer:
+  backend: llambada
+  model_variant: llambada-v0.1
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/Llambada
+  device: cuda
+  precision: bf16
+  epochs: 4
+  batch_size: 1
+  gradient_accumulation: 4
+  learning_rate: 0.0001
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: to_q,to_kv,to_out.0
+
+eval:
+  seed: 0

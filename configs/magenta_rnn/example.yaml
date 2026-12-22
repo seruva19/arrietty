@@ -1,0 +1,53 @@
+project_name: magenta-rnn-performance
+output_dir: outputs/magenta_rnn
+
+run_mode: train
+
+dataset:
+  # Column midi_path: MIDI files. Performance RNN variants read solo piano performances on one program (sustain pedal
+  # applied, cut into 30 s pieces, at most 512 events each); Melody RNN variants read monophonic tracks of at least 7 bars
+  # with 5+ pitch classes and one tempo and time signature (tracks with simultaneous onsets are skipped).
+  manifest_csv: datasets/example-manifest.csv
+
+magenta_rnn:
+  midi_column: midi_path
+  # Performance RNN only: upstream's training copies - stretched by 0.95..1.05 (x5) and transposed by -3..+3 (x7)
+  augmentation: true
+
+  # --- generation ---
+  # the first primer_seconds of primer_midi are continued for generate_seconds; without a primer, Performance RNN starts
+  # from silence and Melody RNN from upstream's default primer (one middle C)
+  primer_midi: ""
+  primer_seconds: 4.0
+  generate_seconds: 10.0
+  num_outputs: 1
+  temperature: 1.0
+  soundfont_path: ""
+
+trainer:
+  backend: magenta_rnn
+  # performance-rnn-dynamics | performance-rnn | melody-rnn-basic | melody-rnn-lookback
+  model_variant: performance-rnn-dynamics
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/MagentaRNN
+  device: cuda
+  # always float32, as upstream
+  precision: fp32
+  epochs: 10
+  # upstream: batch 64 (Performance RNN) / 128 (Melody RNN), Adam at 1e-3, no schedule
+  batch_size: 64
+  gradient_accumulation: 1
+  learning_rate: 0.001
+  warmup_steps: 0
+  weight_decay: 0.0
+  # 0 keeps the config's global-norm clipping (Performance RNN 3, Melody RNN 5); a positive value replaces it
+  max_grad_norm: 0.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: every variable of the bundle trains.
+  target_modules: lstms,output
+
+eval:
+  seed: 0

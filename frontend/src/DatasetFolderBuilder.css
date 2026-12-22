@@ -1,0 +1,17 @@
+.dataset-folder-builder { display: grid; gap: 0.5rem; min-width: 0; padding: 0.6rem; border: 1px solid currentColor; border-radius: 0.4rem; }
+.dataset-folder-builder p { margin: 0; font-size: 0.8rem; overflow-wrap: anywhere; }
+.dataset-folder-builder fieldset { display: grid; gap: 0.4rem; min-width: 0; margin: 0; padding: 0.5rem; }
+.dataset-folder-builder fieldset label { min-width: 0; }
+.dataset-folder-builder fieldset > label.dataset-folder-builder-option { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 0.4rem; }
+.dataset-folder-builder fieldset > label.dataset-folder-builder-option > input[type="checkbox"] { flex: 0 0 auto; width: auto; min-width: 0; max-width: none; height: auto; min-height: 0; max-height: none; margin: 0; padding: 0; }
+.dataset-folder-builder-path { display: grid; gap: 0.2rem; min-width: 0; }
+.dataset-folder-builder .path-field-row { display: flex; gap: 0.25rem; min-width: 0; }
+.dataset-folder-builder input[type="text"] { flex: 1; width: 100%; min-width: 0; box-sizing: border-box; }
+.dataset-folder-builder small { overflow-wrap: anywhere; }
+.dataset-folder-builder-results { display: grid; gap: 0.4rem; min-width: 0; }
+.dataset-folder-builder-results ul { display: grid; gap: 0.35rem; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.dataset-folder-builder-results li { display: grid; gap: 0.15rem; min-width: 0; padding: 0.35rem; border: 1px solid currentColor; overflow-wrap: anywhere; font-size: 0.78rem; }
+.dataset-folder-builder-error { color: #d64b4b; }
+.dataset-folder-builder-notice { overflow-wrap: anywhere; }
+
+.dataset-folder-builder .drawer-btn { justify-self: start; white-space: normal; }

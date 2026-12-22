@@ -1,0 +1,50 @@
+project_name: songbloom-150s-example-lora
+output_dir: ../../output/songbloom-150s-example-lora
+
+dataset:
+  manifest_csv: ../../datasets/example-manifest.csv
+  max_duration: 150
+
+lora:
+  rank: 32
+  alpha: 64
+  dropout: 0.1
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - to_q
+    - to_kv
+    - to_qkv
+    - to_out
+  attention_type: both
+  bias: none
+
+trainer:
+  backend: songbloom
+  checkpoints_dir: ../../checkpoints/songbloom
+  model_variant: songbloom_full_150s
+  device: cuda
+  precision: bf16
+  batch_size: 1
+  gradient_accumulation: 4
+  epochs: 30
+  learning_rate: 1.0e-4
+  warmup_steps: 50
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  optimizer_type: adamw
+  scheduler_type: cosine
+  save_every: 1
+  log_every: 5
+  auto_download_checkpoints: true
+  num_workers: 0
+
+songbloom:
+  prompt_seconds: 10
+  sketch_method: latent_hash
+  sketch_seed: 17
+  ar_loss_weight: 1.0
+  nar_loss_weight: 1.0
+  random_crop: true

@@ -1,0 +1,48 @@
+project_name: ddsp-piano
+output_dir: outputs/ddsp_piano
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path, midi_path.
+  # Solo piano recordings with MIDI aligned to them (a Disklavier capture or a precise transcription), one piano and room
+  # per run; minutes rather than seconds. Upstream cuts each pair into 3 s segments every 1.5 s and drops segments with
+  # more than 16 simultaneous notes.
+  manifest_csv: datasets/example-manifest.csv
+
+ddsp_piano:
+  audio_column: audio_path
+  midi_column: midi_path
+  piano_model: 9            # which of the ten MAESTRO pianos to start from and fine-tune: 0 = 2004 ... 9 = 2018
+  segment_seconds: 3.0
+  segment_overlap: 0.5
+  resume_optimizer: true    # continue the release's Adam state and step, as restoring the checkpoint does
+
+  # --- generation: a piano MIDI file (sustain pedal applied, at most 16 simultaneous notes voiced) ---
+  midi_path: ""
+  warm_up_seconds: 0.5      # silent lead-in for the recurrent layers, cut from the output
+  max_seconds: 0            # 0 renders the whole file, padded to whole seconds
+
+trainer:
+  backend: ddsp_piano
+  model_variant: v2
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/DDSPPiano
+  device: cuda
+  precision: fp32
+  epochs: 10
+  batch_size: 6
+  gradient_accumulation: 1
+  learning_rate: 0.001
+  warmup_steps: 0
+  weight_decay: 0.0
+  max_grad_norm: 3.0
+  gradient_checkpointing: false
+  save_every: 1
+  log_every: 50
+
+lora:
+  target_modules: context_network,monophonic_network,reverb_model
+
+eval:
+  seed: 0

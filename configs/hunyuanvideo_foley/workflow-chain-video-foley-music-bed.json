@@ -1,0 +1,293 @@
+{
+  "version": 8,
+  "name": "Video -> HunyuanVideo-Foley + Music Bed -> Stem Mixer -> LUFS Master",
+  "nodes": [
+    {
+      "id": "source-video",
+      "type": "video_source",
+      "params": {
+        "path": ""
+      },
+      "position": {
+        "x": 80,
+        "y": 140
+      }
+    },
+    {
+      "id": "music-bed",
+      "type": "audio_source",
+      "params": {
+        "path": ""
+      },
+      "position": {
+        "x": 80,
+        "y": 520
+      }
+    },
+    {
+      "id": "foley-model",
+      "type": "model_hunyuanvideo_foley",
+      "params": {
+        "model_variant": "hunyuanvideo_foley_xxl",
+        "checkpoints_dir": "checkpoints/hunyuanvideo_foley"
+      },
+      "position": {
+        "x": 440.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "foley-model-assets",
+      "type": "assets_hunyuanvideo_foley",
+      "params": {
+        "download_checkpoints": false,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 740.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "foley-runtime",
+      "type": "runtime_hunyuanvideo_foley",
+      "params": {
+        "device": "cpu",
+        "precision": "fp32",
+        "auto_download_checkpoints": false,
+        "batch_size": 1,
+        "gradient_accumulation": 1,
+        "epochs": 1,
+        "max_grad_norm": 1.0
+      },
+      "position": {
+        "x": 1040.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "foley-model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1580.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "offload_encoder",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "foley-checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "HunyuanVideo-Foley Training",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 2460.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "foley-inference",
+      "type": "inference_hunyuanvideo_foley",
+      "params": {
+        "audio_output_sample_rate": 0,
+        "audio_output_channels": 0,
+        "compare_base": false,
+        "audio_output": "inference",
+        "output_policy": "run_relative",
+        "workflow_output_dir": "output/node-hunyuanvideo_foley"
+      },
+      "position": {
+        "x": 1360.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "foley-condition",
+      "type": "hunyuanvideo_foley_condition",
+      "params": {
+        "engine": "cpu",
+        "source_video": "",
+        "native_runner": "",
+        "native_checkpoint": "",
+        "prompt": ""
+      },
+      "position": {
+        "x": 1300.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "stem-mixer",
+      "type": "audio_stem_mixer",
+      "params": {
+        "peak_limit_dbtp": -1.0,
+        "normalize_lufs": true,
+        "target_lufs": -14.0,
+        "target_sample_rate": 0,
+        "target_channels": "stereo",
+        "align_mode": "pad_longest",
+        "format": "wav",
+        "vocals_gain_db": 0.0,
+        "vocals_pan": 0.0,
+        "vocals_mute": false,
+        "vocals_solo": false,
+        "drums_gain_db": 0.0,
+        "drums_pan": 0.0,
+        "drums_mute": false,
+        "drums_solo": false,
+        "bass_gain_db": 0.0,
+        "bass_pan": 0.0,
+        "bass_mute": false,
+        "bass_solo": false,
+        "other_gain_db": 0.0,
+        "other_pan": 0.0,
+        "other_mute": false,
+        "other_solo": false,
+        "instrumental_gain_db": -6.0,
+        "instrumental_pan": 0.0,
+        "instrumental_mute": false,
+        "instrumental_solo": false,
+        "audio_gain_db": 0.0,
+        "audio_pan": 0.0,
+        "audio_mute": false,
+        "audio_solo": false
+      },
+      "position": {
+        "x": 1800,
+        "y": 260
+      }
+    },
+    {
+      "id": "lufs-master",
+      "type": "audio_postprocess",
+      "params": {
+        "path": "",
+        "target_lufs": -14.0,
+        "loudness_mode": "bs1770",
+        "true_peak_db": -1.0,
+        "phase_flip_prob": 0.0,
+        "random_gain_db": 0.0,
+        "augmentation_seed": 0,
+        "peak_limit_dbtp": -1.0,
+        "fade_in_sec": 0,
+        "fade_out_sec": 0,
+        "format": "wav"
+      },
+      "position": {
+        "x": 2160,
+        "y": 260
+      }
+    },
+    {
+      "id": "final-inspector",
+      "type": "audio_inspector",
+      "params": {
+        "path": "",
+        "silence_db": -45
+      },
+      "position": {
+        "x": 2520,
+        "y": 260
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "foley-model",
+      "source_port": "model",
+      "target": "foley-inference",
+      "target_port": "model"
+    },
+    {
+      "source": "foley-model-assets",
+      "source_port": "assets",
+      "target": "foley-inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "foley-runtime",
+      "source_port": "runtime",
+      "target": "foley-inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "foley-model-optimization",
+      "source_port": "optimization",
+      "target": "foley-inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "foley-condition",
+      "source_port": "prompt",
+      "target": "foley-inference",
+      "target_port": "prompt"
+    },
+    {
+      "source": "foley-checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "foley-inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "source-video",
+      "source_port": "video",
+      "target": "foley-inference",
+      "target_port": "video"
+    },
+    {
+      "source": "foley-inference",
+      "source_port": "audio",
+      "target": "stem-mixer",
+      "target_port": "audio"
+    },
+    {
+      "source": "music-bed",
+      "source_port": "audio",
+      "target": "stem-mixer",
+      "target_port": "instrumental"
+    },
+    {
+      "source": "stem-mixer",
+      "source_port": "audio",
+      "target": "lufs-master",
+      "target_port": "audio"
+    },
+    {
+      "source": "lufs-master",
+      "source_port": "audio",
+      "target": "final-inspector",
+      "target_port": "audio"
+    }
+  ]
+}

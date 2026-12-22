@@ -1,0 +1,17 @@
+.evaluation-coverage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.65rem; margin: 0.75rem 0; min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+.evaluation-coverage p, .evaluation-coverage ul { margin: 0.25rem 0; }
+.evaluation-coverage label, .evaluation-coverage fieldset { min-width: 0; }
+.evaluation-coverage select, .evaluation-coverage input[type=number] { box-sizing: border-box; max-width: 100%; }
+.evaluation-coverage fieldset { display: grid; gap: 0.3rem; }
+.evaluation-coverage fieldset > label.evaluation-coverage-option { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.5rem; }
+.evaluation-coverage-option input[type=checkbox] { flex: 0 0 auto; width: auto; min-width: 0; margin: 0; }
+.evaluation-coverage-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; min-width: 0; max-width: 100%; }
+.evaluation-coverage-scroll { overflow: auto; max-height: 22rem; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.evaluation-coverage table { border-collapse: collapse; width: 100%; min-width: 84rem; table-layout: fixed; }
+.evaluation-coverage table th:first-child, .evaluation-coverage table td:first-child { width: 18rem; }
+.evaluation-coverage table th:not(:first-child), .evaluation-coverage table td:not(:first-child) { width: 8rem; }
+.evaluation-coverage-scroll[aria-label="Group summaries table"] table th:first-child, .evaluation-coverage-scroll[aria-label="Group summaries table"] table td:first-child { width: 24rem; }
+.evaluation-coverage th, .evaluation-coverage td { border: 1px solid currentColor; padding: 0.35rem; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+.evaluation-coverage code { overflow-wrap: anywhere; }
+
+.evaluation-coverage .drawer-btn { justify-self: start; white-space: normal; }

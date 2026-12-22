@@ -1,0 +1,43 @@
+project_name: yue2-lora
+output_dir: ../../output/yue2-lora
+dataset:
+  manifest_csv: ../../datasets/yue2/manifest.csv
+trainer:
+  backend: yue2
+  model_variant: YuE2-3B
+  vendor_repo: ../../vendor/YuE2
+  checkpoints_dir: ../../checkpoints/yue2
+  device: cuda
+  precision: bf16
+  epochs: 5
+  batch_size: 1
+  gradient_accumulation: 8
+  learning_rate: 0.0001
+  warmup_steps: 20
+  save_every: 1
+  auto_download_checkpoints: true
+lora:
+  rank: 32
+  alpha: 32
+  dropout: 0.0
+  bias: none
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+yue2:
+  # The semantic objective learns a prompt-to-structure mapping. The v9 companion
+  # supplies the matching acoustic dialect during generation.
+  objective: semantic
+  cot: "off"
+  max_length: 2048
+  gradient_checkpointing: true
+  vae_model: m-a-p/YuE2-Vae
+  semantic_encoder: mothersuperior-v9
+  nar_companion: mothersuperior-v9
+  validation_rows: 1
+  ode_steps: 32
+  min_new_tokens: 200
+  guidance_scale: 1.01
+eval:
+  seed: 42
+  duration_seconds: 10
+  style_prompt: gentle acoustic folk
+  lyrics: ""

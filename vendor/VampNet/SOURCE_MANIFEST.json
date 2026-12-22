@@ -1,0 +1,134 @@
+{
+  "files": [
+    {
+      "bytes": 15,
+      "path": "DEFAULT_HF_MODEL_REPO",
+      "sha256": "388df8aa833d48bc3ff7d0c9dcb88874be4c8fb176e07e375bec3c6cecc27b03"
+    },
+    {
+      "bytes": 8,
+      "path": "DEFAULT_MODEL",
+      "sha256": "01666ec060466c14b9fa06c613fbac449163f2a2017558fe16526209ab78c6b0"
+    },
+    {
+      "bytes": 1096,
+      "path": "LICENSE",
+      "sha256": "843cf1291ed1b439c61277cfae85415ca561bd7a028301475707932cd1ab8ad3"
+    },
+    {
+      "bytes": 1065,
+      "path": "lac/LICENSE",
+      "sha256": "c9e1ce778b3cdabf00f6ab750c446ba4dda7969b8c9558bfb7304bc6c912dde0"
+    },
+    {
+      "bytes": 149,
+      "path": "lac/__init__.py",
+      "sha256": "2c49a52d14234e4b9e7ff4edda307f78985568eb813c61799382ff26bd277540"
+    },
+    {
+      "bytes": 90,
+      "path": "lac/model/__init__.py",
+      "sha256": "99d3536986afb7cd838417e3623492aae1dcc95e180dd05a0f4ac529d586701d"
+    },
+    {
+      "bytes": 3086,
+      "path": "lac/model/base.py",
+      "sha256": "4ac67c6e963a3ad763f9604342cc986b026de7e7ad46adc2d84ed760cbf9b521"
+    },
+    {
+      "bytes": 9309,
+      "path": "lac/model/lac.py",
+      "sha256": "a968cf317b715d40c3741c27dfa55293750cd33f2da63acf965ddddcba9fbc21"
+    },
+    {
+      "bytes": 86,
+      "path": "lac/nn/__init__.py",
+      "sha256": "685aa02facd3c539b8e2527713ab58a2f36cd2628a42b2e47002e11092bd447f"
+    },
+    {
+      "bytes": 805,
+      "path": "lac/nn/layers.py",
+      "sha256": "4b098038e10f2f6761653a2cac10a088fcd0ac196d09dd0551c3683724009fb0",
+      "upstream_bytes": 808,
+      "upstream_sha256": "b9347610a6833dacc16dccac3c752b815eda3f2ed526fa5bf3afe9c166d5d0f8"
+    },
+    {
+      "bytes": 8592,
+      "path": "lac/nn/quantize.py",
+      "sha256": "7432beb006459baf987e2bd1cb9cbda4066bb29a538c04e21260bfeab7eba8f7"
+    },
+    {
+      "bytes": 2421,
+      "path": "vampnet/__init__.py",
+      "sha256": "0f98037ca85f11aaf8540e77d4e0fc0e0d8323fb421573a16aad5cfd2e87cc77"
+    },
+    {
+      "bytes": 7596,
+      "path": "vampnet/beats.py",
+      "sha256": "02294ed0cad599a5937695ac21de3c311a7156e353743c7acf61dce84bfa2c61"
+    },
+    {
+      "bytes": 8021,
+      "path": "vampnet/control.py",
+      "sha256": "6bceab6f3987e59a82c908d5b6c69bc4b0a4fa20612458539c4e05aa9c168ab2",
+      "upstream_bytes": 8696,
+      "upstream_sha256": "3601a962f7ddeab14783ba033c6f4249080505d3f73911fb1862586d042c480e"
+    },
+    {
+      "bytes": 21024,
+      "path": "vampnet/interface.py",
+      "sha256": "9dcf0b1eb887c32f7c79fbe5f4b7620cd5a14fdcd140f17ed7b64a32984c39ce"
+    },
+    {
+      "bytes": 6564,
+      "path": "vampnet/mask.py",
+      "sha256": "c9d184b29d974cfb75ab7c5d1aa2d8b1443acde5f16a7e2a999fc6d7d37502eb"
+    },
+    {
+      "bytes": 195,
+      "path": "vampnet/modules/__init__.py",
+      "sha256": "84e9d0733ea908a2d27eab3a285f26e0a0812e3672ed89e1d57adbdc5e59ccff"
+    },
+    {
+      "bytes": 1419,
+      "path": "vampnet/modules/activations.py",
+      "sha256": "dbe3eb6dbb7b75b5113c0969b59a78e16b1b037a24c40850c613b7bc01af3f9f"
+    },
+    {
+      "bytes": 4751,
+      "path": "vampnet/modules/layers.py",
+      "sha256": "48391f9bfbc916ef9465323ed94dd77d512be21b79fe99d394a843cebf380d09",
+      "upstream_bytes": 4763,
+      "upstream_sha256": "eef5863ae24dd281201060ac32dbd26c60685c9bd91334adb8736e812d5d4097"
+    },
+    {
+      "bytes": 38637,
+      "path": "vampnet/modules/transformer.py",
+      "sha256": "bffda61f3d977de18c04931ca75fd93076e2ccfe12bd1a6c25338c16279b4157"
+    },
+    {
+      "bytes": 11140,
+      "path": "vampnet/newmask.py",
+      "sha256": "1f753604d2b62f8ed5614e5d87df2d72b223ad6b44bd7b11233ef9d6d3be466a"
+    },
+    {
+      "bytes": 1206,
+      "path": "vampnet/scheduler.py",
+      "sha256": "ebe3e1ba5a5b5862e3882e69533d652aee5ceb780914038519ff28b38f426d36"
+    },
+    {
+      "bytes": 1309,
+      "path": "vampnet/util.py",
+      "sha256": "5d67fd411d335238c7b0d06cb2869e3cc84ab0351bc6e34401092b83ec3d9e1b"
+    }
+  ],
+  "format": "arrietty-vampnet-source-v2",
+  "lac": {
+    "license": "MIT",
+    "repository": "https://github.com/hugofloresgarcia/lac",
+    "revision": "7761206878d1fba79aad314a38f975e9589af0a4"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/hugofloresgarcia/vampnet",
+  "revision": "72e2675790091fe28ecfd8391303a46b25a703db"
+}

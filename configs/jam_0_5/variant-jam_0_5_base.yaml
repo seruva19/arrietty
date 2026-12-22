@@ -1,0 +1,20 @@
+project_name: jam_0_5-fit
+output_dir: ../../outputs/jam_0_5
+dataset:
+  manifest_csv: samples.csv
+trainer:
+  backend: jam_0_5
+  model_variant: jam_0_5_base
+  checkpoints_dir: ../../checkpoints/jam_0_5
+  device: cpu
+  precision: fp32
+  epochs: 4
+  learning_rate: 0.03
+  batch_size: 1
+  auto_download_checkpoints: false
+lora:
+  rank: 4
+  alpha: 4
+  target_modules: waveform_projection
+audio_midi:
+  engine: cpu

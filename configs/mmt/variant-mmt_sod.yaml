@@ -1,0 +1,20 @@
+project_name: mmt-fit
+output_dir: ../../outputs/mmt
+dataset:
+  manifest_csv: samples.csv
+trainer:
+  backend: mmt
+  model_variant: mmt_sod
+  checkpoints_dir: ../../checkpoints/mmt
+  device: cpu
+  precision: fp32
+  epochs: 4
+  learning_rate: 0.03
+  batch_size: 1
+  auto_download_checkpoints: false
+lora:
+  rank: 4
+  alpha: 4
+  target_modules: pitch_projection
+audio_midi:
+  engine: cpu

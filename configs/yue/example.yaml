@@ -1,0 +1,52 @@
+# YuE (multimodal-art-projection) LoRA training example.
+#
+# Environment / prerequisites:
+#   * vendor/YuE present (included upstream snapshot).
+#   * The audio codec weights are not included; fetch heavy assets first:
+#       python scripts/fetch_vendor_assets.py
+#     (downloads Hugging Face m-a-p/xcodec_mini_infer into
+#      vendor/YuE/inference/xcodec_mini_infer).
+#   * YuE base checkpoints under checkpoints/ (the backend resolves the
+#     variant subdirectory, e.g. checkpoints/yue_base).
+#   * A CUDA GPU with bf16 support.
+#
+# Dataset: a manifest CSV with YuE artifact columns (or a yue_jsonl).
+
+project_name: yue-example
+output_dir: ../../output/yue-example
+
+dataset:
+  manifest_csv: ../../datasets/example-manifest.csv
+  max_duration: 20
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.1
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+  bias: none
+
+trainer:
+  backend: yue
+  vendor_repo: ../../vendor/YuE
+  checkpoints_dir: ../../checkpoints
+  model_variant: yue_base
+  device: cuda
+  precision: bf16
+  batch_size: 1
+  gradient_accumulation: 1
+  epochs: 2
+  learning_rate: 1.0e-4
+  warmup_steps: 0
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  optimizer_type: adamw
+  scheduler_type: cosine
+  save_every: 1
+  log_every: 1
+  num_workers: 0
+
+yue:
+  sequence_length: 4096
+  instruction: "Generate music from the given lyrics segment by segment."
+  tokenizer_model: ../../vendor/YuE/inference/mm_tokenizer_v0.2_hf/tokenizer.model

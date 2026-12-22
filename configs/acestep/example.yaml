@@ -1,0 +1,50 @@
+project_name: acestep-example-lora
+output_dir: ../../output/acestep-example-lora
+
+dataset:
+  manifest_csv: ../../datasets/example-manifest.csv
+  dataset_json: ../../output/acestep-example-lora/dataset.json
+  tensor_dir: ../../output/acestep-example-lora/tensors
+  # LoRA trigger tag prepended to every caption; change it to your own token.
+  custom_tag: MYSTYLE
+  tag_position: prepend
+  genre_ratio: 0
+  max_duration: 240
+  all_instrumental: true
+
+lora:
+  rank: 64
+  alpha: 128
+  dropout: 0.1
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+  attention_type: both
+  bias: none
+
+trainer:
+  vendor_repo: ../../vendor/ACE-Step-1.5
+  checkpoints_dir: ../../checkpoints
+  model_variant: xl_base
+  base_model: xl_base
+  device: cuda
+  precision: bf16
+  batch_size: 1
+  gradient_accumulation: 4
+  epochs: 100
+  learning_rate: 1.0e-4
+  warmup_steps: 100
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  optimizer_type: adamw
+  scheduler_type: cosine
+  gradient_checkpointing: true
+  offload_encoder: false
+  cfg_ratio: 0.15
+  save_every: 10
+  log_every: 10
+  log_heavy_every: 50
+  sample_every_n_epochs: 0
+  auto_download_checkpoints: true

@@ -1,0 +1,57 @@
+# Stable Audio 3 (Stability-AI) LoRA/DoRA training example.
+#
+# Environment / prerequisites:
+#   * vendor/stable-audio-3 present (included upstream snapshot).
+#   * Stable Audio 3 base checkpoints under checkpoints/stable-audio-3/.
+#   * A CUDA GPU with bf16 support.
+#
+# Dataset: expects a manifest CSV with a caption column (falls back to title).
+
+project_name: stable-audio-3-example
+output_dir: ../../output/stable-audio-3-example
+
+dataset:
+  manifest_csv: ../../datasets/example-manifest.csv
+  max_duration: 47
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.1
+  target_modules: [to_q, to_kv, to_qkv, to_out]
+  attention_type: both
+  bias: none
+
+trainer:
+  backend: stable_audio3
+  vendor_repo: ../../vendor/stable-audio-3
+  checkpoints_dir: ../../checkpoints/stable-audio-3
+  model_variant: small-music-base
+  device: cuda
+  precision: bf16
+  batch_size: 1
+  gradient_accumulation: 4
+  epochs: 10
+  learning_rate: 1.0e-4
+  warmup_steps: 50
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  optimizer_type: adamw
+  scheduler_type: cosine
+  save_every: 1
+  log_every: 10
+  num_workers: 0
+  auto_download_checkpoints: true
+
+stable_audio3:
+  prompt_column: caption
+  fallback_prompt_column: title
+  normalize_case: false
+  adapter_type: dora-rows
+  base_precision: bf16
+  steps: 1000
+  demo_every: 500
+  seed: 42
+  exclude_modules: [seconds_total]
+  materialize_mode: symlink
+  logger: csv

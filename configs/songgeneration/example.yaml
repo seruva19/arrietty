@@ -1,0 +1,62 @@
+# SongGeneration (Tencent AI Lab) LoRA training example.
+#
+# License note: SongGeneration is licensed for academic / research / education
+# use only (no commercial or production use). See vendor/SongGeneration/LICENSE
+# and vendor/SongGeneration/UPSTREAM_NOTICE.md.
+#
+# Environment / prerequisites:
+#   * vendor/SongGeneration present (included upstream snapshot).
+#   * tools/new_auto_prompt.pt is not included; fetch heavy assets first:
+#       python scripts/fetch_vendor_assets.py
+#   * SongGeneration base checkpoints under checkpoints/songgeneration/.
+#   * A CUDA GPU with bf16 support (set use_flash_attn: true only if FlashAttn
+#     is installed).
+#
+# Dataset: expects a manifest CSV with a descriptions/caption column.
+
+project_name: songgeneration-example
+output_dir: ../../output/songgeneration-example
+
+dataset:
+  manifest_csv: ../../datasets/example-manifest.csv
+  max_duration: 25
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.1
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+  attention_type: both
+  bias: none
+
+trainer:
+  backend: songgeneration
+  vendor_repo: ../../vendor/SongGeneration
+  checkpoints_dir: ../../checkpoints
+  model_variant: songgeneration_base
+  device: cuda
+  precision: bf16
+  batch_size: 1
+  gradient_accumulation: 1
+  epochs: 5
+  learning_rate: 1.0e-4
+  warmup_steps: 0
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  optimizer_type: adamw
+  scheduler_type: cosine
+  save_every: 1
+  log_every: 1
+  log_heavy_every: 10
+  sample_every_n_epochs: 0
+  auto_download_checkpoints: true
+  num_workers: 0
+
+songgeneration:
+  description_column: descriptions
+  fallback_caption_column: caption
+  normalize_case: true
+  prompt_seconds: 10
+  generate_type: mixed
+  use_flash_attn: false
+  low_mem: false

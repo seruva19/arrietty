@@ -1,0 +1,53 @@
+project_name: midi-ddsp-instrument
+output_dir: outputs/midi_ddsp
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path, midi_path, instrument (optional; one of the 13 URMP instruments below).
+  # Monophonic recordings of ONE instrument with MIDI whose notes line up with the audio (onsets within ~10 ms);
+  # minutes rather than seconds. Recordings are cut into 4 s windows every hop_seconds; f0 comes from CREPE.
+  manifest_csv: datasets/example-manifest.csv
+
+midi_ddsp:
+  audio_column: audio_path
+  midi_column: midi_path
+  instrument_column: instrument
+  instrument: violin          # violin viola cello "double bass" flute oboe clarinet saxophone bassoon trumpet horn trombone tuba
+  hop_seconds: 1.0
+  synth_coder_steps: 5000     # DDSP Inference first (upstream's train_synth_coder_first), then the Synthesis Generator
+  use_gan: true
+  expression_steps: 5000      # then the Expression Generator on the fine-tuned model's per-note controls
+  expression_batch_size: 256
+
+  # --- generation: a MIDI file, rendered with generated expression ---
+  midi_path: ""
+  track: -1                   # -1: the first pitched track
+  render_instrument: violin
+  pitch_offset: 0
+  speed_rate: 1.0
+  sampling: top_p             # top_p (upstream) or argmax
+
+trainer:
+  backend: midi_ddsp
+  model_variant: urmp
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/MIDIDDSP
+  device: cuda
+  precision: fp32
+  epochs: 30
+  batch_size: 16
+  gradient_accumulation: 1
+  learning_rate: 0.0003
+  warmup_steps: 0
+  weight_decay: 0.0
+  max_grad_norm: 2.5
+  gradient_checkpointing: false
+  save_every: 1
+  log_every: 50
+
+lora:
+  target_modules: synth_coder,midi_decoder,expression_generator
+
+eval:
+  seed: 0

@@ -1,0 +1,14 @@
+project_name: mrt3_base
+output_dir: ../../outputs/magenta_rt/mrt3_base
+run_mode: generate
+trainer:
+  backend: magenta_rt
+  model_variant: mrt3_base
+  checkpoints_dir: ../../checkpoints/magenta_rt/magenta-rt-v3
+  device: cpu
+  precision: fp32
+magenta_rt:
+  engine: mlx
+  prompt: instrumental jazz
+  input_audio: input.wav
+  role: bass

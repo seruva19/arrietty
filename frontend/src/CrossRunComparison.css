@@ -1,0 +1,14 @@
+.cross-run-comparison { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.65rem; margin: 0.75rem 0; min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+.cross-run-comparison p, .cross-run-comparison ul { margin: 0.25rem 0; }
+.cross-run-comparison fieldset { display: grid; gap: 0.3rem; min-width: 0; }
+.cross-run-comparison fieldset > label.cross-run-option { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 0.5rem; min-width: 0; overflow-wrap: anywhere; }
+.cross-run-comparison fieldset > label.cross-run-option > input[type="checkbox"] { flex: 0 0 auto; width: auto; min-width: 0; max-width: none; height: auto; min-height: 0; max-height: none; margin: 0; padding: 0; }
+.cross-run-comparison fieldset > label.cross-run-option > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.cross-run-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.cross-run-scroll { overflow: auto; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.cross-run-comparison table { border-collapse: collapse; width: 100%; min-width: 38rem; table-layout: fixed; }
+.cross-run-comparison th, .cross-run-comparison td { border: 1px solid currentColor; padding: 0.35rem; vertical-align: top; text-align: left; }
+.cross-run-comparison pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20rem; overflow: auto; }
+.cross-run-comparison code, .cross-run-prompt { overflow-wrap: anywhere; white-space: pre-wrap; }
+
+.cross-run-comparison .drawer-btn { justify-self: start; white-space: normal; }

@@ -1,0 +1,15 @@
+project_name: bs_roformer-fit
+output_dir: ../../outputs/bs_roformer
+dataset:
+  manifest_csv: samples.csv
+trainer:
+  backend: bs_roformer
+  model_variant: bs_roformer_vocals
+  checkpoints_dir: ../../checkpoints/bs_roformer
+  device: cpu
+  precision: fp32
+  epochs: 1
+  batch_size: 1
+  auto_download_checkpoints: false
+lora:
+  target_modules: output_calibration

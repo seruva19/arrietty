@@ -1,0 +1,276 @@
+{
+  "version": 8,
+  "name": "ACE-Step -> Audio Slicer -> Lyrics Aligner -> Dataset Manifest",
+  "nodes": [
+    {
+      "id": "gen-model",
+      "type": "model_acestep",
+      "params": {
+        "model_variant": "xl_base",
+        "base_model": "xl_base",
+        "checkpoints_dir": "checkpoints",
+        "vendor_repo": "vendor/ACE-Step-1.5"
+      },
+      "position": {
+        "x": 80.0,
+        "y": 240.0
+      }
+    },
+    {
+      "id": "gen-model-assets",
+      "type": "assets_acestep",
+      "params": {
+        "download_checkpoints": true,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 380.0,
+        "y": 240.0
+      }
+    },
+    {
+      "id": "gen-runtime",
+      "type": "runtime_acestep",
+      "params": {
+        "device": "cuda",
+        "precision": "bf16",
+        "auto_download_checkpoints": true,
+        "batch_size": 1,
+        "gradient_accumulation": 4,
+        "epochs": 100,
+        "max_grad_norm": 1.0,
+        "num_workers": 0,
+        "gradient_checkpointing": true,
+        "offload_encoder": false
+      },
+      "position": {
+        "x": 680.0,
+        "y": 240.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "gen-model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1220.0,
+        "y": 800.0
+      },
+      "hidden_fields": [
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory"
+      ]
+    },
+    {
+      "id": "gen-checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "ACE-Step Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "output/acestep-example-lora/final_adapter",
+        "selected_checkpoint_step": 1
+      },
+      "position": {
+        "x": 2100.0,
+        "y": 160.0
+      }
+    },
+    {
+      "id": "gen-generation-prompt",
+      "type": "generation_prompt",
+      "params": {
+        "lyrics": "",
+        "style_prompt": "",
+        "duration_seconds": 30,
+        "seed": 0,
+        "steps": 16,
+        "cfg_strength": 2.0,
+        "candidate_count": 1
+      },
+      "position": {
+        "x": 680.0,
+        "y": 480.0
+      }
+    },
+    {
+      "id": "gen-inference",
+      "type": "inference_acestep",
+      "params": {
+        "compare_base": false,
+        "audio_output": "inference",
+        "output_policy": "run_relative",
+        "workflow_output_dir": "output/node-acestep"
+      },
+      "position": {
+        "x": 1000.0,
+        "y": 330.0
+      }
+    },
+    {
+      "id": "gen-guidance",
+      "type": "acestep_guidance",
+      "params": {
+        "cfg_ratio": 0.15
+      },
+      "position": {
+        "x": 940.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "gen-timestep",
+      "type": "acestep_timestep",
+      "params": {
+        "shift": 3.0,
+        "num_inference_steps": 8
+      },
+      "position": {
+        "x": 1220.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "slicer",
+      "type": "audio_slicer",
+      "params": {
+        "path": "",
+        "mode": "beat_and_silence",
+        "beat_aligned": false,
+        "lrc_sync": false,
+        "lrc_path": "",
+        "min_sec": 2.0,
+        "max_sec": 20.0,
+        "silence_db": -45,
+        "min_silence_sec": 0.35
+      },
+      "position": {
+        "x": 1420,
+        "y": 220
+      }
+    },
+    {
+      "id": "aligner",
+      "type": "lyrics_aligner",
+      "params": {
+        "path": "",
+        "lyrics": "",
+        "lyrics_path": "",
+        "mode": "onset",
+        "whisper_checkpoint": ""
+      },
+      "position": {
+        "x": 1780,
+        "y": 220
+      }
+    },
+    {
+      "id": "dataset-manifest",
+      "type": "audio_dataset_manifest",
+      "params": {
+        "enrich_metadata": true,
+        "lrc_path": "",
+        "manifest_paths": "",
+        "match_mode": "glob",
+        "match_column": "",
+        "include_pattern": "",
+        "exclude_pattern": "",
+        "min_examples": 1,
+        "dedupe": "path"
+      },
+      "position": {
+        "x": 2140,
+        "y": 220
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "gen-model",
+      "source_port": "model",
+      "target": "gen-inference",
+      "target_port": "model"
+    },
+    {
+      "source": "gen-model-assets",
+      "source_port": "assets",
+      "target": "gen-inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "gen-runtime",
+      "source_port": "runtime",
+      "target": "gen-inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "gen-model-optimization",
+      "source_port": "optimization",
+      "target": "gen-inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "gen-generation-prompt",
+      "source_port": "prompt",
+      "target": "gen-inference",
+      "target_port": "generation"
+    },
+    {
+      "source": "gen-guidance",
+      "source_port": "guidance",
+      "target": "gen-inference",
+      "target_port": "guidance"
+    },
+    {
+      "source": "gen-timestep",
+      "source_port": "timestep",
+      "target": "gen-inference",
+      "target_port": "timestep"
+    },
+    {
+      "source": "gen-checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "gen-inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "gen-inference",
+      "source_port": "audio",
+      "target": "slicer",
+      "target_port": "audio"
+    },
+    {
+      "source": "slicer",
+      "source_port": "annotation",
+      "target": "aligner",
+      "target_port": "annotation"
+    },
+    {
+      "source": "aligner",
+      "source_port": "annotation",
+      "target": "dataset-manifest",
+      "target_port": "annotation"
+    }
+  ]
+}

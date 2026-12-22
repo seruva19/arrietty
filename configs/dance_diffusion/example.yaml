@@ -1,0 +1,45 @@
+project_name: dance-diffusion-lora
+output_dir: outputs/dance_diffusion
+run_mode: train
+
+dataset:
+  # Audio and nothing else - this model has no text encoder, so no captions are needed
+  # or used. One column is a complete manifest.
+  manifest_csv: datasets/example-manifest.csv
+
+dance_diffusion:
+  audio_column: audio_path
+  # 0 follows the checkpoint: maestro is 65536 samples at 16 kHz (4.096s), glitch the
+  # same count at 48 kHz (1.365s).
+  sample_size: 0
+  random_crop: true
+
+  # There is no prompt. A sample starts from noise, or from a recording pushed partway
+  # back towards noise, which is the only handle this model offers.
+  generation_mode: unconditional
+  num_inference_steps: 100
+  variation_strength: 0.6
+
+trainer:
+  backend: dance_diffusion
+  model_variant: maestro-150k
+  checkpoints_dir: checkpoints
+  device: cuda
+  precision: fp32
+  epochs: 8
+  batch_size: 2
+  gradient_accumulation: 4
+  learning_rate: 0.0001
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  # The UNet uses query/key/value/proj_attn; `to_q` matches nothing.
+  target_modules: query,key,value,proj_attn
+
+eval:
+  seed: 0

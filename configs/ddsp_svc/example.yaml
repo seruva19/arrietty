@@ -1,0 +1,45 @@
+project_name: ddsp-svc-voice
+output_dir: outputs/ddsp_svc
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path. Clean recordings of the target voice (singing or speech), each longer than the crop.
+  manifest_csv: datasets/example-manifest.csv
+
+ddsp_svc:
+  audio_column: audio_path
+  # harvest (pyworld) or crepe (torchcrepe); upstream's RMVPE is not offered because its weights carry no licence
+  f0_extractor: harvest
+  clip_seconds: 2.0
+
+  # --- generation ---
+  source_path: ""
+  key_shift: 0.0
+  # final diffusion steps that refine the DDSP mel (the model was trained on 100)
+  k_step: 100
+  speedup: 10
+  method: dpm-solver
+
+trainer:
+  backend: ddsp_svc
+  model_variant: ddsp-svc-5.0
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/DDSPSVC
+  device: cuda
+  precision: fp32
+  epochs: 20
+  batch_size: 8
+  gradient_accumulation: 1
+  learning_rate: 0.00015
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  # Not LoRA: the cascade is fine-tuned whole. Recorded for the adapter summary.
+  target_modules: ddsp_model,diff_model
+
+eval:
+  seed: 0

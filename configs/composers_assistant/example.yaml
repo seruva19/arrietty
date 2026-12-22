@@ -1,0 +1,49 @@
+project_name: composers-assistant-lora
+output_dir: outputs/composers_assistant
+
+run_mode: train
+
+dataset:
+  # Columns: id, midi_path. Multitrack MIDI songs; each is cleaned and quantised by upstream's preprocessing.
+  manifest_csv: datasets/example-manifest.csv
+
+composers_assistant:
+  midi_column: midi_path
+  # how many times upstream's per-song example draw runs each epoch
+  examples_per_epoch_scale: 1.0
+
+  # --- generation ---
+  midi_path: ""
+  # rewrite measures [start_measure, end_measure) of these tracks (empty list = all tracks)
+  start_measure: 0
+  end_measure: 4
+  tracks: []
+  temperature: 1.0
+
+trainer:
+  backend: composers_assistant
+  # composers-assistant-2.1-infill (the 2.1 plugin default), composers-assistant-2.1-infill-small, or
+  # composers-assistant-1.1.3-infill (the 1.1.3 plugin's model; runs with the pipeline in vendor/ComposersAssistant/v1)
+  model_variant: composers-assistant-2.1-infill
+  checkpoints_dir: checkpoints
+  # the vendored pipelines' root; each variant picks its own release's pipeline beneath it
+  vendor_repo: ../../vendor/ComposersAssistant
+  device: cuda
+  precision: bf16
+  epochs: 4
+  batch_size: 4
+  gradient_accumulation: 1
+  learning_rate: 0.0003
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: q,k,v,o
+
+eval:
+  seed: 0

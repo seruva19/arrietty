@@ -1,0 +1,65 @@
+project_name: tunesformer-lora
+output_dir: outputs/tunesformer
+run_mode: train
+
+dataset:
+  # A column of ABC notation, and optionally a column of control codes. The ABC column
+  # may hold the notation inline or a path to a .abc file. Leave the control column
+  # empty and the codes are derived from each tune.
+  manifest_csv: datasets/example-manifest.csv
+
+tunesformer:
+  abc_column: abc
+  control_column: control_code
+
+  # The form, counted. `sections` needs one `bars` entry per section, and one
+  # `similarity` entry per section after the first - E: describes how much a section
+  # resembles the one before it, so the first has none.
+  sections: 2
+  bars: [9, 9]
+  similarity: [4]
+
+  # The ABC header is conditioning too: the model was trained on bodies that always
+  # follow a K: line, so without one the first generated bar has to invent it.
+  note_length: "1/8"
+  meter: "3/4"
+  key: "D"
+
+  # An unfinished first bar to continue from, e.g. ' de |"D"'. The characters after the
+  # last bar line are handed to the character decoder, which is how a tune can be
+  # continued mid-bar. Empty starts from nothing.
+  lead_in: ""
+
+  # Nucleus, then top-k, then temperature - upstream's order and upstream's defaults.
+  top_p: 0.8
+  top_k: 8
+  temperature: 1.2
+  max_patch: 128
+  tunes: 1
+
+trainer:
+  backend: tunesformer
+  model_variant: tunesformer-base
+  checkpoints_dir: checkpoints
+  device: cuda
+  precision: fp32
+  epochs: 8
+  # Fixed at 1: `TunesFormer.forward` squeezes the batch dimension away, which is why
+  # upstream sets batch_size to the GPU count and lets DataParallel hand each replica
+  # one example. Accumulate instead.
+  batch_size: 1
+  gradient_accumulation: 4
+  learning_rate: 0.00005
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  # Both halves are GPT-2 stacks, so the projections are the Conv1D layers.
+  target_modules: c_attn,c_proj
+
+eval:
+  seed: 0

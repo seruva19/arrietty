@@ -1,0 +1,22 @@
+project_name: vocalrender_base
+output_dir: ../../output/node-vocalrender
+run_mode: train
+dataset:
+  manifest_csv: ../../datasets/vocalrender/train.csv
+trainer:
+  backend: vocalrender
+  model_variant: vocalrender_base
+  checkpoints_dir: ../../checkpoints/vocalrender
+  device: cpu
+  precision: fp32
+  auto_download_checkpoints: false
+  epochs: 4
+  learning_rate: 0.03
+lora:
+  rank: 4
+  alpha: 4
+  dropout: 0.0
+  target_modules: waveform_projection
+audio_midi:
+  engine: cpu
+  lyrics: la

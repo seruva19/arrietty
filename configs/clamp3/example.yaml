@@ -1,0 +1,17 @@
+project_name: clamp3-fit
+output_dir: ../../outputs/clamp3
+dataset:
+  manifest_csv: samples.csv
+trainer:
+  backend: clamp3
+  model_variant: clamp3_saas
+  checkpoints_dir: ../../checkpoints/clamp3
+  device: cpu
+  precision: fp32
+  epochs: 1
+  batch_size: 1
+  auto_download_checkpoints: false
+lora:
+  rank: 4
+  alpha: 4
+  target_modules: music_projection

@@ -1,0 +1,293 @@
+{
+  "version": 8,
+  "name": "EzAudio S3 Inpainting Inference + Review",
+  "nodes": [
+    {
+      "id": "model",
+      "type": "model_ezaudio",
+      "params": {
+        "model_variant": "s3_l",
+        "checkpoints_dir": "checkpoints/ezaudio",
+        "max_steps": 1000,
+        "adapter_target_modules": "to_q,to_k,to_v,proj",
+        "adapter_rank": 16,
+        "adapter_alpha": 32,
+        "source_dir": "",
+        "asset_manifest": "",
+        "model_checkpoint": "checkpoints/ezaudio/ezaudio_s3_l.pt",
+        "model_config": "checkpoints/ezaudio/ezaudio-l.yml",
+        "vae_checkpoint": "checkpoints/ezaudio/vae/1m.pt",
+        "vae_config": "checkpoints/ezaudio/vae/config.json",
+        "text_encoder_snapshot": "checkpoints/ezaudio/flan-t5-large"
+      },
+      "position": {
+        "x": 320,
+        "y": 340
+      }
+    },
+    {
+      "id": "model-assets",
+      "type": "assets_ezaudio",
+      "params": {
+        "download_checkpoints": false,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 620,
+        "y": 340
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "runtime_ezaudio",
+      "params": {
+        "device": "cuda",
+        "precision": "bf16",
+        "batch_size": 1,
+        "gradient_accumulation": 1,
+        "epochs": 1,
+        "max_grad_norm": 1,
+        "gradient_checkpointing": true
+      },
+      "position": {
+        "x": 920,
+        "y": 340
+      },
+      "hidden_fields": [
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460,
+        "y": 900
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "EzAudio S3 Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "output/ezaudio-example-lora/final_adapter",
+        "selected_checkpoint_step": 1
+      },
+      "position": {
+        "x": 2340,
+        "y": 260
+      }
+    },
+    {
+      "id": "generation-prompt",
+      "type": "generation_prompt",
+      "params": {
+        "lyrics": "",
+        "style_prompt": "",
+        "duration_seconds": 30,
+        "seed": 0,
+        "steps": 16,
+        "cfg_strength": 2,
+        "candidate_count": 1
+      },
+      "position": {
+        "x": 920,
+        "y": 580
+      }
+    },
+    {
+      "id": "adapter-quality",
+      "type": "adapter_quality_gate",
+      "params": {
+        "minimum_bytes": 1024,
+        "require_tensors": true,
+        "require_nonzero": true,
+        "require_finite": true,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2080,
+        "y": 350
+      }
+    },
+    {
+      "id": "inference",
+      "type": "inference_ezaudio",
+      "params": {
+        "compare_base": true,
+        "audio_output": "inference"
+      },
+      "position": {
+        "x": 1240,
+        "y": 430
+      }
+    },
+    {
+      "id": "audio-quality",
+      "type": "audio_quality_gate",
+      "params": {
+        "minimum_seconds": 0.25,
+        "minimum_rms": 1e-05,
+        "maximum_peak": 1,
+        "fail_run": true
+      },
+      "position": {
+        "x": 2900,
+        "y": 620
+      }
+    },
+    {
+      "id": "sample-stack",
+      "type": "epoch_sample_stack",
+      "params": {
+        "workflow_name": "EzAudio S3 Inpainting Inference + Review",
+        "run_scope": "all"
+      },
+      "position": {
+        "x": 3180,
+        "y": 620
+      }
+    },
+    {
+      "id": "inference-monitor",
+      "type": "training_monitor",
+      "params": {
+        "workflow_name": "EzAudio S3 Inpainting Inference + Review",
+        "window_points": 120
+      },
+      "position": {
+        "x": 2620,
+        "y": 260
+      }
+    },
+    {
+      "id": "sampling",
+      "type": "ezaudio_sampling",
+      "params": {
+        "steps": 100,
+        "guidance_scale": 3,
+        "seed": 0
+      },
+      "position": {
+        "x": 1180,
+        "y": 80
+      }
+    },
+    {
+      "id": "prompt",
+      "type": "ezaudio_prompt",
+      "params": {
+        "prompt": "A train passes by, blowing its horns",
+        "seconds": 1,
+        "init_audio": "",
+        "edit_start": 0.25,
+        "edit_end": 0.75
+      },
+      "position": {
+        "x": 1180,
+        "y": 260
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "inference",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "adapter-quality",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "adapter-quality",
+      "source_port": "checkpoints",
+      "target": "inference",
+      "target_port": "checkpoints"
+    },
+    {
+      "source": "generation-prompt",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "generation"
+    },
+    {
+      "source": "inference",
+      "source_port": "samples",
+      "target": "audio-quality",
+      "target_port": "samples"
+    },
+    {
+      "source": "audio-quality",
+      "source_port": "samples",
+      "target": "sample-stack",
+      "target_port": "samples"
+    },
+    {
+      "source": "inference",
+      "source_port": "metrics",
+      "target": "inference-monitor",
+      "target_port": "metrics"
+    },
+    {
+      "source": "sampling",
+      "source_port": "sampler",
+      "target": "inference",
+      "target_port": "sampler"
+    },
+    {
+      "source": "prompt",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "prompt"
+    }
+  ]
+}

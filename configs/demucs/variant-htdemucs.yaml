@@ -1,0 +1,15 @@
+project_name: demucs-fit
+output_dir: ../../outputs/demucs
+dataset:
+  manifest_csv: samples.csv
+trainer:
+  backend: demucs
+  model_variant: htdemucs
+  checkpoints_dir: ../../checkpoints/demucs
+  device: cpu
+  precision: fp32
+  epochs: 1
+  batch_size: 1
+  auto_download_checkpoints: false
+lora:
+  target_modules: output_calibration

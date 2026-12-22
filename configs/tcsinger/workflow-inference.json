@@ -1,0 +1,253 @@
+{
+  "version": 8,
+  "name": "TCSinger Inference",
+  "nodes": [
+    {
+      "id": "model",
+      "type": "model_tcsinger",
+      "params": {
+        "model_variant": "tcsinger-zh-en",
+        "checkpoints_dir": "checkpoints/tcsinger",
+        "vendor_repo": "vendor/TCSinger"
+      },
+      "position": {
+        "x": 320.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "model-assets",
+      "type": "assets_tcsinger",
+      "params": {
+        "download_checkpoints": true,
+        "offline_mode": false
+      },
+      "position": {
+        "x": 620.0,
+        "y": 340.0
+      }
+    },
+    {
+      "id": "runtime",
+      "type": "runtime_tcsinger",
+      "params": {
+        "device": "cuda",
+        "precision": "bf16",
+        "auto_download_checkpoints": true,
+        "batch_size": 8,
+        "gradient_accumulation": 1,
+        "epochs": 10,
+        "max_grad_norm": 1.0
+      },
+      "position": {
+        "x": 920.0,
+        "y": 340.0
+      },
+      "hidden_fields": [
+        "auto_download_checkpoints",
+        "batch_size",
+        "gradient_accumulation",
+        "epochs",
+        "max_grad_norm",
+        "num_workers",
+        "gradient_checkpointing",
+        "offload_encoder"
+      ]
+    },
+    {
+      "id": "model-optimization",
+      "type": "model_optimization",
+      "params": {
+        "quantization_mode": "none",
+        "quantize_frozen_only": true,
+        "phase_offload_mode": "none",
+        "block_swap_count": 0,
+        "block_swap_resident_blocks": -1,
+        "block_swap_resident_fraction": 1.0,
+        "block_swap_pin_memory": true,
+        "fail_if_unsupported": true
+      },
+      "position": {
+        "x": 1460.0,
+        "y": 900.0
+      },
+      "hidden_fields": [
+        "quantization_mode",
+        "quantize_frozen_only",
+        "phase_offload_mode",
+        "block_swap_count",
+        "block_swap_resident_blocks",
+        "block_swap_resident_fraction",
+        "block_swap_pin_memory",
+        "fail_if_unsupported"
+      ]
+    },
+    {
+      "id": "checkpoint-stack",
+      "type": "checkpoint_index",
+      "params": {
+        "workflow_name": "TCSinger Training",
+        "run_scope": "all",
+        "selected_checkpoint_path": "output/tcsinger-example-lora/final_adapter",
+        "selected_checkpoint_step": 1
+      },
+      "position": {
+        "x": 2340.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "generation-prompt",
+      "type": "generation_prompt",
+      "params": {
+        "lyrics": "",
+        "style_prompt": "",
+        "duration_seconds": 30,
+        "seed": 0,
+        "steps": 16,
+        "cfg_strength": 2.0,
+        "candidate_count": 1
+      },
+      "position": {
+        "x": 920.0,
+        "y": 580.0
+      },
+      "hidden_fields": [
+        "lyrics",
+        "style_prompt",
+        "duration_seconds",
+        "steps",
+        "cfg_strength",
+        "candidate_count"
+      ]
+    },
+    {
+      "id": "inference",
+      "type": "inference_tcsinger",
+      "params": {
+        "compare_base": false,
+        "audio_output": "inference"
+      },
+      "position": {
+        "x": 1240.0,
+        "y": 430.0
+      }
+    },
+    {
+      "id": "data",
+      "type": "tcsinger_data",
+      "params": {
+        "audio_column": "audio_path",
+        "phones_column": "phones",
+        "phone_durations_column": "phone_durations",
+        "notes_column": "notes",
+        "note_durations_column": "note_durations",
+        "note_types_column": "note_types",
+        "singer_column": "singer",
+        "emotion_column": "emotion",
+        "singing_method_column": "singing_method",
+        "pace_column": "pace",
+        "range_column": "range",
+        "techniques_column": "techniques",
+        "f0_extractor": "harvest"
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 80.0
+      }
+    },
+    {
+      "id": "sampling",
+      "type": "tcsinger_sampling",
+      "params": {
+        "pitch_shift": 0
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 260.0
+      }
+    },
+    {
+      "id": "score",
+      "type": "tcsinger_score",
+      "params": {
+        "mode": "transfer",
+        "reference_path": "",
+        "reference_phones": "",
+        "reference_phone_durations": "",
+        "reference_notes": "",
+        "reference_note_durations": "",
+        "reference_note_types": "",
+        "phones": "",
+        "notes": "",
+        "note_durations": "",
+        "note_types": "",
+        "emotion": "",
+        "singing_method": "",
+        "pace": "",
+        "range": "",
+        "techniques": ""
+      },
+      "position": {
+        "x": 1180.0,
+        "y": 440.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "model",
+      "source_port": "model",
+      "target": "inference",
+      "target_port": "model"
+    },
+    {
+      "source": "model-assets",
+      "source_port": "assets",
+      "target": "inference",
+      "target_port": "assets"
+    },
+    {
+      "source": "runtime",
+      "source_port": "runtime",
+      "target": "inference",
+      "target_port": "runtime"
+    },
+    {
+      "source": "model-optimization",
+      "source_port": "optimization",
+      "target": "inference",
+      "target_port": "optimization"
+    },
+    {
+      "source": "generation-prompt",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "generation"
+    },
+    {
+      "source": "data",
+      "source_port": "data",
+      "target": "inference",
+      "target_port": "data"
+    },
+    {
+      "source": "sampling",
+      "source_port": "sampler",
+      "target": "inference",
+      "target_port": "sampler"
+    },
+    {
+      "source": "score",
+      "source_port": "prompt",
+      "target": "inference",
+      "target_port": "prompt"
+    },
+    {
+      "source": "checkpoint-stack",
+      "source_port": "checkpoints",
+      "target": "inference",
+      "target_port": "checkpoints"
+    }
+  ]
+}

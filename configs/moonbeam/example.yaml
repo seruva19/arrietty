@@ -1,0 +1,57 @@
+project_name: moonbeam-midi-transfer
+output_dir: outputs/moonbeam
+run_mode: train
+
+dataset:
+  # CSV column `midi_path`: General MIDI performances. Relative paths resolve
+  # from the manifest. Files with out-of-vocabulary time shifts/durations skip.
+  manifest_csv: datasets/example-manifest.csv
+
+moonbeam:
+  midi_column: midi_path
+  max_seq_len: 1024
+
+  # Generation supports continuation only; an empty prompt starts from SOS.
+  # Conditional and infill require the unpublished ComMU indexed_tokens_dict.json
+  # and ATEPP-Bach adapter, so the runtime rejects those modes.
+  generation_mode: continuation
+  prompt_midi: ""
+  prompt_events: 64
+  max_new_events: 256
+  temperature: 0.9
+  top_p: 0.95
+  num_outputs: 1
+  infill_start_seconds: null
+  infill_end_seconds: null
+  conditional_adapter_path: ""
+  indexed_tokens_path: ""
+  metadata_json: ""
+  chord_midi: ""
+  soundfont_path: ""
+
+trainer:
+  backend: moonbeam
+  # 309M is the default Lakh release. 839M is available but is marked
+  # research-risk because its dataset terms are not stated separately.
+  model_variant: moonbeam-309m
+  checkpoints_dir: checkpoints/moonbeam
+  device: cuda
+  precision: bf16
+  epochs: 3
+  batch_size: 1
+  gradient_accumulation: 8
+  learning_rate: 0.0003
+  warmup_steps: 100
+  weight_decay: 0.1
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  save_every: 1
+
+lora:
+  rank: 8
+  alpha: 32
+  dropout: 0.05
+  target_modules: q_proj,k_proj,v_proj,o_proj,decoder_embedding,summary_projection,lm_head,fc_out
+
+eval:
+  seed: 42

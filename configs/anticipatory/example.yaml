@@ -1,0 +1,51 @@
+project_name: anticipatory-lora
+output_dir: outputs/anticipatory
+run_mode: train
+
+dataset:
+  manifest_csv: datasets/example-manifest.csv
+
+anticipatory:
+  midi_column: midi_path
+
+  # One event is a (time, duration, note) triple, so the window is a multiple of 3.
+  context_length: 1023
+
+  # This is the anticipatory objective, not an augmentation knob. `spans` turns whole
+  # 3-second stretches into controls placed ahead of themselves, which is what teaches
+  # the model to fill a gap. Set control_ratio to 0 and you train a plain LM that
+  # cannot infill at all.
+  train_control_mode: spans
+  control_ratio: 0.5
+  anticipation_delta: 500
+
+  # Generation: the span to rewrite, and how much of the surrounding piece the model
+  # may see. `anticipate` hands it the whole thing, so the filled span leads back in.
+  infill_start: 4.0
+  infill_end: 8.0
+  control_mode: anticipate
+  top_p: 0.95
+
+trainer:
+  backend: anticipatory
+  model_variant: music-small-800k
+  checkpoints_dir: checkpoints
+  device: cuda
+  precision: fp32
+  epochs: 4
+  batch_size: 2
+  gradient_accumulation: 4
+  learning_rate: 0.0001
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  # GPT-2 Conv1D naming; `q_proj` matches nothing in this stack.
+  target_modules: c_attn,c_proj
+
+eval:
+  seed: 0

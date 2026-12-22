@@ -1,0 +1,50 @@
+project_name: yingmusic-singer-v1-voice
+output_dir: outputs/yingmusic_singer_v1
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path, lyrics.
+  # 2-30 s of solo singing (separate vocals first); lyrics are what is sung in it, Chinese and/or English.
+  # No timestamps: the model lays the lyric phones from the first frame and learns their timing.
+  manifest_csv: datasets/example-manifest.csv
+
+yingmusic_singer_v1:
+  audio_column: audio_path
+  lyrics_column: lyrics
+  condition_dropout: true
+
+  # --- generation: the melody (a sung recording or a .mid file), the lyrics to sing to it, and the voice ---
+  melody_path: ""
+  target_text: ""
+  reference_path: ""       # the timbre prompt, about 5-7 s of dry singing
+  reference_text: ""       # the lyrics sung in the reference
+  pitch_shift: 0           # semitones added to the melody's notes
+  nfe_steps: 32
+  cfg_strength: 3.0
+  sde_strength: 0.0
+
+trainer:
+  backend: yingmusic_singer_v1
+  model_variant: yingmusic-singer-v1
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/YingMusicSingerV1
+  device: cuda
+  precision: bf16
+  epochs: 5            # short: long LoRA runs weaken melody following (see the vendored notice)
+  batch_size: 4
+  gradient_accumulation: 1
+  learning_rate: 0.0001
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 16
+  dropout: 0.0
+  target_modules: [self_attn.q, self_attn.k, self_attn.v, self_attn.o]
+
+eval:
+  seed: 0

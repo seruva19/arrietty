@@ -1,0 +1,96 @@
+project_name: MuseControlLite
+output_dir: ../../output/node-musecontrollite
+eval:
+  adapter_path: null
+  ar_adapter_path: null
+  nar_adapter_path: null
+  checkpoint_step: null
+  prompt_id: training-review
+  lyrics: ''
+  style_prompt: ''
+  duration_seconds: 10.0
+  seed: 42
+  steps: 16
+  cfg_strength: 2.0
+  candidate_count: 1
+  compare_base: true
+  evaluate_saved_checkpoints: true
+  compare_base_once: true
+  seeds_per_prompt: 1
+  audio_output: ../../samples
+dataset:
+  manifest_csv: ../../datasets/example-manifest.csv
+  dataset_json: null
+  yue_jsonl: null
+  tensor_dir: null
+  audio_dir: null
+  caption_column: caption
+  custom_tag: mystyle
+  tag_position: prepend
+  genre_ratio: 0
+  max_duration: 47.0
+  all_instrumental: true
+  preprocess_steps:
+  - type: dataset_validator
+    params:
+      target_backend: musecontrollite
+      check_files: true
+      fail_on_error: true
+      validation_only: false
+trainer:
+  checkpoints_dir: ../../checkpoints/musecontrollite
+  backend: musecontrollite
+  vendor_repo: ../../vendor/MuseControlLite
+  model_variant: musecontrollite-stable-audio-open-1.0
+  base_model: null
+  device: cuda
+  precision: bf16
+  batch_size: 1
+  gradient_accumulation: 4
+  epochs: 10
+  learning_rate: 0.0001
+  warmup_steps: 100
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  optimizer_type: adamw
+  scheduler_type: cosine
+  gradient_checkpointing: true
+  offload_encoder: false
+  cfg_ratio: 0.15
+  save_every: 1
+  log_every: 10
+  log_heavy_every: 50
+  log_level: info
+  capture_system_stats: true
+  sample_every_n_epochs: 1
+  sample_subdir: samples
+  num_workers: 0
+  resume_from: null
+  auto_download_checkpoints: true
+  asset_offline_mode: false
+  quantization_mode: none
+  quantize_frozen_only: true
+  quantization_fail_if_unsupported: true
+  phase_offload_mode: none
+  phase_offload_fail_if_unsupported: true
+  block_swap_count: 0
+  block_swap_resident_blocks: -1
+  block_swap_resident_fraction: 1.0
+  block_swap_pin_memory: true
+  precompute_vae_latents: false
+  precompute_conditioning_embeddings: false
+  precompute_cache_dir: ../../cache/precompute
+  precompute_reuse: true
+  precompute_rebuild: false
+  offload_after_precompute: true
+  precompute_fail_if_unsupported: true
+lora:
+  rank: 16
+  alpha: 16
+  dropout: 0.1
+  target_modules:
+  - to_k_ip
+  - to_v_ip
+  - conv_out
+  attention_type: both
+  bias: none

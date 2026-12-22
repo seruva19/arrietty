@@ -1,0 +1,4 @@
+id,audio_path,caption,title,tags,genres,lyrics,duration_sec,task,split
+quickstart-loop,quickstart_loop.flac,"Warm synthetic electric piano chord progression with mellow harmonics, 110 BPM.",Quickstart Loop,"synth, chill, instrumental","electronic chill",[Instrumental],4.0,text_to_music,train
+quickstart-vocal,quickstart_vocal.flac,"Clean synthetic vocal-formant melody line with gentle vibrato.",Quickstart Vocal,"vocal, melody, synth","electronic vocal",[Instrumental],4.0,text_to_music,train
+quickstart-drums,quickstart_drums.flac,"Tight electronic drum groove with crisp kick, snare, and hi-hat pattern.",Quickstart Drums,"drums, percussion, instrumental","electronic drums",[Instrumental],4.0,text_to_music,train

@@ -1,0 +1,46 @@
+project_name: pop2piano-lora
+output_dir: outputs/pop2piano
+run_mode: train
+
+dataset:
+  # Paired: each row names a recording and the piano cover written for it.
+  manifest_csv: datasets/example-manifest.csv
+
+pop2piano:
+  audio_column: audio_path
+  midi_column: midi_path
+  composer_column: composer
+
+  # One of 21 arranger identities. Used for rows whose manifest has no composer column.
+  composer: composer1
+
+  # A recording expands into as many examples as the beat tracker finds chunks; this
+  # bounds how many of them one training step carries.
+  max_chunks: 8
+  max_label_length: 256
+
+  num_beams: 1
+
+trainer:
+  backend: pop2piano
+  model_variant: pop2piano-base
+  checkpoints_dir: checkpoints
+  device: cuda
+  precision: fp32
+  epochs: 4
+  batch_size: 1
+  gradient_accumulation: 8
+  learning_rate: 0.0001
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  # T5 naming; `q_proj` and friends match nothing in this stack.
+  target_modules: q,k,v,o
+
+eval:
+  seed: 0

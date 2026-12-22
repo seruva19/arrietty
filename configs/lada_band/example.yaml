@@ -1,0 +1,80 @@
+project_name: lada-band-lora
+output_dir: outputs/lada-band
+
+run_mode: train
+
+dataset:
+  # Supply vocal_path + accompaniment_path for genuine raw pairs, or both
+  # vocal_tokens_path + accompaniment_tokens_path for explicit token data.
+  # Optional CLaMP3 columns: text_embedding_path, reference_embedding_path.
+  manifest_csv: datasets/lada-band.csv
+
+lada_band:
+  # Required for raw stems or WAV output. Attach a separate verified companion.
+  codec_component_root: ""
+  preprocess_preset: none
+  preprocess_seed: 0
+  output_mode: audio  # tokens exports .npy and requires no decoder
+  decoder_seed: 0
+  decoder_steps: 25
+  # legacy_lora uses the rank-4 LoRA path below. Selecting moa for training
+  # also requires objective_preset: official.
+  adapter_kind: legacy_lora
+  moa_rank: 4
+  moa_num_experts: 2
+  moa_alpha: 8
+  moa_dropout: 0.05
+  moa_router_temperature: 1.0
+  moa_target_modules: q_proj,v_proj,o_proj
+  moa_last_n_layers: 0  # 0 targets all layers
+  moa_layers: []        # optional explicit layer allowlist; mutually exclusive with last_n_layers > 0
+  # legacy uses LoRA with the RTD objective and rtd_weight below. official uses
+  # mixed exact masks and smoothed CE, but does not by itself enable MoA adapters.
+  objective_preset: legacy
+  vocal_tokens_column: vocal_tokens_path
+  accompaniment_tokens_column: accompaniment_tokens_path
+  text_embedding_column: text_embedding_path
+  reference_embedding_column: reference_embedding_path
+  duration_seconds: 30.0
+  rtd_weight: 0.2
+  condition_dropout: 0.5
+
+  # Generation requires exactly one dry vocal or precomputed token input.
+  vocal_path: ""
+  vocal_tokens_path: ""
+  text_embedding_path: ""
+  reference_embedding_path: ""
+  prefix_order: release
+  sampling_steps: 60
+  top_k: 100
+  top_p: 0.9
+  temperature: 1.0
+  mask_temperature: 10.5
+
+trainer:
+  backend: lada_band
+  model_variant: lada-band-1b
+  checkpoints_dir: checkpoints/lada_band
+  device: cuda
+  precision: bf16
+  epochs: 10
+  batch_size: 2
+  gradient_accumulation: 2
+  learning_rate: 0.00001
+  # The released full-training recipe used 5000/300000; 20 is suitable for short LoRA runs.
+  warmup_steps: 20
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  save_every: 1
+  auto_download: false
+
+lora:
+  rank: 4
+  alpha: 8
+  dropout: 0.0
+  target_modules: q_proj,v_proj,o_proj
+
+eval:
+  seed: 0
+  audio_output: outputs/lada-band/accompaniment.wav

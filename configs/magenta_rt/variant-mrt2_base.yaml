@@ -1,0 +1,13 @@
+project_name: mrt2_base
+output_dir: ../../outputs/magenta_rt/mrt2_base
+run_mode: generate
+trainer:
+  backend: magenta_rt
+  model_variant: mrt2_base
+  checkpoints_dir: ../../checkpoints/magenta_rt/magenta-rt-v3
+  device: cpu
+  precision: fp32
+magenta_rt:
+  engine: auto
+  prompt: instrumental jazz
+  midi_path: control.mid

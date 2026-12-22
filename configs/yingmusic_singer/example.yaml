@@ -1,0 +1,55 @@
+project_name: yingmusic-singer-voice
+output_dir: outputs/yingmusic_singer
+
+run_mode: train
+
+dataset:
+  # Columns: id, audio_path, lyrics, line_starts.
+  # 2-30 s of solo singing (separate vocals first); lyrics are the sung lines, '|'-separated, Chinese and/or English;
+  # line_starts are each line's onset in seconds, space-separated, one per line.
+  manifest_csv: datasets/example-manifest.csv
+
+yingmusic_singer:
+  audio_column: audio_path
+  lyrics_column: lyrics
+  line_starts_column: line_starts
+  # the paper's CKA melody term at its post-decay weight; 0 trains on the flow-matching loss alone
+  cka_weight: 0.01
+  condition_dropout: true
+
+  # --- generation: the melody recording, the lyrics to sing to it, and the voice ---
+  melody_path: ""
+  target_text: ""
+  reference_path: ""       # empty: the melody recording's own singer
+  reference_text: ""       # the lyrics sung in the reference (or in the melody recording)
+  melody_pitch_shift: 0
+  nfe_steps: 32
+  cfg_strength: 3.0
+  t_shift: 0.5
+  reference_silence: 0.5
+  lrc_align_mode: sentence_level
+
+trainer:
+  backend: yingmusic_singer
+  model_variant: yingmusic-singer-plus
+  checkpoints_dir: checkpoints
+  vendor_repo: ../../vendor/YingMusicSinger
+  device: cuda
+  precision: bf16
+  epochs: 10
+  batch_size: 4
+  gradient_accumulation: 1
+  learning_rate: 0.0001
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  gradient_checkpointing: false
+  save_every: 1
+
+lora:
+  rank: 16
+  alpha: 16
+  dropout: 0.0
+  target_modules: [to_q, to_k, to_v, to_out.0]
+
+eval:
+  seed: 0
