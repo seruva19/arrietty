@@ -466,12 +466,23 @@ def apply_workspace_compilation(
         for config in configs:
             _apply_seed_to_config(config, effective_seed)
         deterministic = bool(params.get("deterministic_algorithms", False))
+        raw_embed_mode = str(params.get("workflow_embed_mode", "inherit") or "inherit").strip().lower()
+        if raw_embed_mode not in {"inherit", "full", "portable", "off"}:
+            raw_embed_mode = "inherit"
+        from arrietty.workflow_audio_metadata import resolve_embed_mode
+
+        effective_embed_mode = resolve_embed_mode({"nodes": [{"type": "seed_recipe", "params": {
+            "embed_recipe_metadata": bool(params.get("embed_recipe_metadata", True)),
+            "workflow_embed_mode": raw_embed_mode,
+        }}]})
         workspace["seed_recipe"] = {
             "seed_mode": mode,
             "master_seed": master_seed,
             "effective_seed": int(effective_seed),
             "deterministic_algorithms": deterministic,
             "embed_recipe_metadata": bool(params.get("embed_recipe_metadata", True)),
+            "workflow_embed_mode": raw_embed_mode,
+            "effective_workflow_embed_mode": effective_embed_mode,
             "env": {
                 "ARRIETTY_DETERMINISTIC": "1" if deterministic else "0",
                 "CUBLAS_WORKSPACE_CONFIG": ":4096:8" if deterministic else "",

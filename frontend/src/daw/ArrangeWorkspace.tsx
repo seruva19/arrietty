@@ -194,21 +194,38 @@ export function ArrangeWorkspace({ pendingImport, onImportConsumed }: ArrangeWor
       const working = created ?? baseDoc;
 
       const importedTracks = [];
+      const failedItems: string[] = [];
       for (let i = 0; i < pendingImport.items.length; i++) {
+        if (cancelled) return;
         const item = pendingImport.items[i];
-        let relPath = `takes/${item.name}`;
+        let relPath: string | null = null;
         try {
           const resp = await fetch(`/api/daw/projects/${encodeURIComponent(working.slug)}/import-media`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ source_path: item.sourcePath }),
           });
-          if (resp.ok) {
-            const payload = (await resp.json()) as { audio_path?: string };
-            if (payload.audio_path) relPath = payload.audio_path;
+          if (cancelled) return;
+          if (!resp.ok) {
+            let reason = `HTTP ${resp.status}`;
+            try {
+              const errBody = (await resp.json()) as { detail?: string; message?: string };
+              reason = errBody.detail || errBody.message || reason;
+            } catch {
+              // ignore non-JSON error body
+            }
+            failedItems.push(`${item.name}: ${reason}`);
+            continue;
           }
-        } catch {
-          // Keep fallback path in unit tests
+          const payload = (await resp.json()) as { audio_path?: string };
+          if (!payload.audio_path) {
+            failedItems.push(`${item.name}: server returned no imported path`);
+            continue;
+          }
+          relPath = payload.audio_path;
+        } catch (err) {
+          failedItems.push(`${item.name}: ${err instanceof Error ? err.message : String(err)}`);
+          continue;
         }
         const takeId = `take_imp_${i + 1}`;
         const clipId = `clip_imp_${i + 1}`;
@@ -257,10 +274,17 @@ export function ArrangeWorkspace({ pendingImport, onImportConsumed }: ArrangeWor
         });
       }
       if (cancelled) return;
+      if (importedTracks.length === 0) {
+        setStatusMessage(`Arrange import failed: ${failedItems.join("; ")}`);
+        onImportConsumed?.();
+        return;
+      }
       const merged: DawProjectDocument = { ...working, tracks: importedTracks };
       dispatch({ type: "load_doc", doc: merged });
       await persistProject(merged);
-      setStatusMessage(`Imported ${importedTracks.length} item(s) into Arrange project "${merged.title}".`);
+      if (cancelled) return;
+      const failureSuffix = failedItems.length ? ` (failed: ${failedItems.join("; ")})` : "";
+      setStatusMessage(`Imported ${importedTracks.length} item(s) into Arrange project "${merged.title}".${failureSuffix}`);
       onImportConsumed?.();
     })();
     return () => {

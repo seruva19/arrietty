@@ -182,6 +182,16 @@ def build_parser() -> argparse.ArgumentParser:
     recipe_run.add_argument("--checkpoint", default="", help="Optional base or LoRA checkpoint path.")
     recipe_run.add_argument("--output-dir", default="", help="Optional output directory.")
     recipe_run.add_argument("--dry-run", action="store_true", help="Resolve and validate without launching training.")
+
+    inspect_wf = subparsers.add_parser(
+        "inspect-workflow",
+        help="Inspect, export, or strip an Arrietty workflow embedded in an audio or MIDI file.",
+    )
+    inspect_wf.add_argument("file", help="Path to a WAV, FLAC, MP3, OGG, OPUS, or MIDI file.")
+    inspect_wf.add_argument("--json", action="store_true", dest="as_json", help="Emit JSON output.")
+    inspect_wf.add_argument("--export-graph", default=None, help="Write extracted workflow graph JSON to this path.")
+    inspect_wf.add_argument("--strip-to", default=None, help="Write rewritten audio/MIDI with sanitized or stripped metadata.")
+    inspect_wf.add_argument("--mode", choices=("portable", "off"), default="portable", help="Rewrite mode for --strip-to (default: portable).")
     return parser
 
 
@@ -706,6 +716,97 @@ def recipe_command(
     raise ConfigError(f"Unknown recipe action {action!r}")
 
 
+def _assert_not_input_alias(source: Path, destination: Path, label: str) -> None:
+    src_resolved = source.resolve()
+    dst_resolved = destination.resolve()
+    if dst_resolved == src_resolved:
+        raise ConfigError(f"{label} path must not alias input file: {destination}")
+    if destination.exists():
+        try:
+            if os.path.samefile(src_resolved, destination):
+                raise ConfigError(f"{label} path must not alias input file: {destination}")
+        except OSError:
+            pass
+
+
+def _atomic_write_bytes(destination: Path, data: bytes) -> None:
+    import tempfile
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="wb", dir=destination.parent, prefix=f".{destination.stem}.", suffix=".tmp", delete=False) as handle:
+            temp_path = Path(handle.name)
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp_path, destination)
+        temp_path = None
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+
+
+def inspect_workflow_command(
+    file_path: str,
+    *,
+    as_json: bool = False,
+    export_graph: str | None = None,
+    strip_to: str | None = None,
+    mode: str = "portable",
+) -> int:
+    from .audio_workflow_codecs import WorkflowMetadataError
+    from .workflow_audio_metadata import extract_workflow_from_file, rewrite_audio_workflow_bytes
+
+    source = Path(file_path)
+    if not source.exists():
+        raise FileNotFoundError(f"Media file not found: {source}")
+    paths = discover_project_paths()
+    if export_graph:
+        _assert_not_input_alias(source, Path(export_graph), "--export-graph")
+    if strip_to:
+        _assert_not_input_alias(source, Path(strip_to), "--strip-to")
+
+    if strip_to and mode == "off" and not export_graph:
+        rewritten = rewrite_audio_workflow_bytes(source, mode="off", project_root=paths.root)
+        try:
+            envelope = extract_workflow_from_file(source)
+        except WorkflowMetadataError:
+            envelope = None
+        _atomic_write_bytes(Path(strip_to), rewritten)
+    else:
+        envelope = extract_workflow_from_file(source)
+        if strip_to:
+            rewritten = rewrite_audio_workflow_bytes(source, mode=mode, project_root=paths.root)  # type: ignore[arg-type]
+            _atomic_write_bytes(Path(strip_to), rewritten)
+
+    if export_graph:
+        if envelope is None:
+            raise ConfigError(f"No embedded Arrietty workflow found in: {source}")
+        _atomic_write_bytes(Path(export_graph), json.dumps(envelope["graph"], indent=2).encode("utf-8"))
+
+    if as_json:
+        _print_json({
+            "file": str(source.resolve()),
+            "has_workflow": envelope is not None,
+            "envelope": envelope,
+            "exported_graph": str(Path(export_graph).resolve()) if export_graph else None,
+            "stripped_to": str(Path(strip_to).resolve()) if strip_to else None,
+            "strip_mode": mode if strip_to else None,
+        })
+        return 0 if (envelope is not None or strip_to) else 1
+    elif envelope is not None:
+        graph = envelope["graph"]
+        print(f"workflow={graph.get('name', 'Workflow')} version={graph.get('version')} nodes={len(graph.get('nodes', []))}")
+        print(f"backend={envelope.get('backend', '')} variant={envelope.get('model_variant', '')} seed={envelope.get('effective_seed')} mode={envelope.get('embed_mode')}")
+    elif strip_to:
+        print(f"No embedded workflow found; wrote clean copy to {strip_to} (mode={mode}).")
+    else:
+        print(f"No embedded Arrietty workflow found in: {source}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def _dispatch(args: argparse.Namespace) -> int:
     if args.command == "show-plan":
         show_plan()
@@ -773,6 +874,14 @@ def _dispatch(args: argparse.Namespace) -> int:
             dry_run=bool(getattr(args, "dry_run", False)),
             as_json=bool(getattr(args, "as_json", False)),
         )
+    elif args.command == "inspect-workflow":
+        return inspect_workflow_command(
+            args.file,
+            as_json=bool(getattr(args, "as_json", False)),
+            export_graph=getattr(args, "export_graph", None),
+            strip_to=getattr(args, "strip_to", None),
+            mode=str(getattr(args, "mode", "portable")),
+        )
     return 0
 
 
@@ -786,11 +895,12 @@ def _windows_terminate(exit_code: int) -> None:
 
 def main() -> None:
     args = build_parser().parse_args()
+    from .audio_workflow_codecs import WorkflowMetadataError
     from .data.manifest import ManifestError
 
     try:
         exit_code = _dispatch(args)
-    except (ConfigError, ManifestError, FileNotFoundError) as exc:
+    except (ConfigError, ManifestError, WorkflowMetadataError, FileNotFoundError, OSError) as exc:
         # Expected operator mistakes (bad config, malformed manifest, missing file)
         # are not bugs: report one clean line instead of a traceback.
         print(f"error: {exc}", file=sys.stderr)

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { isSupportedWorkflowMediaName, portableArtifactDownloadName } from "./audio-workflow-metadata";
 import { AdapterPackagePanel } from "./AdapterPackagePanel";
 import { OutputStageMonitor } from "./InspectorNodeWidgets";
 import { DawExportAction } from "./DawExportAction";
@@ -379,6 +380,15 @@ function WorkflowRunList({ runs, artifacts, loading, artifactsError, events, run
                   })(); }}>Copy path</button> : null}
                 {!artifact.is_directory ? (
                   <a href={url} download aria-label={`Download ${artifact.relative_path}`}>Download</a>
+                ) : null}
+                {!artifact.is_directory && isSupportedWorkflowMediaName(artifact.relative_path || artifact.name) ? (
+                  <a
+                    href={`${url}?metadata=portable`}
+                    download={portableArtifactDownloadName(artifact.name || artifact.relative_path)}
+                    aria-label={`Share portable ${artifact.relative_path}`}
+                  >
+                    Share Portable
+                  </a>
                 ) : null}
                 {["adapter", "checkpoint", "weights"].includes(artifact.kind) ? (
                   <button type="button" className="drawer-btn" aria-label={`Package ${artifact.relative_path}`}

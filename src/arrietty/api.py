@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 from urllib.parse import quote
 
@@ -10,7 +10,7 @@ from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Match, Mount, Route, WebSocketRoute
 from starlette.staticfiles import StaticFiles
 from starlette.middleware import Middleware
@@ -20,7 +20,7 @@ from arrietty.api_config_files import list_config_payloads, load_project_config,
 from arrietty.api_studio_daw import build_studio_daw_routes
 from arrietty.api_studio_environments import build_studio_environment_routes
 from arrietty.gpu_profiles import build_system_routes
-from arrietty.api_studio_media import build_studio_media_routes
+from arrietty.api_studio_media import MAX_UPLOAD_BYTES, MEDIA_TYPES, build_studio_media_routes
 from arrietty.api_custom_nodes import build_custom_nodes_routes
 from arrietty.api_payload import json_payload
 from arrietty.api_workspace import build_workspace_routes
@@ -557,7 +557,7 @@ def create_app(
 
     artifact_visual_cache: dict[tuple[str, int, int], dict[str, Any]] = {}
 
-    async def artifact_content(request: Request) -> FileResponse | JSONResponse:
+    async def artifact_content(request: Request) -> Response:
         run_id = request.path_params["run_id"]
         state = manager.get_run(run_id)
         if state is None:
@@ -565,9 +565,73 @@ def create_app(
         resolved = artifact_path(checked_output(state["output_dir"]), request.path_params["artifact_id"])
         if resolved is None:
             return error_response(404, "not_found", "Artifact not found.")
+        metadata_mode = request.query_params.get("metadata")
+        if metadata_mode is not None:
+            mode = metadata_mode.strip().lower()
+            if mode not in {"portable", "off"}:
+                return error_response(400, "invalid_request", "metadata query parameter must be 'portable' or 'off'.")
+            from arrietty.audio_workflow_codecs import SUPPORTED_WORKFLOW_MEDIA_EXTENSIONS, WorkflowMetadataError
+            from arrietty.workflow_audio_metadata import rewrite_audio_workflow_bytes
+
+            suffix = resolved.suffix.lower()
+            if suffix not in SUPPORTED_WORKFLOW_MEDIA_EXTENSIONS:
+                return error_response(400, "invalid_media", "Metadata rewrite requires a WAV, FLAC, MP3, OGG, OPUS or MIDI artifact.")
+            try:
+                rewritten = await run_in_threadpool(
+                    rewrite_audio_workflow_bytes, resolved, mode=mode, project_root=paths.root,
+                )
+            except (WorkflowMetadataError, OSError) as exc:
+                return error_response(400, "invalid_media", str(exc))
+            raw_name = f"{resolved.stem}.{mode}{resolved.suffix}"
+            ascii_safe = "".join(
+                ch if 32 <= ord(ch) < 127 and ch not in {'"', "\\", ";"} else "_"
+                for ch in raw_name
+            ) or f"audio.{mode}{resolved.suffix}"
+            disposition_header = f'attachment; filename="{ascii_safe}"; filename*=UTF-8\'\'{quote(raw_name, safe="")}'
+            media_type = MEDIA_TYPES.get(suffix, "application/octet-stream")
+            return Response(
+                content=rewritten,
+                media_type=media_type,
+                headers={"Content-Disposition": disposition_header, "X-Content-Type-Options": "nosniff"},
+            )
         audio_suffixes = {".wav", ".flac", ".mp3", ".ogg", ".m4a", ".opus"}
         disposition = "inline" if resolved.suffix.lower() in audio_suffixes else "attachment"
         return APIFileResponse(resolved, filename=resolved.name, content_disposition_type=disposition)
+
+    async def inspect_media_workflow_endpoint(request: Request) -> JSONResponse:
+        from arrietty.audio_workflow_codecs import SUPPORTED_WORKFLOW_MEDIA_EXTENSIONS, WorkflowMetadataError
+        from arrietty.graph_normalize import normalize_graph_spec
+        from arrietty.workflow_audio_metadata import extract_workflow_from_bytes
+
+        name = request.query_params.get("name", "")
+        extension = Path(name).suffix.lower()
+        if (
+            extension not in SUPPORTED_WORKFLOW_MEDIA_EXTENSIONS
+            or name != PureWindowsPath(name).name
+            or any(ch in name for ch in "/\\:")
+        ):
+            return error_response(400, "invalid_media", "Choose a WAV, FLAC, MP3, OGG, OPUS or MIDI filename.")
+        length = request.headers.get("content-length")
+        if length is not None and (not length.isdecimal() or int(length) > MAX_UPLOAD_BYTES):
+            return error_response(413, "upload_too_large", "Media inspection uploads are limited to 64 MiB.")
+        buf = bytearray()
+        async for chunk in request.stream():
+            if len(buf) + len(chunk) > MAX_UPLOAD_BYTES:
+                return error_response(413, "upload_too_large", "Media inspection uploads are limited to 64 MiB.")
+            buf.extend(chunk)
+        if not buf:
+            return error_response(400, "invalid_media", "The uploaded file is empty.")
+        try:
+            envelope = await run_in_threadpool(extract_workflow_from_bytes, bytes(buf), extension)
+        except WorkflowMetadataError as exc:
+            return error_response(400, "invalid_workflow_metadata", str(exc))
+        if envelope is None:
+            return JSONResponse({"has_workflow": False, "envelope": None, "graph": None})
+        try:
+            normalized = await run_in_threadpool(normalize_graph_spec, envelope["graph"], paths.root)
+        except ConfigError as exc:
+            return error_response(400, "invalid_workflow_metadata", str(exc))
+        return JSONResponse({"has_workflow": True, "envelope": envelope, "graph": normalized})
 
     async def artifact_visual(request: Request) -> Response:
         from arrietty import audio_dsp
@@ -776,6 +840,7 @@ def create_app(
         Route("/api/graphs/workflows/{slug:str}", endpoint=load_workflow_endpoint, methods=["GET"]),
         Route("/api/graphs/compile", endpoint=compile_graph_endpoint, methods=["POST"]),
         Route("/api/graphs/launch", endpoint=launch_graph_endpoint, methods=["POST"]),
+        Route("/api/graphs/inspect-media", endpoint=inspect_media_workflow_endpoint, methods=["POST"]),
         Route("/api/runs", endpoint=runs, methods=["GET"]),
         Route("/api/runs", endpoint=start_run, methods=["POST"]),
         Route("/api/runs/{run_id:str}", endpoint=run, methods=["GET"]),

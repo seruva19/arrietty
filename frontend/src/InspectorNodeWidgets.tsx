@@ -5,6 +5,7 @@ import { ABCReviewPanel } from "./ABCReviewPanel";
 import { AudioVisualMonitor } from "./AudioVisualMonitor";
 import type { NodeTelemetry } from "./studio-node-telemetry";
 import type { BoundRunArtifact } from "./studio-types";
+import { isSupportedWorkflowMediaName, portableArtifactDownloadName } from "./audio-workflow-metadata";
 import { artifactUrl } from "./useSampleWaveform";
 import "./InspectorNodeWidgets.css";
 
@@ -102,9 +103,21 @@ export function OutputStageMonitor({
             <DawExportAction artifacts={samples} title={activeSample?.name?.replace(/\.[^.]+$/, "") || "Output Stage"} compact />
           ) : null}
           {downloadHref && activeSample ? (
-            <a className="output-stage-btn output-stage-btn--export" href={downloadHref} download={activeSample.name}>
-              {artifactExportLabel(activeSample)}
-            </a>
+            <>
+              <a className="output-stage-btn output-stage-btn--export" href={downloadHref} download={activeSample.name}>
+                {artifactExportLabel(activeSample)}
+              </a>
+              {isSupportedWorkflowMediaName(activeSample.relative_path || activeSample.name) ? (
+                <a
+                  className="output-stage-btn"
+                  href={`${downloadHref}?metadata=portable`}
+                  download={portableArtifactDownloadName(activeSample.name || activeSample.relative_path)}
+                  aria-label={`Share portable ${activeSample.name}`}
+                >
+                  Share Portable
+                </a>
+              ) : null}
+            </>
           ) : null}
         </div>
       </div>

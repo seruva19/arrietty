@@ -18,6 +18,7 @@ import type {
   GraphSpec,
   RunRecord,
   StatusEntry,
+  StatusLevel,
 } from "./studio-types";
 import type { ContextMenuState, EditorTab, PanelMode, SidebarGrouping, ThemeName } from "./studio-ui";
 import type { EdgePathStyle, EdgeVisibility, WorkflowStage } from "./WorkflowCanvasToolbar";
@@ -99,6 +100,8 @@ export type StudioShellProps = {
   onToggleStage: (stage: WorkflowStage) => void;
   onReplaceGraph: (graph: GraphSpec) => void;
   onImportWorkflow?: (graph: GraphSpec) => void;
+  onAddAudioInputNode?: (uploadedPath: string, fileName: string) => void;
+  onDropStatus?: (message: string, level: StatusLevel) => void;
   onMergeSubgraph: (nodes: GraphSpec["nodes"], edges: GraphSpec["edges"]) => void;
   runActivity: RunActivity;
   rfNodes: Node<ArriettyNodeData>[];

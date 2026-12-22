@@ -3033,12 +3033,13 @@ Resolve reproducible run seeds&#44; deterministic execution flags&#44; and recip
 
 **Fields**
 
-| Key | Label | Kind | Section | Default | Options | Additional metadata |
-| --- | --- | --- | --- | --- | --- | --- |
-| <code>seed&#95;mode</code> | <code>Seed Mode</code> | <code>select</code> | <code>Seed</code> | <code>&#34;fixed&#34;</code> | <code>&#91;&#34;fixed&#34;&#44;&#34;increment&#34;&#44;&#34;random&#34;&#93;</code> | — |
-| <code>master&#95;seed</code> | <code>Master Seed</code> | <code>number</code> | <code>Seed</code> | <code>42</code> | — | <code>&#123;&#34;max&#34;&#58; 2147483647&#44;&#34;min&#34;&#58; 0&#44;&#34;step&#34;&#58; 1&#125;</code> |
-| <code>deterministic&#95;algorithms</code> | <code>Deterministic Algorithms</code> | <code>boolean</code> | <code>Determinism</code> | <code>false</code> | — | — |
-| <code>embed&#95;recipe&#95;metadata</code> | <code>Embed Recipe Metadata</code> | <code>boolean</code> | <code>Recipe</code> | <code>true</code> | — | — |
+| Key | Label | Kind | Section | Default | Options | Help | Additional metadata |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| <code>seed&#95;mode</code> | <code>Seed Mode</code> | <code>select</code> | <code>Seed</code> | <code>&#34;fixed&#34;</code> | <code>&#91;&#34;fixed&#34;&#44;&#34;increment&#34;&#44;&#34;random&#34;&#93;</code> | — | — |
+| <code>master&#95;seed</code> | <code>Master Seed</code> | <code>number</code> | <code>Seed</code> | <code>42</code> | — | — | <code>&#123;&#34;max&#34;&#58; 2147483647&#44;&#34;min&#34;&#58; 0&#44;&#34;step&#34;&#58; 1&#125;</code> |
+| <code>deterministic&#95;algorithms</code> | <code>Deterministic Algorithms</code> | <code>boolean</code> | <code>Determinism</code> | <code>false</code> | — | — | — |
+| <code>embed&#95;recipe&#95;metadata</code> | <code>Embed Recipe Metadata</code> | <code>boolean</code> | <code>Recipe</code> | <code>true</code> | — | — | — |
+| <code>workflow&#95;embed&#95;mode</code> | <code>Audio Workflow Embed</code> | <code>select</code> | <code>Recipe</code> | <code>&#34;inherit&#34;</code> | <code>&#91;&#34;inherit&#34;&#44;&#34;full&#34;&#44;&#34;portable&#34;&#44;&#34;off&#34;&#93;</code> | Control workflow metadata embedded into generated audio&#47;MIDI files &#40;inherit follows Embed Recipe Metadata and environment defaults&#41;&#46; | — |
 
 **Inputs**
 

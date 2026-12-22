@@ -17,10 +17,11 @@ MEDIA_TYPES = {
     ".mp3": "audio/mpeg",
     ".flac": "audio/flac",
     ".ogg": "audio/ogg",
+    ".opus": "audio/opus",
     ".mid": "audio/midi",
     ".midi": "audio/midi",
 }
-AUDIO_MEDIA_TYPES = {"audio/wav", "audio/mpeg", "audio/flac", "audio/ogg"}
+AUDIO_MEDIA_TYPES = {"audio/wav", "audio/mpeg", "audio/flac", "audio/ogg", "audio/opus"}
 MAX_UPLOAD_BYTES = 64 * 1024 * 1024
 _VISUAL_CACHE_MAX = 64
 

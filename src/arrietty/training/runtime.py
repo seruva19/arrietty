@@ -1173,6 +1173,39 @@ class TrainerManager:
                         materialize_declared_outputs(record.output_dir, getattr(evaluation, "audio_output", None))
                     except BaseException as exc:
                         self._finalization_problem(managed, exc, "Could not retain generated outputs", artifact=True)
+                if (
+                    record.graph_path is not None
+                    and record.graph_path.is_file()
+                    and managed.completion_ready
+                    and not managed.stop_event.is_set()
+                ):
+                    try:
+                        from arrietty.workflow_audio_metadata import embed_workflow_in_run_outputs
+
+                        def _emit_embed_warning(message: str) -> None:
+                            try:
+                                emit_run_event(managed, level="warning", kind="artifact", message=message)
+                            except BaseException:
+                                pass
+
+                        embed_workflow_in_run_outputs(
+                            record.output_dir,
+                            record.graph_path,
+                            project_root=self.project_root,
+                            config_path=record.config_path,
+                            backend=record.backend,
+                            model_variant=record.model_variant,
+                            min_mtime_ns=max(0, managed.started_wall_ns - 2_000_000_000),
+                            on_warning=_emit_embed_warning,
+                        )
+                    except BaseException as exc:
+                        try:
+                            emit_run_event(
+                                managed, level="warning", kind="artifact",
+                                message=f"Could not embed workflow metadata: {exc}",
+                            )
+                        except BaseException:
+                            pass
                 try:
                     write_artifact_index(record.output_dir)
                 except BaseException as exc:

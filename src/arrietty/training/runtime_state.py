@@ -93,6 +93,7 @@ class ManagedRun:
     events: list[RunEvent] = field(default_factory=list)
     metric_emit_every: int = 1
     started_monotonic: float = field(default_factory=time.monotonic)
+    started_wall_ns: int = field(default_factory=time.time_ns)
     last_metric_step: int = -1
     run_guard: Any | None = None
     gpu_lease: Any | None = None

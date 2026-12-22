@@ -132,6 +132,18 @@ def workspace_node_definitions() -> dict[str, dict[str, Any]]:
                 _field("master_seed", "Master Seed", "number", 42, section="Seed", minimum=0, maximum=2147483647, step=1),
                 _field("deterministic_algorithms", "Deterministic Algorithms", "boolean", False, section="Determinism"),
                 _field("embed_recipe_metadata", "Embed Recipe Metadata", "boolean", True, section="Recipe"),
+                _field(
+                    "workflow_embed_mode",
+                    "Audio Workflow Embed",
+                    "select",
+                    "inherit",
+                    section="Recipe",
+                    options=["inherit", "full", "portable", "off"],
+                    help_text=(
+                        "Control workflow metadata embedded into generated audio/MIDI files "
+                        "(inherit follows Embed Recipe Metadata and environment defaults)."
+                    ),
+                ),
             ],
         ),
         "watch_folder": _node(

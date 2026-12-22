@@ -1,7 +1,9 @@
 import { CloseIcon } from "./studio-icons";
 import { useEffect, useId, useMemo, useState } from "react";
 import { StudioChrome } from "./StudioChrome";
+import { StudioDropOverlay } from "./StudioDropOverlay";
 import { StudioWorkspace } from "./StudioWorkspace";
+import { useStudioFileDrop } from "./useStudioFileDrop";
 import { ProblemsPanel } from "./ProblemsPanel";
 import { WorkflowCanvasToolbar } from "./WorkflowCanvasToolbar";
 import { resolveSetup } from "./StudioSetup";
@@ -148,6 +150,8 @@ export function StudioShell({
   onToggleStage,
   onReplaceGraph,
   onImportWorkflow,
+  onAddAudioInputNode,
+  onDropStatus,
   onMergeSubgraph,
   runActivity,
   rfNodes,
@@ -240,6 +244,39 @@ export function StudioShell({
   const [showArrange, setShowArrange] = useState(false);
   const [pendingArrangeImport, setPendingArrangeImport] = useState<ArrangeImportBundle | null>(null);
   const [zoomPercent, setZoomPercent] = useState(100);
+  const openInArrange = (bundle: ArrangeImportBundle) => {
+    setPendingArrangeImport(bundle);
+    setShowArrange(true);
+    onArrangeModeChange?.(true);
+  };
+  const revealGraphView = () => {
+    setShowArrange(false);
+    onArrangeModeChange?.(false);
+    setSetupTab(null);
+    onGraphReturn?.();
+  };
+  const fileDrop = useStudioFileDrop({
+    graph,
+    catalog,
+    onImportWorkflow: onImportWorkflow
+      ? (imported) => {
+          revealGraphView();
+          onImportWorkflow(imported);
+        }
+      : undefined,
+    onAddAudioInputNode: onAddAudioInputNode
+      ? (uploadedPath, fileName) => {
+          revealGraphView();
+          onAddAudioInputNode(uploadedPath, fileName);
+        }
+      : undefined,
+    onParamChange: (nodeId, field, value) => {
+      revealGraphView();
+      onParamChange(nodeId, field, value);
+    },
+    onOpenInArrange: openInArrange,
+    onDropStatus,
+  });
   useEffect(() => {
     try {
       window.localStorage.setItem(LEFT_RAIL_PINNED_KEY, String(leftRailPinned));
@@ -275,6 +312,7 @@ export function StudioShell({
         problemsOpen,
       })}
       aria-busy={Boolean(loadingMessage)}
+      {...fileDrop.captureHandlers}
     >
       <StudioChrome
         graph={graph}
@@ -400,11 +438,7 @@ export function StudioShell({
         hubOpen={Boolean(hubPanel)}
         pendingArrangeImport={pendingArrangeImport}
         onArrangeImportConsumed={() => setPendingArrangeImport(null)}
-        onOpenInArrange={(bundle) => {
-          setPendingArrangeImport(bundle);
-          setShowArrange(true);
-          onArrangeModeChange?.(true);
-        }}
+        onOpenInArrange={openInArrange}
         rightPanelMode={rightPanelMode}
         rightPanelOpen={rightPanelOpen}
         rightPanelPinned={rightPanelPinned}
@@ -641,6 +675,24 @@ export function StudioShell({
       ) : null}
 
       {loadingMessage ? <StudioLoadingIndicator message={loadingMessage} /> : null}
+      <StudioDropOverlay
+        dragActive={fileDrop.dragActive}
+        plainMedia={fileDrop.plainMedia}
+        importNotice={fileDrop.importNotice}
+        midiTargets={fileDrop.midiTargets}
+        uploading={fileDrop.uploading}
+        uploadError={fileDrop.uploadError}
+        onCancel={fileDrop.handleCancel}
+        onDismissNotice={fileDrop.dismissImportNotice}
+        onJumpToNode={(nodeId) => {
+          revealGraphView();
+          onJumpToNode(nodeId);
+        }}
+        onAddAudioInput={fileDrop.handleAddAudioInput}
+        onOpenInArrange={fileDrop.handleOpenInArrange}
+        onAttachMidi={fileDrop.handleAttachMidi}
+        onUploadWorkspace={fileDrop.handleUploadWorkspace}
+      />
     </div>
   );
 }

@@ -725,6 +725,18 @@ function AppInner() {
       collapsedStages={editorTools.collapsedStages}
       onToggleStage={editorTools.toggleStage}
       onImportWorkflow={(nextGraph) => { leaveStartChooser(); openGraphInNewTab(nextGraph, `Imported ${nextGraph.name}`); }}
+      onAddAudioInputNode={(uploadedPath, fileName) => {
+        leaveStartChooser();
+        const audioType = nodeTypeMap.get("audio_source") ?? {
+          type: "audio_source",
+          title: "Audio Source",
+          category: "data",
+          fields: [{ key: "path", label: "Audio File", kind: "path", default: "" }],
+        };
+        addNode(audioType, undefined, { path: uploadedPath });
+        pushStatus(`Added Audio Source node for ${fileName}.`, "success", { source: "drop" });
+      }}
+      onDropStatus={(message, level) => pushStatus(message, level, { source: "drop" })}
       onReplaceGraph={(nextGraph) => { leaveStartChooser(); updateGraph(() => nextGraph); }}
       onMergeSubgraph={(nodes, edges) => { leaveStartChooser(); editorTools.mergeSubgraph(nodes, edges); }}
       runActivity={runActivity}

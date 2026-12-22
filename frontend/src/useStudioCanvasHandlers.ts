@@ -36,7 +36,7 @@ export function useStudioCanvasHandlers({
   const localAwaitingSize = useRef(new Set<string>());
   const awaitingSize = sharedAwaitingSize ?? localAwaitingSize;
   const addNode = useCallback(
-    (nodeType: CatalogNodeType, position?: { x: number; y: number }) => {
+    (nodeType: CatalogNodeType, position?: { x: number; y: number }, initialParams?: Record<string, unknown>) => {
       let targetPosition = position;
       if (!targetPosition && reactFlow) {
         const canvasEl = typeof document !== "undefined" ? document.querySelector(".studio-graph-view .react-flow") : null;
@@ -50,7 +50,10 @@ export function useStudioCanvasHandlers({
           y: Math.round(center.y - 60),
         };
       }
-      const nextNode = createNodeDraft(graph, nodeType, targetPosition);
+      const drafted = createNodeDraft(graph, nodeType, targetPosition);
+      const nextNode = initialParams
+        ? { ...drafted, params: { ...drafted.params, ...initialParams } }
+        : drafted;
       awaitingSize.current.add(nextNode.id);
       updateGraph((current) => ({
         ...current,
