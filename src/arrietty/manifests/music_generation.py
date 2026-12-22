@@ -523,7 +523,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('torch', 'torchaudio', 'transformers', 'peft', 'soundfile', 'safetensors', 'yaml'), 'full-if-assets', 'conditional', ('MIT source and Apache-2.0 model card; the upstream music training dataset and preprocessing pipeline were not released.', 'Training uses an Arrietty-defined audio, mel and latent contract.', 'Pinned pickle checkpoints are size and SHA-256 verified before loading.')),
         vendor_contract=VendorContract('Lumina-T2Music', ('models/diffusion/flag_large_dit.py', 'models/diffusion/ddpm_audio.py', 'configs/lumina-text2music.yaml')),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, phase_cpu_offload_modes=('train', 'generate'), transformer_block_swap_modes=('train',), supported_optimizers=('adamw', 'muon', 'came')),
+        optimization_capabilities=OptimizationCapabilities(precompute_vae_latents=True, precompute_conditioning_embeddings=True, frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, phase_cpu_offload_modes=('train', 'generate'), transformer_block_swap_modes=('train',), supported_optimizers=('adamw', 'muon', 'came')),
         config_spec=ConfigSpec(section='lumina_t2music'),
     ),
     BackendManifest(
@@ -814,7 +814,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('numpy', 'soundfile', 'mido', 'torch'), 'full-if-assets', 'restricted', ('Native generation needs a MelodyFlow runner and the T24 checkpoint.',)),
         vendor_contract=VendorContract('MelodyFlow'),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('generate',), transformer_block_swap_modes=('generate',)),
+        optimization_capabilities=OptimizationCapabilities(precompute_conditioning_embeddings=True, frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('generate',), transformer_block_swap_modes=('generate',)),
         config_spec=ConfigSpec(section='audio_midi'),
     ),
     BackendManifest(

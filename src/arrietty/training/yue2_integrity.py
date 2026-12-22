@@ -290,6 +290,9 @@ def training_fingerprint(config: Any, *, dataset_sha256: str, split_sha256: str)
     }
     if hasattr(lora, "adapter_options"):
         options = lora.adapter_options()
+        for key, default in (("loraplus_scope", "lora_ab"), ("loraplus_lr_embedding", 0.0)):
+            if getattr(lora, key, default) != default:
+                payload[key] = getattr(lora, key)
         if options or lora.loraplus_lr_ratio != 1 or lora.ema_mode in ("power", "exp"):
             payload["native"] = [options, lora.loraplus_lr_ratio, lora.ema_mode, lora.ema_power]
     return canonical_fingerprint(payload, namespace="yue2-training")

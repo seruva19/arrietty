@@ -755,7 +755,8 @@ def _alignment_tap(model):
     raise ConfigError("AG-REPA requires a trainable adapter upstream of a transformer alignment tap")
 
 
-def flow_loss(model, silence, sample, section, *, metrics=None, index=0, pooled=None, pairs=None, teacher_callback=None, decoder=None):
+def flow_loss(model, silence, sample, section, *, metrics=None, index=0, pooled=None, pairs=None, teacher_callback=None, decoder=None,
+              repa_weight=None, diagnostics=None):
     """Rectified flow as in acemusic/backend/pytorch/dit.py:408-415.
 
     x_t = (1-t)*x0 + t*eps and target_v = eps - x0, hence
@@ -813,7 +814,9 @@ def flow_loss(model, silence, sample, section, *, metrics=None, index=0, pooled=
     if dop or anchor:
         with peft.adapters_disabled(model):
             reference = model(*args, **kwargs).float()
-    align = getattr(section, "ag_repa_weight", 0) and hasattr(model, "ag_projector")
+    if repa_weight is None:
+        repa_weight = getattr(section, "ag_repa_weight", 0)
+    align = repa_weight and hasattr(model, "ag_projector")
     if pooled is not None or align:
         pred, hidden = model(*args, return_hidden=True, **kwargs)
         if pooled is not None:
@@ -834,9 +837,12 @@ def flow_loss(model, silence, sample, section, *, metrics=None, index=0, pooled=
     if align:
         features = losses.teacher_features(sample, section, teacher_callback)
         features = F.interpolate(features.T[None], size=len(sample["latents"]), mode="linear", align_corners=False)[0].T
-        loss = loss + section.ag_repa_weight * losses.ag_repa_loss(
+        alignment = losses.ag_repa_loss(
             model.ag_projector, hidden[:frames][mask[:frames]], features[crop].to(device)[mask[:frames]]
         )
+        if diagnostics is not None and "repa_grad_cosine" not in diagnostics:
+            diagnostics["repa_grad_cosine"] = losses.compute_repa_grad_cosine(mse, alignment, model.parameters())
+        loss = loss + repa_weight * alignment
     if weight := getattr(section, "stereo_mrstft_weight", 0):
         if mask.any() and t < section.stereo_mrstft_t_max:
             if decoder is None:
@@ -972,13 +978,19 @@ def train_acemusic_flash_dit(config, *, run_dir, log_event, update_metrics, adap
             parameters = flash._ensure_fp32_master_params_for_fp16(
                 torch, model, parameters, lora_linear_type=LoRALinear
             )
-        optimizer = flash._optimizer(torch, config, peft.optimizer_groups(model, trainer.learning_rate,
-                                                                         section.lora_plus_lr_ratio))
+        groups = peft.optimizer_groups(
+            model, trainer.learning_rate, section.lora_plus_lr_ratio,
+            scope=section.lora_plus_scope, lr_embedding=section.lora_plus_lr_embedding or None,
+            fail_if_unsupported=section.lora_plus_fail_if_unsupported,
+        )
+        optimizer = flash._optimizer(torch, config, groups)
         ema = flash._training_ema(config, model)
         # Songs have variable lengths. Accumulate their gradients individually.
         group = max(1, trainer.batch_size) * max(1, trainer.gradient_accumulation)
         epochs = max(1, trainer.epochs)
         total_steps = max(epochs * math.ceil(len(files) / group), 1)
+        repa = losses.RepaSchedule(total_steps, mode=section.ag_repa_schedule, max_weight=section.ag_repa_weight,
+                                   stop_fraction=section.ag_repa_stop_fraction, min_weight=section.ag_repa_min_weight)
         effective_warmup = min(max(int(trainer.warmup_steps), 0), max(total_steps - 1, 0))
         scheduler = get_scheduler(
             "cosine_with_restarts" if trainer.scheduler_type == "cosine_restarts" else trainer.scheduler_type,
@@ -1043,6 +1055,9 @@ def train_acemusic_flash_dit(config, *, run_dir, log_event, update_metrics, adap
             order = losses.duration_bucket_order(lengths, group) if lengths else torch.randperm(len(files)).tolist()
             for start in range(0, len(order), group):
                 indices = order[start : start + group]
+                diagnostics = {}
+                repa_weight = repa.weight_at(step)
+                interval = section.ag_repa_grad_cos_every
                 optimizer.zero_grad(set_to_none=True)
                 last_loss = 0.0
                 # Only the pairwise objective needs multiple live song graphs.
@@ -1054,6 +1069,10 @@ def train_acemusic_flash_dit(config, *, run_dir, log_event, update_metrics, adap
                     extras = {"pairs": pairs} if pairs is not None else {}
                     if decoder is not None:
                         extras["decoder"] = decoder
+                    if section.ag_repa_weight:
+                        extras["repa_weight"] = repa_weight
+                        if repa_weight and interval and (step + 1) % interval == 0:
+                            extras["diagnostics"] = diagnostics
                     if teacher_callback:
                         extras["teacher_callback"] = teacher_callback
                     with peft.activation_context(section, device):
@@ -1090,12 +1109,12 @@ def train_acemusic_flash_dit(config, *, run_dir, log_event, update_metrics, adap
                 step += 1
                 if ema:
                     ema.update()
-                payload = {"loss": last_loss, "learning_rate": scheduler.get_last_lr()[0], **metrics.values()}
+                payload = {"loss": last_loss, "learning_rate": scheduler.get_last_lr()[0], **metrics.values(), **diagnostics}
                 if section.sample_every_n_steps:
                     meta = flash._metadata(config, epoch=epoch, step=step, target_modules=targets)
                     flash.sample_preview(config, run_dir, step, model, {**meta, "target": "dit", "matched_modules": replaced},
                                          log_event, sample_callback, payload)
-                if step == 1 or step % max(1, trainer.log_every) == 0:
+                if diagnostics or step == 1 or step % max(1, trainer.log_every) == 0:
                     update_metrics(epoch, step, payload)
                     log_event("info", "train_step", "DiT training step complete.", {"epoch": epoch, "step": step, **payload})
             if trainer.save_every > 0 and epoch % trainer.save_every == 0:

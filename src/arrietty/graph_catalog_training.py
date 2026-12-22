@@ -29,6 +29,8 @@ from arrietty.graph_shared import (
 
 
 _OPTIONS = {
+    "loraplus_scope": ["lora_ab", "all_b_factors"],
+    "repa_schedule_mode": ["constant", "haste_stop", "cosine_decay"],
     "timestep_sampling": ["uniform", "logit_normal", "mode"],
     "timestep_mode": ["continuous", "discrete"],
     "adapter_kind": ["lora", "dora", "lokr", "loha", "oft", "lora_xs"],
@@ -61,6 +63,9 @@ _LABELS = {
     "num_timestep_buckets": "Timestep buckets",
     "min_snr_gamma": "Min-SNR gamma",
     "reward_components": "Reward components (comma-separated)",
+    "eval_reward_components": "Evaluation rewards (comma-separated)",
+    "audiobox_chunk_seconds": "Audiobox chunk seconds (0 disables)",
+    "allow_circular_eval": "Allow circular evaluation",
     "reward_auto_neural": "Include available neural scorers",
     "preference_rl_enabled": "Enable preference training",
     "lm_preference_algo": "LM objective",
@@ -92,7 +97,9 @@ def _field(key, label, default, section):
     elif isinstance(default, bool):
         field.update(kind="boolean")
     else:
-        field.update(kind="number", step=0.01)
+        field.update(kind="number", step=1 if key == "repa_grad_cos_every" else 0.01)
+    if key == "audiobox_chunk_seconds":
+        field["min"] = 0
     return field
 
 
@@ -219,6 +226,9 @@ def training_node_definitions(defaults: dict[str, str]) -> dict[str, dict[str, A
             "summary_fields": ["learning_rate", "weight_decay"],
             "fields": [
                 _field("optimizer_type", "Optimizer", "adamw", "Optimizer"),
+                _field("loraplus_scope", "LoRA+ scope", "lora_ab", "Optimizer"),
+                _field("loraplus_lr_embedding", "LoRA+ embedding learning rate", 0.0, "Optimizer"),
+                _field("loraplus_fail_if_unsupported", "Require LoRA+ support", True, "Optimizer"),
                 _field("loraplus_lr_ratio", "LoRA+ learning rate ratio", 1.0, "Optimizer"),
                 {
                     "key": "learning_rate",

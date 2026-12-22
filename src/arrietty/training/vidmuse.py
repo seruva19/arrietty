@@ -61,8 +61,9 @@ def train_vidmuse_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, up
         raise ConfigError("VidMuse LoRA selected no trainable modules")
     with optimize_loaded_model(model.lm.transformer, config, device=device, log_event=log_event,
                                blocks=model.lm.transformer.layers):
-        optimizer = torch.optim.AdamW(parameters, lr=config.trainer.learning_rate, weight_decay=config.trainer.weight_decay,
-                                      betas=(0.9, 0.95))
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(model.lm, config, betas=(0.9, 0.95))
         batches = math.ceil(len(training_rows) / config.trainer.batch_size)
         total_steps = max(1, config.trainer.epochs * math.ceil(batches / config.trainer.gradient_accumulation))
         scheduler = build_lr_scheduler(optimizer, total_steps=total_steps, warmup_steps=config.trainer.warmup_steps,

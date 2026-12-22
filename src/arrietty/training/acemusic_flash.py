@@ -943,7 +943,9 @@ def _save_training_state(torch, st, trainer_state, directory, weights, metadata)
 
 
 RESUME_FIELDS = dict(loop_pass_aware=False, loop_pass_lr_ratio=1.0, loop_residual_scaling=False,
-                     b_lora_preset="full", ag_repa_teacher="none", ag_repa_weight=0.0)
+                     b_lora_preset="full", ag_repa_teacher="none", ag_repa_weight=0.0,
+                     lora_plus_scope="lora_ab", lora_plus_lr_embedding=0.0, ag_repa_schedule="constant",
+                     ag_repa_stop_fraction=0.5, ag_repa_min_weight=0.0)
 
 
 def _check_resume_options(metadata, config):
@@ -1407,8 +1409,12 @@ def _train_lm(config, *, run_dir, log_event, update_metrics, adapter_dir=None, s
             parameters = _ensure_fp32_master_params_for_fp16(
                 torch, model, parameters, lora_linear_type=LoRALinear
             )
-        optimizer = _optimizer(torch, config, peft.optimizer_groups(model, config.trainer.learning_rate,
-                                                                   section.lora_plus_lr_ratio, section.loop_pass_lr_ratio))
+        groups = peft.optimizer_groups(
+            model, config.trainer.learning_rate, section.lora_plus_lr_ratio, section.loop_pass_lr_ratio,
+            scope=section.lora_plus_scope, lr_embedding=section.lora_plus_lr_embedding or None,
+            fail_if_unsupported=section.lora_plus_fail_if_unsupported,
+        )
+        optimizer = _optimizer(torch, config, groups)
         ema = _training_ema(config, model)
         batch_size = max(config.trainer.batch_size, 1)
         accumulation = max(config.trainer.gradient_accumulation, 1)

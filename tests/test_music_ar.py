@@ -40,7 +40,8 @@ def tiny():
 @pytest.mark.parametrize("backend", sorted(AR_BACKENDS))
 @pytest.mark.parametrize("kind", ["dora", "lokr", "loha", "oft", "lora_xs", "lora"])
 def test_adapter_optimizer_average_and_resume(tmp_path, backend, kind):
-    cfg = config(backend, adapter_kind=kind, ema_mode="power", loraplus_lr_ratio=2,
+    cfg = config(backend, adapter_kind=kind, ema_mode="power", loraplus_lr_ratio=1 if kind == "oft" else 2,
+                 loraplus_scope="all_b_factors" if kind in {"lokr", "loha", "lora_xs"} else "lora_ab",
                  use_rslora=kind == "lora", init_mode="pissa" if kind == "lora" else "default")
     assert not ar.enabled(config(backend))
     cfg.trainer.optimizer_type = "muon" if kind in {"lora", "lokr", "oft"} else "came"
@@ -376,3 +377,12 @@ def test_codebook_preferences_match_supervised_reduction(tmp_path, backend):
     )
     loss.backward()
     assert model.codebook0_head.hada_B2.grad.abs().sum() > 0
+
+
+def test_oft_rejects_loraplus():
+    from arrietty.training.peft_native import OFTLinear
+
+    cfg = config("yue", adapter_kind="oft", loraplus_lr_ratio=2, loraplus_fail_if_unsupported=True)
+    model = OFTLinear(nn.Linear(8, 8), rank=2, alpha=2)
+    with pytest.raises(ConfigError, match="LoRA"):
+        ar.optimizer(model, cfg)

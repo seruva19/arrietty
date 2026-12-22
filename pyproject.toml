@@ -48,6 +48,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+rewards_audiobox = ["audiobox-aesthetics>=0.0.4"]
+rewards_commercial = ["arrietty[rewards_audiobox]"]
 # Local engines and preset fitting. Native engines use upstream runtimes and assets.
 audio_midi = ["numpy>=1.24", "soundfile>=0.13.1", "mido>=1.3,<2"]
 apollo = ["arrietty[train]", "mido>=1.3,<2", "einops>=0.8"]

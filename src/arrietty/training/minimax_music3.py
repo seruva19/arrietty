@@ -217,7 +217,9 @@ def _train_renderer(config: RunConfig, *, rows: list[dict[str, str]], run_dir: P
     model.train()
     with optimize_loaded_model(model, config, device=device, log_event=log_event):
         parameters = adapter_parameters(model)
-        optimizer = torch.optim.AdamW(parameters, lr=config.trainer.learning_rate, weight_decay=config.trainer.weight_decay)
+        from arrietty.training.music3_core.adapters import adapter_optimizer
+
+        optimizer = adapter_optimizer(config, parameters, model, lr=config.trainer.learning_rate)
         batches = math.ceil(len(rows) / config.trainer.batch_size)
         total_steps = config.trainer.epochs * math.ceil(batches / config.trainer.gradient_accumulation)
         scheduler = torch.optim.lr_scheduler.LambdaLR(

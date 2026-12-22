@@ -350,6 +350,7 @@ def train_diffrhythm2_lora(
             if torch.cuda.is_available() and str(config.trainer.device).startswith("cuda"):
                 torch.cuda.empty_cache()
         if (getattr(config.lora, "loraplus_lr_ratio", 1) != 1
+                or getattr(config.lora, "loraplus_lr_embedding", 0) > 0
                 or getattr(config.trainer, "optimizer_type", "adamw") in ("muon", "came", "adamw8bit", "prodigy")):
             optimizer = native_lora.configured_optimizer(model, config)
         else:

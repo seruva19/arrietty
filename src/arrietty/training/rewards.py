@@ -3,12 +3,8 @@
 from __future__ import annotations
 
 import gc
-import importlib
-import io
 import math
-import os
-import threading
-from dataclasses import dataclass, field
+from dataclasses import InitVar, dataclass, field, fields
 from importlib.util import find_spec
 from pathlib import Path
 
@@ -17,12 +13,22 @@ import soundfile as sf
 import torch
 from torch.nn import functional as F
 
-from arrietty.configs.music_policies import DEFAULT_REWARDS, NEURAL_REWARDS, VOCAL_REWARDS, validate_rewards, _is_instrumental_lyric
+from arrietty.configs.music_policies import (
+    AUDIOBOX_AXIS_REWARDS, AUDIOBOX_REWARDS, DEFAULT_REWARDS, NEURAL_REWARDS, VOCAL_REWARDS,
+    _is_instrumental_lyric, reward_family as reward_family, validate_rewards,
+)
+from arrietty.training.reward_dsp import _pitch_contour, dsp_scores
+from arrietty.training.reward_predictors import (
+    _load_laion_clap_ckpt as _load_laion_clap_ckpt, _wer as _wer, load_predictor,
+)
+from arrietty.training.reward_evaluation import (
+    _score_audiobox_chunked, audiobox_components, validate_eval_reward_independence,
+)
 from arrietty.config_base import ConfigError
 from arrietty.training import music_dataset_prep as dsp
 
 PACKAGES = {
-    "audiobox": ("audiobox_aesthetics",),
+    **dict.fromkeys(AUDIOBOX_REWARDS, ("audiobox_aesthetics",)),
     "clap": ("laion_clap", "msclap"),
     "whisper_wer": ("faster_whisper",),
     "songeval": ("songeval",),
@@ -41,9 +47,13 @@ class RewardConfig:
     unsafe_single_reward: bool = False
     weights: dict[str, float] = field(default_factory=dict)
     device: str = "cpu"
+    audiobox_chunk_seconds: float = 30.0
+    eval_reward_components: tuple[str, ...] = ()
+    allow_circular_eval: bool = False
+    diagnostic_mode: InitVar[bool] = False
 
-    def __post_init__(self):
-        validate_rewards(self)
+    def __post_init__(self, diagnostic_mode):
+        validate_rewards(self, diagnostic_mode=diagnostic_mode)
         if not math.isfinite(self.reward_clip_value) or self.reward_clip_value <= 0:
             raise ConfigError("reward_clip_value must be finite and positive")
         if any(not math.isfinite(w) or w <= 0 for w in self.weights.values()):
@@ -82,275 +92,43 @@ def _audio(value):
     return x.expand(2, -1).contiguous()
 
 
-def dsp_scores(audio):
-    wave = audio.numpy()
-    level = dsp.integrated_lufs(wave)
-    peak = 20 * math.log10(max(dsp.true_peak(wave), 1e-8))
-    left, right = wave - wave.mean(1, keepdims=True)
-    correlation = float(np.clip(left @ right / max(1e-12, np.linalg.norm(left) * np.linalg.norm(right)), -1, 1))
-    rms, flux = dsp.analyze_frames(wave)
-    silence = float(np.mean(rms < 1e-3))
-    parts = min(8, max(1, len(flux) // 400))
-    tempos = [dsp.estimate_bpm(x) for x in np.array_split(flux, parts)]
-    keys = [dsp.estimate_key(x) for x in np.array_split(wave, parts, axis=1)]
-    tempo = float(np.exp(-np.std(tempos) / 20)) if min(tempos) else 0.0
-    key = max((keys.count(k) for k in keys if k != "unknown"), default=0) / parts
-    safe = math.exp(-max(0.0, peak + 1))
-    stereo = max(0.0, 1 - max(0.15 - correlation, correlation - 0.95, 0.0) * 4)
-    scores = {
-        "dsp_loudness": math.exp(-abs(level + 14) / 6) * safe,
-        "dsp_stereo": stereo * (1 - silence),
-        "dsp_structure": (1 - silence) * (0.5 + 0.25 * (tempo + key)),
-    }
-    return scores, dict(
-        lufs=max(-160.0, level),
-        true_peak_db=peak,
-        peak_safety=safe,
-        correlation=correlation,
-        silence_ratio=silence,
-        bpm_stability=tempo,
-        key_stability=key,
-    )
-
-
-def _pitch_contour(wave):
-    """Normalized autocorrelation at 12 kHz, 60 ms windows and 20 ms hops."""
-    mono = wave.mean(0).numpy()
-    mono = mono[:len(mono) // 4 * 4].reshape(-1, 4).mean(1)
-    pitches = []
-    for pos in range(0, len(mono) - 719, 240):
-        frame = mono[pos:pos + 720].astype(np.float64)
-        frame -= frame.mean()
-        pitch = 0.0
-        if frame @ frame > 720e-6:
-            corr = np.correlate(frame, frame, "full")[719:906]
-            energy = np.r_[0, np.cumsum(frame ** 2)]
-            lag = np.arange(len(corr))
-            corr /= np.sqrt(np.maximum(energy[720-lag] * (energy[-1] - energy[lag]), 1e-18))
-            peaks = np.flatnonzero((corr[1:-1] >= corr[:-2]) & (corr[1:-1] > corr[2:])) + 1
-            peaks = peaks[peaks >= 10]
-            if len(peaks) and corr[peaks].max() > 0.65:
-                period = peaks[corr[peaks] >= 0.95 * corr[peaks].max()][0]
-                left, center, right = corr[period - 1:period + 2]
-                shift = 0.5 * (left - right) / (left - 2 * center + right)
-                pitch = 12000 / (period + shift)
-        pitches.append(pitch)
-    contour = np.asarray(pitches)
-    voiced = contour > 0
-    if not voiced.any():
-        return 0.0, 0.0, 0.0
-    adjacent = voiced[1:] & voiced[:-1]
-    jumps = np.abs(np.diff(np.log2(contour.clip(min=1))))[adjacent] * 12
-    consistency = np.exp(-np.maximum(jumps - 0.5, 0) / 3).mean() if len(jumps) else 0
-    return float(np.median(contour[voiced])), float(voiced.mean()), float(consistency)
-
-
-def _wer(reference, prediction):
-    import re
-
-    def tokens(text):
-        return re.findall(r"\w+", re.sub(r"\[[^\]]*\]", " ", text.casefold()))
-
-    words = tokens(reference)
-    row = list(range(len(words) + 1))
-    for i, word in enumerate(tokens(prediction), 1):
-        next_row = [i]
-        for j, target in enumerate(words):
-            next_row.append(min(next_row[-1] + 1, row[j + 1] + 1, row[j] + (word != target)))
-        row = next_row
-    return row[-1] / max(1, len(words))
-
-
-def _cosine(a, b):
-    return float(F.cosine_similarity(torch.as_tensor(a).float(), torch.as_tensor(b).float(), dim=-1).mean())
-
-
-def _safe_clap_globals() -> list[object]:
-    """Return safe numpy serialization primitives needed to load laion-clap under weights_only=True."""
-    allowed: list[object] = []
-    for mod_name in ("numpy._core.multiarray", "numpy.core.multiarray"):
-        try:
-            mod = importlib.import_module(mod_name)
-        except Exception:
-            continue
-        for attr in ("scalar", "_reconstruct"):
-            obj = getattr(mod, attr, None)
-            if obj is not None:
-                allowed.append(obj)
-    allowed.extend((np.dtype, np.ndarray))
-    dtypes_mod = getattr(np, "dtypes", None)
-    if dtypes_mod is not None:
-        for attr in dir(dtypes_mod):
-            obj = getattr(dtypes_mod, attr, None)
-            if isinstance(obj, type):
-                allowed.append(obj)
-    return list(dict.fromkeys(allowed))
-
-
-_CLAP_LOAD_LOCK = threading.RLock()
-
-
-def _load_laion_clap_ckpt(model) -> None:
-    """Load a laion-clap checkpoint with PyTorch 2.6+ safe_globals and transformers>=4.31 compat."""
-    import contextlib
-
-    # PyTorch's torch.serialization.safe_globals mutates a process-global allowlist set
-    # (_marked_safe_globals_set) and removes entries on __exit__; serialize concurrent
-    # CLAP loads (including capturing and restoring inner.load_state_dict) so neither
-    # thread can strip numpy globals or capture another thread's temporary wrapper.
-    with _CLAP_LOAD_LOCK:
-        inner = getattr(model, "model", None)
-        orig_load_sd = getattr(inner, "load_state_dict", None)
-
-        def _compat_load_sd(state_dict, *args, **kwargs):
-            if isinstance(state_dict, dict) and "text_branch.embeddings.position_ids" in state_dict:
-                expected = set(inner.state_dict().keys()) if hasattr(inner, "state_dict") else set()
-                if expected and "text_branch.embeddings.position_ids" not in expected:
-                    state_dict = {
-                        k: v for k, v in state_dict.items() if k != "text_branch.embeddings.position_ids"
-                    }
-            return orig_load_sd(state_dict, *args, **kwargs)
-
-        safe_globals_fn = getattr(getattr(torch, "serialization", None), "safe_globals", None)
-        get_safe_globals_fn = getattr(getattr(torch, "serialization", None), "get_safe_globals", None)
-        if callable(safe_globals_fn):
-            existing = set(get_safe_globals_fn()) if callable(get_safe_globals_fn) else set()
-            to_add = [g for g in _safe_clap_globals() if g not in existing]
-            safe_ctx = safe_globals_fn(to_add) if to_add else contextlib.nullcontext()
-        else:
-            safe_ctx = contextlib.nullcontext()
-        if inner is not None and callable(orig_load_sd):
-            inner.load_state_dict = _compat_load_sd
-        try:
-            with safe_ctx:
-                model.load_ckpt()
-        finally:
-            if inner is not None and callable(orig_load_sd):
-                inner.load_state_dict = orig_load_sd
-
-
 def _load(name, device, *, allow_non_commercial=False):
     package = next((p for p in PACKAGES[name] if find_spec(p)), None)
     if not package:
         raise ConfigError(f"{name} requires {' or '.join(PACKAGES[name])} or a scoring hook")
-    module = importlib.import_module(package)
-    if name in ("tunejury", "tunejury_full"):
-        if name == "tunejury_full" and not allow_non_commercial:
-            raise ConfigError("tunejury_full (CC-BY-NC-4.0) requires allow_non_commercial_rewards=True")
-        default_ckpt = "tunejury.pt" if (name == "tunejury_full" and allow_non_commercial) else "A1_clap_audio_only.pt"
-        env_ckpt = os.environ.get("TUNEJURY_CHECKPOINT", "")
-        checkpoint = Path(env_ckpt) if env_ckpt else Path(default_ckpt)
-        # Strict allowlist: only A1_clap_audio_only.pt is Apache-2.0; all other TuneJury checkpoints require NC consent.
-        if name == "tunejury" and checkpoint.name != "A1_clap_audio_only.pt" and not allow_non_commercial:
-            raise ConfigError(
-                f"{checkpoint.name} is not allowlisted as Apache-2.0; set allow_non_commercial_rewards=True "
-                "or use A1_clap_audio_only.pt"
-            )
-        if callable(getattr(module, "score", None)):
-            return lambda x: module.score(x, checkpoint=str(checkpoint), device=device)
-        if not checkpoint.is_file():
-            raise ConfigError(
-                f"Set TUNEJURY_CHECKPOINT to local TuneJury weights (default Apache-2.0 {default_ckpt})"
-            )
-        if callable(getattr(module, "Scorer", None)):
-            scorer_cls = module.Scorer
-            if callable(getattr(scorer_cls, "from_pretrained", None)):
-                scorer = scorer_cls.from_pretrained(str(checkpoint), device=device)
-            else:
-                scorer = scorer_cls(str(checkpoint), device=device)
-            if callable(getattr(scorer, "score_waveform", None)):
-                return lambda x: scorer.score_waveform(x, dsp.RATE)
-            if callable(getattr(scorer, "score", None)):
-                return lambda x: scorer.score(x)
-            return lambda x: scorer(x)
-        if callable(getattr(module, "load_scorer", None)):
-            scorer = module.load_scorer(str(checkpoint), device=device)
-            return lambda x: scorer(x)
-        raise ConfigError("Installed tunejury package lacks Scorer, score(), or load_scorer()")
-    if name == "audiobox":
-        predictor = importlib.import_module(package + ".infer").initialize_predictor()
-        if hasattr(predictor, "model"):
-            predictor.device = torch.device(device)
-            predictor.model.to(predictor.device)
-        return lambda x: predictor.forward([{"path": x, "sample_rate": dsp.RATE}])[0]
-    if name == "whisper_wer":
-        model = module.WhisperModel("small", device=device, compute_type="int8")
+    return load_predictor(name, package, device, allow_non_commercial=allow_non_commercial)
 
-        def transcribe(x, lyrics):
-            mono = F.avg_pool1d(x.mean(0)[None, None], 3).flatten().numpy()
-            segments, _ = model.transcribe(mono)
-            return _wer(lyrics, " ".join(s.text for s in segments))
 
-        return transcribe
-    if name == "muq_mulan":
-        model = module.MuQMuLan.from_pretrained("OpenMuQ/MuQ-MuLan-large").float().eval().to(device)
+def _active_rewards(cfg, hooks, lyrics):
+    names = list(cfg.reward_components)
+    if cfg.reward_auto_neural:
+        for key in NEURAL_REWARDS:
+            if key in names or (key == "audiobox" and set(names).intersection(AUDIOBOX_REWARDS)):
+                continue
+            if key in hooks or any(find_spec(p) for p in PACKAGES[key]):
+                names.append(key)
+    if _is_instrumental_lyric(lyrics) and "whisper_wer" in names:
+        names.remove("whisper_wer")
+    return names
 
-        def mulan(x, prompt):
-            mono = F.avg_pool1d(x.mean(0)[None, None], 2)[0].to(device)
-            with torch.autocast(device_type=torch.device(device).type, enabled=False):
-                return _cosine(model(wavs=mono.float()), model(texts=[prompt]))
 
-        return mulan
-    if name == "songeval":
-        if callable(getattr(module, "score", None)):
-            return module.score
-        checkpoint = Path(os.environ.get("SONGEVAL_CHECKPOINT", ""))
-        if not checkpoint.is_file():
-            raise ConfigError("Set SONGEVAL_CHECKPOINT to the local SongEval checkpoint")
-        engine = importlib.import_module("songeval.eval").Synthesizer(
-            str(checkpoint), "", str(checkpoint.parent), use_cpu=device == "cpu"
-        )
-        engine.setup()
-
-        def song(x):
-            mono = F.avg_pool1d(x.mean(0)[None, None], 2)[0].to(engine.device)
-            features = engine.muq(mono, output_hidden_states=True)["hidden_states"][6]
-            return engine.model(features).float().mean().item()
-
-        return song
-    if package == "laion_clap":
-        model = module.CLAP_Module(enable_fusion=False, device=device)
-        _load_laion_clap_ckpt(model)
-        return lambda x, prompt: _cosine(
-            model.get_audio_embedding_from_data(x.mean(0, keepdim=True).numpy()),
-            # laion-clap==1.1.4 squeezes single-item text batches to 1D, breaking RobertaModel.
-            model.get_text_embedding([prompt, ""])[:1],
-        )
-    model = module.CLAP(version="2023", use_cuda=device.startswith("cuda"))
-
-    def microsoft(x, prompt):
-        stream = io.BytesIO()
-        sf.write(stream, x.mean(0).numpy(), dsp.RATE, format="WAV")
-        stream.seek(0)
-        return _cosine(model.get_audio_embeddings([stream]), model.get_text_embeddings([prompt]))
-
-    return microsoft
+def _config_fields(config):
+    return {f.name: getattr(config, f.name) for f in fields(RewardConfig) if hasattr(config, f.name)}
 
 
 class CompositeRewardScorer:
     """Hooks receive CPU stereo tensors and, for alignment or WER, prompt or lyrics respectively."""
 
-    def __init__(self, config=None, *, hooks=None):
-        config = config or RewardConfig()
-        validate_rewards(config)
-        self.config = RewardConfig(
-            **{k: getattr(config, k) for k in RewardConfig.__annotations__ if hasattr(config, k)}
-        )
+    def __init__(self, config=None, *, hooks=None, diagnostic_mode=False):
+        self.diagnostic_mode = diagnostic_mode
+        self.config = RewardConfig(diagnostic_mode=diagnostic_mode, **_config_fields(config))
         self.hooks = hooks or {}
 
     @torch.no_grad()
     def score(self, candidates, *, prompt="", lyrics=""):
         cfg = self.config
-        names = list(cfg.reward_components)
-        if cfg.reward_auto_neural:
-            names.extend(
-                k
-                for k in NEURAL_REWARDS
-                if k not in names and (k in self.hooks or any(find_spec(p) for p in PACKAGES[k]))
-            )
-        if _is_instrumental_lyric(lyrics) and "whisper_wer" in names:
-            names.remove("whisper_wer")
-        validate_rewards(cfg, names)
+        names = _active_rewards(cfg, self.hooks, lyrics)
+        validate_rewards(cfg, names, diagnostic_mode=self.diagnostic_mode)
         waves = [_audio(x) for x in candidates]
         if not waves:
             raise ConfigError("No audio candidates")
@@ -371,20 +149,30 @@ class CompositeRewardScorer:
                 scores["dsp_clipping"] = metrics["peak_safety"] * (1 - metrics["clipped_fraction"]) * min(1, crest / 1.4)
             raw.append({k: scores[k] for k in names if k in scores})
             details.append(metrics)
-        for name in names:
+        axes = [key for key in names if key in AUDIOBOX_REWARDS]
+        predictors = dict.fromkeys("audiobox" if key in axes else key for key in names)
+        for name in predictors:
             if name in DEFAULT_REWARDS + VOCAL_REWARDS:
                 continue
             callback = None
             try:
-                callback = self.hooks.get(name) or _load(
+                callback = self.hooks.get(name)
+                if name == "audiobox" and callback is None:
+                    callback = next((self.hooks[k] for k in axes if k in self.hooks), None)
+                callback = callback or _load(
                     name, cfg.device, allow_non_commercial=cfg.allow_non_commercial_rewards
                 )
                 args = (prompt,) if name in ("clap", "muq_mulan") else (lyrics,) if name == "whisper_wer" else ()
-                for row, wave in zip(raw, waves):
+                for row, metrics, wave in zip(raw, details, waves, strict=True):
+                    if name == "audiobox":
+                        value = _score_audiobox_chunked(callback, wave, chunk_seconds=cfg.audiobox_chunk_seconds)
+                        if not isinstance(value, dict) and set(axes).intersection(AUDIOBOX_AXIS_REWARDS):
+                            raise ConfigError("Audiobox axis rewards require a predictor returning PQ, PC, CE and CU")
+                        row.update(audiobox_components(value, axes, metrics))
+                        continue
                     value = callback(wave, *args)
                     if isinstance(value, dict):
-                        axes = ("PQ", "PC", "CE", "CU") if name == "audiobox" else value.keys()
-                        value = np.mean([value[k] for k in axes])
+                        value = np.mean(list(value.values()))
                     row[name] = (-1 if name == "whisper_wer" else 1) * float(value)
             except (ImportError, OSError, AttributeError, RuntimeError, TypeError, ValueError, KeyError) as exc:
                 raise ConfigError(
@@ -411,6 +199,33 @@ class CompositeRewardScorer:
 
 def score_audio_candidates(candidates, config=None, *, prompt="", lyrics="", hooks=None):
     return CompositeRewardScorer(config, hooks=hooks).score(candidates, prompt=prompt, lyrics=lyrics)
+
+
+def _active_eval(config, lyrics):
+    instrumental = _is_instrumental_lyric(lyrics)
+    return tuple(k for k in config.eval_reward_components if not (instrumental and k == "whisper_wer"))
+
+
+def eval_independence(config, *, lyrics="", hooks=None):
+    evaluation = _active_eval(config, lyrics)
+    return validate_eval_reward_independence(
+        _active_rewards(config, hooks or {}, lyrics), evaluation,
+        allow_circular_eval=config.allow_circular_eval,
+    )
+
+
+def score_eval_audio_candidates(candidates, config, *, prompt="", lyrics="", hooks=None):
+    report = eval_independence(config, lyrics=lyrics, hooks=hooks)
+    active_eval = _active_eval(config, lyrics)
+    if not active_eval:
+        return [], report
+    options = _config_fields(config)
+    options.update(reward_components=active_eval, reward_auto_neural=False,
+                   eval_reward_components=(), unsafe_single_reward=False)
+    held_out = RewardConfig(**options, diagnostic_mode=True)
+    scorer = CompositeRewardScorer(held_out, hooks=hooks, diagnostic_mode=True)
+    results = scorer.score(candidates, prompt=prompt, lyrics=lyrics)
+    return results, report
 
 
 def reward_prompt(config):
@@ -451,6 +266,16 @@ def score_generated_audio(config, outputs):
     )
     for entry, result in zip(audio, scores, strict=True):
         entry["reward"] = asdict(result)
+    if config.reward_scorer.eval_reward_components:
+        evaluation, report = score_eval_audio_candidates(
+            [entry["path"] for entry in audio], config.reward_scorer,
+            prompt=reward_prompt(config), lyrics=reward_lyrics(config),
+        )
+        for entry in audio:
+            entry["eval_independence"] = report
+        if evaluation:
+            for entry, result in zip(audio, evaluation, strict=True):
+                entry["eval_reward"] = asdict(result)
 
 
 @dataclass(frozen=True, slots=True)

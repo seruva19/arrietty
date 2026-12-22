@@ -312,6 +312,9 @@ Choose an adapter&#44; memory controls&#44; loss settings and training previews&
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | <code>adapter&#95;type</code> | <code>Adapter type</code> | <code>select</code> | <code>Adapter</code> | <code>&#34;lora&#34;</code> | <code>&#91;&#34;lora&#34;&#44;&#34;dora&#95;rows&#34;&#44;&#34;lokr&#34;&#44;&#34;loha&#34;&#44;&#34;oft&#34;&#44;&#34;lora&#95;xs&#34;&#93;</code> | — | — |
 | <code>use&#95;rslora</code> | <code>Rank&#45;stabilized scaling</code> | <code>boolean</code> | <code>Adapter</code> | <code>false</code> | — | — | — |
+| <code>lora&#95;plus&#95;scope</code> | <code>LoRA&#43; scope</code> | <code>select</code> | <code>Adapter</code> | <code>&#34;lora&#95;ab&#34;</code> | <code>&#91;&#34;lora&#95;ab&#34;&#44;&#34;all&#95;b&#95;factors&#34;&#93;</code> | — | — |
+| <code>lora&#95;plus&#95;lr&#95;embedding</code> | <code>LoRA&#43; embedding learning rate</code> | <code>number</code> | <code>Adapter</code> | <code>0&#46;0</code> | — | — | <code>&#123;&#34;min&#34;&#58; 0&#125;</code> |
+| <code>lora&#95;plus&#95;fail&#95;if&#95;unsupported</code> | <code>Require LoRA&#43; support</code> | <code>boolean</code> | <code>Adapter</code> | <code>true</code> | — | — | — |
 | <code>lora&#95;plus&#95;lr&#95;ratio</code> | <code>LoRA&#43; learning rate ratio</code> | <code>number</code> | <code>Adapter</code> | <code>1&#46;0</code> | — | Positive multiplier for output factors&#44; cores and magnitudes&#46; | <code>&#123;&#34;min&#34;&#58; 0&#44;&#34;step&#34;&#58; 0&#46;1&#125;</code> |
 | <code>init&#95;mode</code> | <code>Initialization</code> | <code>select</code> | <code>Adapter</code> | <code>&#34;default&#34;</code> | <code>&#91;&#34;default&#34;&#44;&#34;pissa&#34;&#93;</code> | — | — |
 | <code>lokr&#95;dora</code> | <code>LoKr row magnitudes</code> | <code>boolean</code> | <code>Adapter</code> | <code>false</code> | — | — | — |
@@ -351,6 +354,10 @@ Choose an adapter&#44; memory controls&#44; loss settings and training previews&
 | <code>contrastive&#95;fm&#95;weight</code> | <code>Contrastive flow weight</code> | <code>number</code> | <code>Flow matching</code> | <code>0&#46;0</code> | — | — | <code>&#123;&#34;min&#34;&#58; 0&#125;</code> |
 | <code>stereo&#95;mrstft&#95;weight</code> | <code>Stereo MR&#45;STFT weight</code> | <code>number</code> | <code>Flow matching</code> | <code>0&#46;0</code> | — | Requires decoder&#95;dir or a custom decoder&#46; The frozen decoder converts up to 48 valid frames to 48 kHz stereo for left&#47;right and mid&#47;side spectral loss&#46; | <code>&#123;&#34;min&#34;&#58; 0&#125;</code> |
 | <code>stereo&#95;mrstft&#95;t&#95;max</code> | <code>Spectral loss time limit</code> | <code>number</code> | <code>Flow matching</code> | <code>0&#46;35</code> | — | — | <code>&#123;&#34;max&#34;&#58; 1&#44;&#34;min&#34;&#58; 0&#125;</code> |
+| <code>ag&#95;repa&#95;schedule</code> | <code>AG&#45;REPA schedule</code> | <code>select</code> | <code>Alignment</code> | <code>&#34;constant&#34;</code> | <code>&#91;&#34;constant&#34;&#44;&#34;haste&#95;stop&#34;&#44;&#34;cosine&#95;decay&#34;&#93;</code> | — | — |
+| <code>ag&#95;repa&#95;stop&#95;fraction</code> | <code>AG&#45;REPA stop fraction</code> | <code>number</code> | <code>Alignment</code> | <code>0&#46;5</code> | — | — | <code>&#123;&#34;max&#34;&#58; 1&#44;&#34;min&#34;&#58; 0&#125;</code> |
+| <code>ag&#95;repa&#95;min&#95;weight</code> | <code>AG&#45;REPA minimum weight</code> | <code>number</code> | <code>Alignment</code> | <code>0&#46;0</code> | — | — | <code>&#123;&#34;min&#34;&#58; 0&#125;</code> |
+| <code>ag&#95;repa&#95;grad&#95;cos&#95;every</code> | <code>AG&#45;REPA gradient cosine interval</code> | <code>integer</code> | <code>Alignment</code> | <code>0</code> | — | — | <code>&#123;&#34;min&#34;&#58; 0&#44;&#34;step&#34;&#58; 1&#125;</code> |
 | <code>ag&#95;repa&#95;weight</code> | <code>AG&#45;REPA weight</code> | <code>number</code> | <code>Alignment</code> | <code>0&#46;0</code> | — | — | <code>&#123;&#34;min&#34;&#58; 0&#125;</code> |
 | <code>ag&#95;repa&#95;teacher</code> | <code>Feature teacher</code> | <code>select</code> | <code>Alignment</code> | <code>&#34;none&#34;</code> | <code>&#91;&#34;none&#34;&#44;&#34;mert&#34;&#44;&#34;whisper&#34;&#44;&#34;muq&#34;&#93;</code> | — | — |
 | <code>allow&#95;non&#95;commercial&#95;teachers</code> | <code>Allow non&#45;commercial teachers</code> | <code>boolean</code> | <code>Alignment</code> | <code>false</code> | — | — | — |
@@ -561,6 +568,9 @@ Train on Studio review decisions&#44; ranked audio candidates or both&#46;
 | <code>reward&#95;clip&#95;value</code> | <code>Normalized reward clip</code> | <code>number</code> | <code>Preferences</code> | <code>3&#46;0</code> | — | — | <code>&#123;&#34;min&#34;&#58; 1e&#45;08&#125;</code> |
 | <code>allow&#95;non&#95;commercial&#95;rewards</code> | <code>Allow non&#45;commercial rewards</code> | <code>boolean</code> | <code>Preferences</code> | <code>false</code> | — | — | — |
 | <code>unsafe&#95;single&#95;reward</code> | <code>Allow single reward &#40;risk of reward hacking&#41;</code> | <code>boolean</code> | <code>Preferences</code> | <code>false</code> | — | — | — |
+| <code>audiobox&#95;chunk&#95;seconds</code> | <code>Audiobox chunk seconds &#40;0 disables&#41;</code> | <code>number</code> | <code>Preferences</code> | <code>30&#46;0</code> | — | — | <code>&#123;&#34;min&#34;&#58; 0&#125;</code> |
+| <code>eval&#95;reward&#95;components</code> | <code>Evaluation rewards &#40;comma&#45;separated&#41;</code> | <code>string</code> | <code>Preferences</code> | — | — | — | — |
+| <code>allow&#95;circular&#95;eval</code> | <code>Allow circular evaluation</code> | <code>boolean</code> | <code>Preferences</code> | <code>false</code> | — | — | — |
 | <code>reward&#95;components</code> | <code>Reward components</code> | <code>string</code> | <code>Preferences</code> | <code>&#34;dsp&#95;loudness&#44; dsp&#95;stereo&#44; dsp&#95;structure&#34;</code> | — | Comma&#45;separated DSP&#44; audiobox&#44; clap or whisper&#95;wer scores&#46; songeval and muq&#95;mulan require non&#45;commercial opt&#45;in&#46; | — |
 
 **Inputs**

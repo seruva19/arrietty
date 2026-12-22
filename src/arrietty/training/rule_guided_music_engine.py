@@ -54,6 +54,7 @@ def train_lora_steps(
     steps: int, learning_rate: float, scale_factor: float,
     device: torch.device, on_step: Callable[[int, float], None] | None = None,
     on_evaluation: Callable[[float, float], None] | None = None,
+    optimization_config: Any | None = None,
 ) -> list[float]:
     """Optimize upstream denoising loss over LoRA tensors only.
 
@@ -69,7 +70,12 @@ def train_lora_steps(
         raise ConfigError("Rule-Guided model has no injected LoRA layers")
     model.to(device).train()
     vae.to(device).eval()
-    optimizer = torch.optim.AdamW([parameter for _, parameter in trainable], lr=learning_rate)
+    from arrietty.training.lora_utils import build_sota_optimizer, configured_optimizer
+
+    if optimization_config is None:
+        optimizer = build_sota_optimizer(model, lr=learning_rate)
+    else:
+        optimizer = configured_optimizer(model, optimization_config, lr=learning_rate, weight_decay=0.01)
     fixed_roll, fixed_conditions = next(evaluation_batches)
     fixed_latent = encode_latent_windows(fixed_roll.to(device), vae, scale_factor=scale_factor)
     fixed_labels = fixed_conditions["y"].to(device=device, dtype=torch.long)

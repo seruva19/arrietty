@@ -293,8 +293,10 @@ def train_deepafx_st(config: Any, *, run_dir: Path, log_event: Any, update_metri
     with optimize_loaded_model(model, config, device=device, log_event=log_event):
         trainable = [p for p in model.parameters() if p.requires_grad]
         state_before = _training_state_audit(model)
-        opt = torch.optim.AdamW(trainable,
-                                lr=config.trainer.learning_rate, weight_decay=config.trainer.weight_decay)
+        from arrietty.training.lora_utils import configured_optimizer
+
+        roles = {key: "fast" for key, p in model.named_parameters() if p.requires_grad and key.endswith(".up.weight")}
+        opt = configured_optimizer(model, config, role_overrides=roles)
         max_steps = section.max_steps
         if not 1 <= max_steps <= 10000:
             raise ConfigError("DeepAFx-ST max_steps must be between 1 and 10000")

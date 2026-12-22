@@ -38,7 +38,7 @@ def read_rows(config: Any) -> list[dict[str, Any]]:
     return items
 
 
-def read_clip(path: Path) -> tuple[Any, float]:
+def read_clip(path: Path, *, seed: int | None = None) -> tuple[Any, float]:
     """(2, 1,323,000) float tensor and the real duration in seconds, clamped to 30."""
     import soundfile as sf
     import torch
@@ -46,7 +46,8 @@ def read_clip(path: Path) -> tuple[Any, float]:
 
     info = sf.info(str(path))
     frames = int(info.samplerate * MAX_SECONDS)
-    data, rate = sf.read(str(path), frames=frames, always_2d=True, dtype="float32")
+    start = seed % (info.frames - frames + 1) if seed is not None and info.frames > frames else 0
+    data, rate = sf.read(str(path), start=start, frames=frames, always_2d=True, dtype="float32")
     waveform = torch.from_numpy(data.T.copy())
     duration = min(MAX_SECONDS, waveform.shape[1] / rate)
     if waveform.shape[0] >= 2:

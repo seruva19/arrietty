@@ -19,6 +19,11 @@ from torch.nn import functional as F
 from arrietty.block_swap_config import block_swap_requested
 from arrietty.config_base import ConfigError
 from arrietty.training import lora_utils
+from arrietty.training.loraplus import (
+    _classify_adapter_param as _classify_adapter_param,
+    optimizer_groups as optimizer_groups,
+    summarize_optimizer_groups as summarize_optimizer_groups,
+)
 from arrietty.training.block_swap import active_adapter_gate as active_gate
 
 
@@ -677,21 +682,6 @@ def apply_adapters(model, lora, section, targets, rank_map=None):
 
 
 apply_peft_adapters = apply_adapters
-
-
-def optimizer_groups(model, learning_rate, ratio, gate_ratio=1):
-    if ratio == gate_ratio == 1:
-        return list(lora_utils.iter_trainable_parameters(model))
-    slow, fast, gates = [], [], []
-    for name, value in model.named_parameters():
-        if value.requires_grad:
-            key = name.rsplit(".", 1)[-1]
-            if key == "visit_gates":
-                gates.append(value)
-                continue
-            (fast if key in {"core", "magnitude", "lora_B", "hada_B1", "hada_B2", "kron_B"} else slow).append(value)
-    return [{"params": params, "lr": lr} for params, lr in ((slow, learning_rate), (fast, learning_rate * ratio), (gates, learning_rate * gate_ratio))
-            if params]
 
 
 def is_nf4_quantizable_linear(name, module):

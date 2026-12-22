@@ -91,7 +91,9 @@ def train_m2ugen_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, upd
         trainable = [p for p in model.parameters() if p.requires_grad]
         if not trainable:
             raise ConfigError("M2UGen LoRA matched nothing")
-        optimizer = torch.optim.AdamW(trainable, lr=config.trainer.learning_rate, betas=(0.9, 0.95), weight_decay=config.trainer.weight_decay)
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(model, config, betas=(0.9, 0.95))
         batch_size = max(1, config.trainer.batch_size)
         accumulation = max(1, config.trainer.gradient_accumulation)
         batches = math.ceil(len(examples) / batch_size)

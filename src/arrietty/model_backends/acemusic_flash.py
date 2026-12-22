@@ -369,7 +369,7 @@ def extend_compile_payload(
                   PREFERENCE_RL_NODE_TYPE: PREFERENCE_FIELDS}.get(port["key"], INFERENCE_FIELDS)
         for key, spec in schema.items():
             value = params.get(key, spec.default)
-            if key == "reward_components" and isinstance(value, str):
+            if key in ("reward_components", "eval_reward_components") and isinstance(value, str):
                 value = tuple(item.strip() for item in value.split(",") if item.strip())
             if value != spec.default and value != "":
                 payload[BACKEND][key] = value

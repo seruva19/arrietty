@@ -119,8 +119,8 @@ def validate_audiox_config(config: Any) -> None:
             raise ConfigError("AudioX native LoRA trainer currently implements cosine scheduling only")
     if trainer.phase_offload_mode != "none":
         raise ConfigError("AudioX low-memory options are not implemented")
-    if (trainer.offload_encoder and trainer.offload_encoder_fail_if_unsupported) or trainer.precompute_vae_latents or trainer.precompute_conditioning_embeddings:
-        raise ConfigError("AudioX encoder offload and precompute controls are not implemented")
+    if trainer.offload_encoder and trainer.offload_encoder_fail_if_unsupported:
+        raise ConfigError("AudioX encoder offload is not implemented")
     if trainer.precision != "fp32":
         raise ConfigError("AudioX supports fp32 precision only")
     raw = config.lora.target_modules

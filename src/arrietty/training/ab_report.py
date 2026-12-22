@@ -242,6 +242,7 @@ def generate_base_vs_best_report(
     peak_ceiling_db: float = -1.0,
     metrics_summary: Mapping[str, Any] | None = None,
     embed_audio: bool = True,
+    eval_independence: Mapping[str, Any] | None = None,
 ) -> ABReportResult:
     """Generate a 100%-offline self-contained Base vs Best Epoch LUFS HTML & JSON report."""
     if not pairs:
@@ -353,7 +354,10 @@ def generate_base_vs_best_report(
     passed = bool(any(item["audible_pass"] for item in pair_reports) and all_peaks_ok)
     verdict = "PASS" if passed else "FAIL"
 
+    independence = dict(eval_independence or {"status": "not_applicable"})
+    status = html.escape(str(independence.get("status", "unknown")).replace("_", " "))
     report_payload = {
+        "eval_independence": independence,
         "title": title,
         "verdict": verdict,
         "passed": passed,
@@ -409,6 +413,7 @@ def generate_base_vs_best_report(
     <header class="top">
       <div>
         <h1>{esc_title}</h1>
+        <span class="pill">Evaluation independence: {status}</span>
         <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">
           <span class="pill">Target: {target_lufs:.1f} LUFS</span>
           <span class="pill">Gate: &gt;= {band_threshold_db:.1f} dB</span>

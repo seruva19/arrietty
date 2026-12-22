@@ -6,7 +6,7 @@ No upstream loader is used for weights: its unrestricted ``torch.load`` is unsaf
 
 from __future__ import annotations
 
-from arrietty.training import music_flow
+from arrietty.training import encoder_cache, music_flow
 from arrietty.training.music_guidance import Guidance
 
 import csv
@@ -309,8 +309,7 @@ def _training_controls(config: Any) -> None:
     if trainer.warmup_steps < 0 or trainer.max_grad_norm <= 0:
         raise ConfigError("EzAudio warmup_steps must be nonnegative and max_grad_norm positive")
     unsupported = {"resume_from": None,
-                   "phase_offload_mode": "none", "precompute_vae_latents": False,
-                   "precompute_conditioning_embeddings": False, "offload_encoder": False}
+                   "phase_offload_mode": "none", "offload_encoder": False}
     for field, expected in unsupported.items():
         if getattr(trainer, field, expected) != expected:
             raise ConfigError(f"EzAudio does not support trainer.{field}")
@@ -422,7 +421,35 @@ def train_ezaudio_lora(config: Any, *, run_dir: Path, log_event: Any, update_met
                 path, caption = rows[index]
                 return _audio(path, rng=rng), caption
 
-        loader = DataLoader(Clips(), batch_size=config.trainer.batch_size, shuffle=True,
+        def latents(wave):
+            z = vae.bottleneck.encode(vae.encoder(wave.to(device)))
+            z = ((z + params["autoencoder"]["shift"]) * params["autoencoder"]["scale"])
+            z = z[:, :, :500]
+            if z.shape[-1] != 500 or z.shape[1] != LATENT_CHANNELS:
+                raise ConfigError("EzAudio VAE latent shape must be [batch,128,500]")
+            return z
+
+        cache = None
+        if encoder_cache.enabled(config):
+            inputs = [((p.chosen_audio, p.rejected_audio), p.prompt) for p in rows] if pairs else [
+                ((path,), caption) for path, caption in rows
+            ]
+
+            def encode(row, *, crop_index, seed):
+                paths, caption = row
+                wave = torch.stack([_audio(path, rng=random.Random(seed)) for path in paths])
+                text, mask = _caption(tokenizer, encoder, [caption, ""], device, params["text_encoder"]["max_length"])
+                with torch.random.fork_rng(devices=encoder_cache.rng_devices(device)):
+                    torch.manual_seed(seed)
+                    return latents(wave), text, mask
+
+            def release():
+                vae.cpu()
+                encoder.cpu()
+
+            cache = encoder_cache.EncoderCache(config, inputs, encode, release, log_event, device=device,
+                                               section=config.ezaudio, rate=SAMPLE_RATE, duration=10, dynamic=True)
+        loader = DataLoader(range(len(rows)) if cache else Clips(), batch_size=config.trainer.batch_size, shuffle=True,
                             num_workers=0)
         optimizer = music_flow.optimizer(unet, config)
         total = min(config.ezaudio.max_steps,
@@ -439,20 +466,28 @@ def train_ezaudio_lora(config: Any, *, run_dir: Path, log_event: Any, update_met
         for epoch in range(config.trainer.epochs):
             for index, batch in enumerate(loader):
                 weights = None
-                if pairs:
-                    chosen, rejected, captions, weights = batch
-                    wave, captions = torch.cat((chosen, rejected)), captions * 2
+                if cache:
+                    selected = [cache.get(int(i), epoch, index) for i in batch]
+                    if pairs:
+                        weights = [rows[int(i)].weight for i in batch]
+                    z = torch.cat([item[0][j:j+1] for j in range(2 if pairs else 1) for item in selected])
+                    choices = [int(not pairs and rng.random() < params["text_encoder"]["cfg"]) for _ in selected]
+                    text, text_mask = (
+                        torch.stack([item[k][choice] for item, choice in zip(selected, choices, strict=True)] *
+                                    (2 if pairs else 1)) for k in (1, 2)
+                    )
                 else:
-                    wave, captions = batch
+                    if pairs:
+                        chosen, rejected, captions, weights = batch
+                        wave, captions = torch.cat((chosen, rejected)), captions * 2
+                    else:
+                        wave, captions = batch
+                    with torch.no_grad():
+                        z = latents(wave)
+                        conditioned = captions if pairs else ["" if rng.random() < params["text_encoder"]["cfg"] else c for c in captions]
+                        text, text_mask = _caption(tokenizer, encoder, conditioned, device,
+                                                   params["text_encoder"]["max_length"])
                 with torch.no_grad():
-                    z = vae.bottleneck.encode(vae.encoder(wave.to(device)))
-                    z = ((z + params["autoencoder"]["shift"]) * params["autoencoder"]["scale"])
-                    z = z[:, :, :500]
-                    if z.shape[-1] != 500 or z.shape[1] != LATENT_CHANNELS:
-                        raise ConfigError("EzAudio VAE latent shape must be [batch,128,500]")
-                    conditioned = captions if pairs else ["" if rng.random() < params["text_encoder"]["cfg"] else c for c in captions]
-                    text, text_mask = _caption(tokenizer, encoder, conditioned, device,
-                                               params["text_encoder"]["max_length"])
                     t, noise = flow.draw(z, bins=1000)
                     noisy = scheduler.add_noise(z, noise, t)
                     target = scheduler.get_velocity(z, noise, t)
@@ -479,6 +514,8 @@ def train_ezaudio_lora(config: Any, *, run_dir: Path, log_event: Any, update_met
                 break
         if global_step == 0:
             raise ConfigError("EzAudio completed no optimizer steps; no adapter was written")
+        if cache:
+            cache.finish()
         destination = run_dir / "final_adapter"
         destination.mkdir(parents=True, exist_ok=True)
         flow.finalize()

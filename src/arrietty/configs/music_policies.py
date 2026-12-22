@@ -6,24 +6,16 @@ from dataclasses import dataclass, fields
 from pathlib import Path
 
 from arrietty.config_base import ConfigError, _coerce_path
-
-
-DEFAULT_REWARDS = ("dsp_loudness", "dsp_stereo", "dsp_structure")
-NEURAL_REWARDS = ("audiobox", "clap", "whisper_wer", "tunejury")
-VOCAL_REWARDS = ("dsp_f0", "dsp_clipping")
-NON_COMMERCIAL = ("songeval", "muq_mulan", "tunejury_full")
-
-
-def validate_rewards(section, active=None):
-    names = section.reward_components if active is None else active
-    if not isinstance(names, (list, tuple)) or any(k not in DEFAULT_REWARDS + NEURAL_REWARDS + VOCAL_REWARDS + NON_COMMERCIAL for k in names):
-        raise ConfigError("Invalid reward_components")
-    if set(names).intersection(NON_COMMERCIAL) and section.allow_non_commercial_rewards is not True:
-        raise ConfigError("songeval and muq_mulan require allow_non_commercial_rewards=True")
-    if not names or len(set(names)) != len(names):
-        raise ConfigError("Specify distinct active reward components")
-    if len(names) < 2 and section.unsafe_single_reward is not True:
-        raise ConfigError("Single-reward RL blocked against reward hacking unless unsafe_single_reward=True")
+from arrietty.configs.reward_validation import (
+    AUDIOBOX_AXIS_REWARDS as AUDIOBOX_AXIS_REWARDS,
+    AUDIOBOX_REWARDS as AUDIOBOX_REWARDS,
+    DEFAULT_REWARDS as DEFAULT_REWARDS,
+    NEURAL_REWARDS as NEURAL_REWARDS,
+    NON_COMMERCIAL as NON_COMMERCIAL,
+    VOCAL_REWARDS as VOCAL_REWARDS,
+    reward_family as reward_family,
+    validate_rewards as validate_rewards,
+)
 
 
 MAX_MULTILORA_SLOTS = 16
@@ -154,6 +146,9 @@ class RewardPolicy:
     reward_clip_value: float = 3.0
     allow_non_commercial_rewards: bool = False
     unsafe_single_reward: bool = False
+    audiobox_chunk_seconds: float = 30.0
+    eval_reward_components: tuple[str, ...] = ()
+    allow_circular_eval: bool = False
 
     def __post_init__(self):
         validate_rewards(self)
@@ -294,7 +289,7 @@ def music_policies(payload, base_dir):
                     values[spec.name] = tuple(MultiLoraSlot(
                         **{**slot, "adapter_path": _coerce_path(slot["adapter_path"], base_dir=base_dir)}
                     ) for slot in value)
-                elif spec.name == "reward_components":
+                elif spec.name in ("reward_components", "eval_reward_components"):
                     values[spec.name] = tuple(value)
             result[key] = policy(**values)
         except (TypeError, KeyError, AttributeError) as exc:
@@ -314,8 +309,25 @@ def preference_training(config):
                 config.trainer.backend in FLOW_BACKENDS | DIFFUSION_BACKENDS | AR_BACKENDS)
 
 
+def validate_repa_schedule_fields(mode, max_weight, stop_fraction, min_weight, grad_cos_every=0):
+    if mode not in ("constant", "haste_stop", "cosine_decay"):
+        raise ConfigError("Invalid REPA schedule mode")
+    if any(type(x) not in (int, float) or not math.isfinite(x) or x < 0
+           for x in (max_weight, min_weight, stop_fraction)) or not 0 < stop_fraction <= 1:
+        raise ConfigError("REPA requires nonnegative weights and a stop fraction in (0, 1]")
+    if mode == "cosine_decay" and max_weight and min_weight > max_weight:
+        raise ConfigError("REPA minimum exceeds maximum weight")
+    if type(grad_cos_every) is not int or grad_cos_every < 0:
+        raise ConfigError("REPA gradient interval must be a nonnegative integer")
+
+
 @dataclass(slots=True, kw_only=True)
 class FlowOptions:
+    repa_weight: float = 0.0
+    repa_schedule_mode: str = "constant"
+    repa_stop_fraction: float = 0.5
+    repa_min_weight: float = 0.0
+    repa_grad_cos_every: int = 0
     timestep_sampling: str = "uniform"
     timestep_mode: str = "continuous"
     num_timestep_buckets: int = 0
@@ -327,6 +339,8 @@ class FlowOptions:
     apg_enabled: bool = False
 
     def __post_init__(self):
+        validate_repa_schedule_fields(self.repa_schedule_mode, self.repa_weight, self.repa_stop_fraction,
+                                      self.repa_min_weight, self.repa_grad_cos_every)
         if self.timestep_sampling not in ("uniform", "mode", "logit_normal"):
             raise ConfigError("Invalid timestep_sampling")
         if self.timestep_mode not in ("continuous", "discrete"):

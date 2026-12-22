@@ -17,12 +17,17 @@ def run_config_to_dict(config: Any) -> dict[str, Any]:
         for key, default in asdict(HostPreparation()).items():
             if data[backend].get(key) == default:
                 data[backend].pop(key, None)
+    flow_defaults = asdict(FlowOptions())
     for backend in FLOW_BACKENDS | {"audio_diffusion"}:
-        for key, default in asdict(FlowOptions()).items():
+        for key, default in flow_defaults.items():
             if data[backend].get(key) == default:
                 data[backend].pop(key, None)
     if not data["diffrhythm2"]["music_vae_encoder_path"]:
         del data["diffrhythm2"]["music_vae_encoder_path"]
+    for key, default in (("precompute_multi_crop_k", 1), ("precompute_allow_static_cache_with_aug", False),
+                         ("precompute_verify_vram_budget_gb", 0)):
+        if data["trainer"].get(key) == default:
+            data["trainer"].pop(key, None)
     # Omit inactive policies so old configs retain their compact serialized shape.
     for name in MUSIC_POLICIES:
         section = data[name]
@@ -32,7 +37,7 @@ def run_config_to_dict(config: Any) -> dict[str, Any]:
         for key, value in section.items():
             if key == "multilora_slots":
                 section[key] = [{**slot, "adapter_path": str(slot["adapter_path"])} for slot in value]
-            elif key == "reward_components":
+            elif key in ("reward_components", "eval_reward_components"):
                 section[key] = list(value)
             elif key.endswith(("_path", "_dir")) and value:
                 section[key] = str(value)
@@ -62,8 +67,9 @@ def run_config_to_dict(config: Any) -> dict[str, Any]:
     for key in OPTIONAL_FIELDS:
         if flash.get(key) == OPTIONS[key].default:
             flash.pop(key, None)
-    if "reward_components" in flash:
-        flash["reward_components"] = list(flash["reward_components"])
+    for key in ("reward_components", "eval_reward_components"):
+        if key in flash:
+            flash[key] = list(flash[key])
     if flash.get("fisher_rank_map"):
         flash["fisher_rank_map"] = str(flash["fisher_rank_map"])
     slots = flash.pop("multilora_slots")

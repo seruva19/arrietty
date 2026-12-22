@@ -110,7 +110,9 @@ def train_musicldm_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, u
         dataset = MusicLDMDataset(config)
         loader = torch.utils.data.DataLoader(dataset, batch_size=config.trainer.batch_size, shuffle=True, num_workers=config.trainer.num_workers, collate_fn=collate_musicldm)
         cached = _cached_batches(config, pipeline, dataset, device, dtype)
-        optimizer = torch.optim.AdamW(trainable, lr=config.trainer.learning_rate, weight_decay=config.trainer.weight_decay)
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(unet, config)
         total = config.trainer.epochs * max(1, math.ceil(len(dataset) / config.trainer.batch_size)); step = 0; optimizer.zero_grad(set_to_none=True)
         for epoch in range(1, config.trainer.epochs + 1):
             losses = []

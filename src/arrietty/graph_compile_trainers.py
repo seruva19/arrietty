@@ -493,6 +493,9 @@ def _compile_trainer_graph(
     block_swap_node = optional_inputs.get("block_swap")
     block_swap_params = _params(block_swap_node)
     precompute_params = _params(optional_inputs.get("precompute_cache"))
+    cache_budget = precompute_params.get("verify_vram_budget_gb", 0)
+    if cache_budget in ("0", "16", "24"):
+        cache_budget = int(cache_budget)
     from arrietty.graph_optimization import resolve_block_swap_trainer_fields
     block_swap_fields = resolve_block_swap_trainer_fields(
         optimization_params,
@@ -556,6 +559,9 @@ def _compile_trainer_graph(
         "precompute_conditioning_embeddings": bool(precompute_params.get("conditioning_embeddings", False)),
         "precompute_cache_dir": str(precompute_params.get("cache_dir", "cache/precompute") or "cache/precompute"),
         "precompute_reuse": bool(precompute_params.get("reuse", True)),
+        "precompute_multi_crop_k": precompute_params.get("multi_crop_k", 1),
+        "precompute_allow_static_cache_with_aug": precompute_params.get("allow_static_cache_with_aug", False),
+        "precompute_verify_vram_budget_gb": cache_budget,
         "precompute_rebuild": bool(precompute_params.get("rebuild", False)),
         "offload_after_precompute": bool(precompute_params.get("offload_after_precompute", True)),
         "precompute_fail_if_unsupported": bool(precompute_params.get("fail_if_unsupported", True)),
@@ -572,7 +578,10 @@ def _compile_trainer_graph(
         **{key: adapter[key] for key in ("adapter_kind", "use_rslora", "init_mode", "block_scope",
                                          "fisher_ppx_enabled", "ema_mode", "ema_power", "dop_enabled", "anchor_alpha")
            if key in adapter},
-        "loraplus_lr_ratio": _params(optimizer_node).get("loraplus_lr_ratio", adapter.get("loraplus_lr_ratio", 1.0)),
+        **{key: _params(optimizer_node).get(key, adapter.get(key, default)) for key, default in (
+            ("loraplus_lr_ratio", 1.0), ("loraplus_scope", "lora_ab"), ("loraplus_lr_embedding", 0.0),
+            ("loraplus_fail_if_unsupported", True),
+        )},
         "fisher_rank_map": rank_map,
         "rank": int(_params(adapter_node).get("rank", 64)),
         "alpha": int(_params(adapter_node).get("alpha", 128)),
@@ -586,6 +595,9 @@ def _compile_trainer_graph(
         "bias": str(_params(adapter_targeting_node).get("bias", _params(adapter_node).get("bias", "none"))),
     }
 
+    from arrietty.configs.training import LoraConfig
+
+    LoraConfig.from_dict(lora_payload).validate_loraplus(backend)
     payload: dict[str, Any] = {
         "project_name": project_name,
         "output_dir": str(output_dir),

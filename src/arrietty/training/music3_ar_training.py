@@ -217,7 +217,9 @@ def train_music3_autoregressive(
     quantize_frozen_linears(language_model, config, device=device, log_event=log_event)
     quantize_frozen_linears(decoder, config, device=device, log_event=log_event)
     parameters = adapter_parameters(language_model) + depth_parameters
-    optimizer = torch.optim.AdamW(parameters, lr=music3.ar_learning_rate, weight_decay=config.trainer.weight_decay)
+    from arrietty.training.music3_core.adapters import adapter_optimizer
+
+    optimizer = adapter_optimizer(config, parameters, language_model, decoder, lr=music3.ar_learning_rate)
     token_rows = [load_rvq_tokens(row["rvq_tokens"], manifest_dir=config.dataset.manifest_csv.parent) for row in rows]  # type: ignore[union-attr]
     accumulation = max(config.trainer.gradient_accumulation, 1)
     batches_per_epoch = math.ceil(len(rows) / config.trainer.batch_size)

@@ -66,7 +66,9 @@ def train_giantmusic_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn,
         dataset = GiantMusicManifestDataset(config, upstream.TMIDIX, swapped=swapped)
         loader = torch.utils.data.DataLoader(dataset, batch_size=config.trainer.batch_size, shuffle=True, num_workers=0)
         with optimize_loaded_model(wrapped, config, device=device, log_event=log_event):
-            optimizer = torch.optim.AdamW(trainable, lr=config.trainer.learning_rate)
+            from arrietty.training.lora_utils import configured_optimizer
+
+            optimizer = configured_optimizer(wrapped, config, weight_decay=0.01)
             accumulation = max(1, config.trainer.gradient_accumulation)
             total_steps = max(1, math.ceil(len(loader) / accumulation) * config.trainer.epochs)
             log_event("info", "launch", "Launching arrietty-native Giant Music Transformer.",

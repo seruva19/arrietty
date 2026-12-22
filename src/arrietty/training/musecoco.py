@@ -113,7 +113,9 @@ def train_musecoco_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, u
         model._arrietty_gc_installed = True
     with optimize_loaded_model(model, config, device=device, log_event=log_event):
         state_before = _training_state_audit(model)
-        optimizer = torch.optim.AdamW(trainable, lr=config.trainer.learning_rate, betas=(0.9, 0.98), eps=1e-9, weight_decay=config.trainer.weight_decay)
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(model, config, betas=(0.9, 0.98), eps=1e-09)
         warmup = max(0, int(getattr(config.trainer, "warmup_steps", 0) or 0))
         scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda s: min(1.0, (s + 1) / warmup) if warmup else 1.0)
         batch_size = max(1, config.trainer.batch_size)

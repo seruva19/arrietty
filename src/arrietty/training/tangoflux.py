@@ -2,8 +2,7 @@
 
 By default the loss is upstream's own `TangoFlux.forward(latents, captions, duration, sft=True)`: logit-normal timesteps
 from the flow-match schedule, `(1 - sigma) * latents + sigma * noise`, target `noise - latents`, per-sample MSE.
-The VAE runs once per clip before the loop, as upstream's encode-then-forward does per batch; the latents are
-kept as `latent_dist.sample()`, transposed to (645, 64).
+The default path samples once per clip. The cache keeps posterior parameters to resample on each visit.
 
 What trains is LoRA on the Flux attention projections. Upstream fine-tunes the whole transformer and the
 caption projection; the duration embedder is never in its optimiser, and it stays frozen here too.
@@ -12,7 +11,7 @@ Generation is upstream's `inference_flow` followed by the VAE decode and the cut
 
 from __future__ import annotations
 
-from arrietty.training import music_flow
+from arrietty.training import encoder_cache, music_flow
 from arrietty.training.music_guidance import projected_sampler
 
 import json
@@ -54,18 +53,44 @@ def encode_corpus(vae: Any, rows: list[dict[str, Any]], device: Any) -> list[dic
     return corpus
 
 
-def _flow_loss(model, latents, captions, duration, flow, weights):
+def _flow_loss(model, latents, captions, duration, flow, weights, cached=None):
     """Use the pinned Flux conditioning and noise-to-data schedule for paired and shifted draws."""
     import torch
 
-    states, mask = model.encode_text(captions)
+    if cached is None:
+        states, mask = model.encode_text(captions)
+    else:
+        def pad(key):
+            return torch.nn.utils.rnn.pad_sequence([item[key] for item in cached], batch_first=True)
+        states, mask = pad("states"), pad("mask")
+    if model.uncondition and weights is None:
+        drop = torch.rand(len(states), device=states.device) < 0.1
+        if drop.any():
+            if cached is None:
+                null, null_mask = model.encode_text([""] * len(states))
+            else:
+                null, null_mask = pad("null"), pad("null_mask")
+            width = max(states.size(1), null.size(1))
+
+            def select(text, empty):
+                def padded(x):
+                    return torch.nn.functional.pad(x, (0, 0, 0, width - x.size(1)))
+                return torch.where(drop[:, None, None], padded(empty), padded(text))
+
+            states = select(states, null)
+            mask = select(mask.unsqueeze(-1), null_mask.unsqueeze(-1)).squeeze(-1)
     pooled = model.fc(states.masked_fill(~mask.bool().unsqueeze(-1), float("nan")).nanmean(1))
     states = torch.cat((states, model.encode_duration(duration)), dim=1)
-    if model.uncondition and weights is None:
-        states[torch.rand(len(states), device=states.device) < 0.1] = 0
     batch, frames, _ = latents.shape
-    time, noise = flow.draw(latents)
-    sigma = time[:, None, None].to(latents)
+    if flow.custom_loss:
+        time, noise = flow.draw(latents)
+        sigma = time[:, None, None].to(latents)
+    else:
+        schedule = model.noise_scheduler_copy
+        indices = (torch.randn(batch).sigmoid() * schedule.config.num_train_timesteps).long()
+        sigma = schedule.sigmas[indices].to(latents)[:, None, None]
+        time = schedule.timesteps[indices].to(latents.device) / 1000
+        noise = torch.randn_like(latents)
     noisy = (1 - sigma) * latents + sigma * noise
     audio_ids = torch.arange(frames, device=latents.device)[None, :, None].expand(batch, -1, 3)
     text_ids = states.new_zeros(batch, states.shape[1], 3)
@@ -75,6 +100,8 @@ def _flow_loss(model, latents, captions, duration, flow, weights):
                                  img_ids=audio_ids, txt_ids=text_ids, guidance=None, timestep=time,
                                  return_dict=False)[0]
 
+    if not flow.custom_loss:
+        return torch.nn.functional.mse_loss(predict().float(), (noise - latents).float())
     return flow.loss(predict, noise - latents, time, weights=weights)
 
 
@@ -97,15 +124,39 @@ def train_tangoflux_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, 
     rows = (music_flow.pair_items(pairs, lambda path, p: {"audio": path, "caption": p.prompt})
             if pairs else read_rows(config))
 
-    vae = load_vae(config, device)
-    corpus = encode_corpus(vae, rows, device)
+    cache = None
+    if encoder_cache.enabled(config):
+        model = build_model(config)
+        loaded = load_weights(model, config)
+        vae = load_vae(config, device)
+        model.text_encoder.eval().to(device)
+
+        def encode(row, *, crop_index, seed):
+            wave, duration = read_clip(row["audio"], seed=seed) if crop_index else read_clip(row["audio"])
+            dist = vae.encode(wave.unsqueeze(0).to(device)).latent_dist
+            states, mask = model.encode_text([row["caption"]])
+            null, null_mask = model.encode_text([""])
+            return dict(mean=dist.mean[0].T, std=dist.std[0].T, duration=duration,
+                        caption=row["caption"], states=states[0], mask=mask[0], null=null[0],
+                        null_mask=null_mask[0])
+
+        def release():
+            nonlocal vae
+            del vae
+            del model.text_encoder
+
+        cache = encoder_cache.EncoderCache(config, rows, encode, release, log_event, device=device,
+                                           section=(section, "null-mask-v2"), rate=SAMPLE_RATE, duration=30)
+        corpus = list(range(len(rows)))
+    else:
+        vae = load_vae(config, device)
+        corpus = encode_corpus(vae, rows, device)
+        del vae
+        torch.cuda.empty_cache() if device.type == "cuda" else None
+        model = build_model(config)
+        loaded = load_weights(model, config)
     if pairs:
         corpus = list(zip(corpus[:len(pairs)], corpus[len(pairs):], pairs, strict=True))
-    del vae
-    torch.cuda.empty_cache() if device.type == "cuda" else None
-
-    model = build_model(config)
-    loaded = load_weights(model, config)
     model.uncondition = section.caption_dropout
     model.requires_grad_(False)
     native = None
@@ -151,12 +202,16 @@ def train_tangoflux_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, 
                 if pairs:
                     weights = [entry[2].weight for entry in chosen]
                     chosen = [entry[i] for i in (0, 1) for entry in chosen]
-                latents = torch.stack([item["latents"] for item in chosen]).to(device)
+                if cache:
+                    chosen = [cache.get(i, epoch - 1, position) for i in chosen]
+                    latents = torch.stack([x["mean"] + x["std"] * torch.randn_like(x["mean"]) for x in chosen])
+                else:
+                    latents = torch.stack([item["latents"] for item in chosen]).to(device)
                 duration = torch.tensor([item["duration"] for item in chosen], device=device)
                 with autocast:
                     captions = [item["caption"] for item in chosen]
-                    if flow.custom_loss:
-                        loss = _flow_loss(model, latents, captions, duration, flow, weights)
+                    if flow.custom_loss or cache:
+                        loss = _flow_loss(model, latents, captions, duration, flow, weights, chosen if cache else None)
                     else:
                         loss, _, _, _ = model(latents, captions, duration=duration, sft=True)
                 if not torch.isfinite(loss):
@@ -173,6 +228,8 @@ def train_tangoflux_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, 
             mean = sum(losses) / len(losses)
             log_event("info", "epoch", f"TangoFlux epoch {epoch}/{config.trainer.epochs}: loss={mean:.6f}", {"loss": mean})
 
+        if cache:
+            cache.finish()
         final = run_dir / "final_adapter"
         flow.finalize()
         if native:

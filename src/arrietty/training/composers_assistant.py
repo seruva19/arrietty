@@ -97,7 +97,9 @@ def train_composers_assistant_lora(config: RunConfig, *, run_dir: Path, log_even
         trainable = [p for p in model.parameters() if p.requires_grad]
         if not trainable:
             raise ConfigError("Composer's Assistant LoRA matched nothing; T5 attention projections are q, k, v, o")
-        optimizer = torch.optim.AdamW(trainable, lr=config.trainer.learning_rate, weight_decay=config.trainer.weight_decay)
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(model, config)
         batch_size = max(1, config.trainer.batch_size)
         accumulation = max(1, config.trainer.gradient_accumulation)
         autocast = torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=config.trainer.precision == "bf16")

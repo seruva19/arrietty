@@ -280,6 +280,7 @@ class RunConfig:
         policies = music_policies(payload, base_dir)
         flash = payload.get("acemusic_flash")
         lora = LoraConfig.from_dict(payload.get("lora"))
+        lora.validate_loraplus(trainer.backend)
         if trainer.backend == "acemusic_flash":
             from dataclasses import asdict
 
@@ -295,8 +296,11 @@ class RunConfig:
                 flash["use_rslora"] = True
             if lora.init_mode != "default":
                 flash["init_mode"] = lora.init_mode
-            if lora.loraplus_lr_ratio != 1:
-                flash["lora_plus_lr_ratio"] = lora.loraplus_lr_ratio
+            defaults = LoraConfig()
+            for suffix in ("lr_ratio", "scope", "lr_embedding", "fail_if_unsupported"):
+                key = "loraplus_" + suffix
+                if getattr(lora, key) != getattr(defaults, key):
+                    flash.setdefault("lora_plus_" + suffix, getattr(lora, key))
             if lora.ema_mode == "power" and not flash.get("edm2_ema_sigma"):
                 flash["edm2_ema_sigma"] = lora.ema_power
             if lora.anchor_alpha:
@@ -619,6 +623,7 @@ class RunConfig:
         )
 
         backend = self.trainer.backend
+        self.lora.validate_loraplus(backend, caption_engine=self.music_captioning.engine)
         flow = FLOW_BACKENDS | DIFFUSION_BACKENDS
         if backend not in flow | {"acemusic_flash"} and (self.lora.dop_enabled or self.lora.anchor_alpha):
             raise ConfigError(f"{backend} does not support dop_enabled or anchor_alpha")

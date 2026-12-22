@@ -51,7 +51,9 @@ def train_mustango_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, u
         parameters = [parameter for parameter in model.parameters() if parameter.requires_grad]
         if not parameters:
             raise ConfigError("Mustango LoRA injection selected no trainable modules")
-        optimizer = torch.optim.AdamW(parameters, lr=config.trainer.learning_rate, weight_decay=config.trainer.weight_decay)
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(model, config)
         updates = math.ceil(len(loader) / config.trainer.gradient_accumulation)
         total_steps = max(1, config.trainer.epochs * updates)
         scheduler = build_lr_scheduler(optimizer, total_steps=total_steps, warmup_steps=config.trainer.warmup_steps, scheduler_type=config.trainer.scheduler_type)

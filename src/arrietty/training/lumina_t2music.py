@@ -10,7 +10,7 @@ upstream-data parity.
 
 from __future__ import annotations
 
-from arrietty.training import music_flow
+from arrietty.training import encoder_cache, music_flow
 from arrietty.training.music_guidance import Guidance
 
 import csv
@@ -503,6 +503,49 @@ def train_lumina_t2music(config: Any, *, run_dir: Path, log_event: Any, update_m
                 "trainable_parameters": sum(p.numel() for p in parameters),
                 "preprocessing": "arrietty-16k-logmel-v1" if mode == "audio" else mode,
             })
+
+            def expand(batch):
+                if mode != "audio":
+                    raise ConfigError("Lumina preference pairs require data_mode=audio")
+                return music_flow.pair_items(batch, lambda path, p: (_audio_feature(path, _section(config)), p.prompt))
+
+            def encode(batch, *, crop_index=0, seed=None):
+                feature = torch.stack([item[0] for item in batch])
+                captions = [item[1] for item in batch]
+                with torch.no_grad():
+                    if seed is not None:
+                        torch.manual_seed(seed)
+                    if mode == "latent":
+                        latent = feature.to(device)
+                    elif phase_offload:
+                        _activate_lumina_phase(model, "vae", device)
+                        latent = model.get_first_stage_encoding(model.encode_first_stage(feature.to(device))).cpu()
+                    else:
+                        latent = model.get_first_stage_encoding(model.encode_first_stage(feature.to(device)))
+                    if phase_offload:
+                        _activate_lumina_phase(model, "text", device)
+                        condition = model.get_learned_conditioning(captions).cpu()
+                        _activate_lumina_phase(model, "dit", device)
+                        latent = latent.to(device)
+                        condition = condition.to(device)
+                    else:
+                        condition = model.get_learned_conditioning(captions)
+                return latent, condition
+
+            cache = None
+            if encoder_cache.enabled(config):
+                def release():
+                    if phase_offload or config.trainer.offload_after_precompute:
+                        model.first_stage_model.cpu()
+                        model.cond_stage_model.cpu()
+
+                groups = [examples[i:i + batch_size] for i in range(0, len(examples), batch_size)]
+                with torch.random.fork_rng(devices=encoder_cache.rng_devices(device)):
+                    cache = encoder_cache.EncoderCache(
+                        config, [expand(b) for b in groups] if pairs else groups, encode, release, log_event,
+                        device=device, section=_section(config), rate=SAMPLE_RATE,
+                        duration=float(_section(config).duration_seconds), stochastic=mode != "latent",
+                    )
             optimizer.zero_grad(set_to_none=True)
             for epoch in range(1, int(config.trainer.epochs) + 1):
               losses: list[float] = []
@@ -513,25 +556,12 @@ def train_lumina_t2music(config: Any, *, run_dir: Path, log_event: Any, update_m
                       if mode != "audio":
                           raise ConfigError("Lumina preference pairs require data_mode=audio")
                       weights = [p.weight for p in batch]
-                      batch = music_flow.pair_items(batch, lambda path, p: (_audio_feature(path, _section(config)), p.prompt))
-                  feature = torch.stack([item[0] for item in batch])
-                  captions = [item[1] for item in batch]
-                  with torch.no_grad():
-                      if mode == "latent":
-                          latent = feature
-                      elif phase_offload:
-                          _activate_lumina_phase(model, "vae", device)
-                          latent = model.get_first_stage_encoding(model.encode_first_stage(feature.to(device))).cpu()
-                      else:
-                          latent = model.get_first_stage_encoding(model.encode_first_stage(feature.to(device)))
-                      if phase_offload:
-                          _activate_lumina_phase(model, "text", device)
-                          condition = model.get_learned_conditioning(captions).cpu()
-                          _activate_lumina_phase(model, "dit", device)
-                          latent = latent.to(device)
-                          condition = condition.to(device)
-                      else:
-                          condition = model.get_learned_conditioning(captions)
+                      if not cache:
+                          batch = expand(batch)
+                  if cache:
+                      latent, condition = cache.get(batch_index, epoch - 1, batch_index)
+                  else:
+                      latent, condition = encode(batch)
                   with autocast:
                       if flow.custom_loss:
                           timestep, noise = flow.draw(latent, bins=1000)
@@ -570,6 +600,8 @@ def train_lumina_t2music(config: Any, *, run_dir: Path, log_event: Any, update_m
               if epoch % int(config.trainer.save_every) == 0:
                   save_adapter(model.model.diffusion_model, peft, run_dir / f"checkpoint-epoch-{epoch:04d}")
             flow.finalize()
+            if cache:
+                cache.finish()
             destination = save_adapter(model.model.diffusion_model, peft, run_dir / "final_adapter")
             log_event("info", "complete", "Lumina LoRA training completed.", {"adapter": str(destination), "optimizer_steps": step})
     finally:

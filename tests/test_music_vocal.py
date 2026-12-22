@@ -39,7 +39,8 @@ def test_defaults_and_round_trip(backend, tmp_path):
 @pytest.mark.parametrize("kind", ["oft", "dora_rows", "lokr", "lora", "loha", "lora_xs"])
 def test_train_save_reload(backend, kind, tmp_path):
     torch.manual_seed(8)
-    cfg = config(backend, adapter_kind=kind, ema_mode="power", loraplus_lr_ratio=2,
+    cfg = config(backend, adapter_kind=kind, ema_mode="power", loraplus_lr_ratio=1 if kind == "oft" else 2,
+                 loraplus_scope="all_b_factors" if kind in {"lokr", "loha", "lora_xs"} else "lora_ab",
                  use_rslora=kind == "lora", init_mode="pissa" if kind == "lora" else "default")
     cfg = replace(cfg, trainer=replace(cfg.trainer, optimizer_type="came" if kind in ("lokr", "loha") else "muon"))
     model = nn.Module()
@@ -196,3 +197,13 @@ def test_studio_vocal_policy(backend, tmp_path):
     payload = compile_graph_spec(graph, tmp_path).config_payload
     cfg = RunConfig.from_dict(payload, base_dir=tmp_path)
     assert options.items() <= cfg.to_dict()["vocal_options"].items()
+
+
+def test_oft_rejects_loraplus():
+    from arrietty.config import ConfigError
+    from arrietty.training.peft_native import OFTLinear
+
+    cfg = config("seedvc", adapter_kind="oft", loraplus_lr_ratio=2, loraplus_fail_if_unsupported=True)
+    model = OFTLinear(nn.Linear(8, 8), rank=2, alpha=2)
+    with pytest.raises(ConfigError, match="LoRA"):
+        vocal.optimizer(model, cfg, model.parameters())

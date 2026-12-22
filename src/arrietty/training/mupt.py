@@ -82,9 +82,9 @@ def train_mupt_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, updat
     if not trainable:
         raise ConfigError("MuPT LoRA did not match any Llama projection modules")
     with optimize_loaded_model(model, config, device=device, log_event=log_event):
-        optimizer = torch.optim.AdamW(
-            trainable, lr=config.trainer.learning_rate, weight_decay=config.trainer.weight_decay
-        )
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(model, config)
         total = config.trainer.epochs * max(1, math.ceil(len(dataset) / config.trainer.batch_size))
         step = 0
         model.train()

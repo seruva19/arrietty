@@ -354,8 +354,11 @@ def _validate_full_optimizer(state: dict[str, Any], model: Any, config) -> None:
 
     ratio = getattr(config.lora, "loraplus_lr_ratio", 1)
     lr = config.trainer.learning_rate
-    expected = optimizer_groups(model, lr, ratio)
-    if ratio == 1:
+    embedding = getattr(config.lora, "loraplus_lr_embedding", 0) or None
+    expected = optimizer_groups(model, lr, ratio, scope=getattr(config.lora, "loraplus_scope", "lora_ab"),
+                                lr_embedding=embedding,
+                                fail_if_unsupported=getattr(config.lora, "loraplus_fail_if_unsupported", True))
+    if ratio == 1 and embedding is None:
         expected = [{"params": expected, "lr": lr}]
     if not isinstance(groups, list) or len(groups) != len(expected):
         raise ConfigError("HeartMuLa full AdamW parameter groups differ from this adapter")
@@ -366,6 +369,7 @@ def _validate_full_optimizer(state: dict[str, Any], model: Any, config) -> None:
         ids = list(range(offset, offset + len(parameters)))
         if (not isinstance(group, dict) or group.get("params") != ids or not parameters
                 or any(type(item) is not int for item in group["params"])
+                or group.get("group_name", layout.get("group_name")) != layout.get("group_name")
                 or group.get("initial_lr", layout["lr"]) != layout["lr"]):
             raise ConfigError("HeartMuLa full optimizer parameter layout differs from this adapter")
         _validate_adam_group(group, ids, parameters, slots, state["step"])
@@ -777,6 +781,7 @@ def train_heartlib_lora(
             if torch.cuda.is_available() and str(config.trainer.device).startswith("cuda"):
                 torch.cuda.empty_cache()
         if (getattr(config.lora, "loraplus_lr_ratio", 1) != 1
+                or getattr(config.lora, "loraplus_lr_embedding", 0) > 0
                 or getattr(config.trainer, "optimizer_type", "adamw") in ("muon", "came", "adamw8bit")):
             optimizer = native_lora.configured_optimizer(model, config)
         else:

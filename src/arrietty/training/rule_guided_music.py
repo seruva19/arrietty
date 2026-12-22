@@ -172,7 +172,7 @@ def train_rule_guided_lora(
 
         losses = train_lora_steps(model=model, vae=vae, diffusion=diffusion,
                                   batches=batches, evaluation_batches=evaluation_batches,
-                                  steps=steps, learning_rate=learning_rate,
+                                  steps=steps, learning_rate=learning_rate, optimization_config=optimization_config,
                                   scale_factor=scale_factor, device=device,
                                   on_evaluation=record_evaluation)
     save_adapter(output_dir, model, rank=rank, alpha=alpha, dropout=dropout,

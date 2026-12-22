@@ -66,6 +66,16 @@ def adapter_parameters(model: nn.Module) -> list[nn.Parameter]:
     return [parameter for name, parameter in model.named_parameters() if ".lora_a." in name or ".lora_b." in name]
 
 
+def adapter_optimizer(config, parameters, *models, lr):
+    """Preserve the exact adapter order shared by clipping and optimizer checkpoints."""
+    from arrietty.training.lora_utils import configured_optimizer
+    from arrietty.training.loraplus import _classify_adapter_param
+
+    names = {p: name for model in models for name, p in model.named_parameters()}
+    roles = {str(i): _classify_adapter_param(names[p]) for i, p in enumerate(parameters)}
+    return configured_optimizer(nn.ParameterList(parameters), config, lr=lr, role_overrides=roles)
+
+
 def save_adapter(
     model: nn.Module,
     output_dir: Path,

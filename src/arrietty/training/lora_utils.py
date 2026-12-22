@@ -207,15 +207,18 @@ def lora_state_dict(model: nn.Module) -> dict[str, torch.Tensor]:
 
 def build_sota_optimizer(
     model: nn.Module, optimizer_type: str = "adamw", *, learning_rate: float = 1e-4,
-    weight_decay: float = 0.01, loraplus_lr_ratio: float = 1.0, **kwargs,
+    weight_decay: float = 0.01, loraplus_lr_ratio: float = 1.0,
+    loraplus_scope="lora_ab", loraplus_lr_embedding=None, loraplus_fail_if_unsupported=True,
+    role_overrides=None, **kwargs,
 ):
     """Build an optimizer over trainable parameters, optionally accelerating the B factors."""
     from arrietty.training import peft_native as native
 
     learning_rate = kwargs.pop("lr", learning_rate)
-    if not math.isfinite(loraplus_lr_ratio) or loraplus_lr_ratio <= 0:
-        raise ConfigError("LoRA+ learning rate ratio must be finite and positive")
-    groups = native.optimizer_groups(model, learning_rate, loraplus_lr_ratio)
+    groups = native.optimizer_groups(
+        model, learning_rate, loraplus_lr_ratio, scope=loraplus_scope, lr_embedding=loraplus_lr_embedding,
+        fail_if_unsupported=loraplus_fail_if_unsupported, role_overrides=role_overrides,
+    )
     if optimizer_type == "adafactor":
         try:
             from arrietty.transformers_compat import Adafactor
@@ -238,7 +241,12 @@ def build_sota_optimizer(
         }.get(optimizer_type)
         if factory is None:
             raise ConfigError(f"Unknown optimizer_type: {optimizer_type}")
-    return factory(groups, lr=learning_rate, weight_decay=weight_decay, **kwargs)
+    optimizer = factory(groups, lr=learning_rate, weight_decay=weight_decay, **kwargs)
+    optimizer._arrietty_loraplus_summary = native.summarize_optimizer_groups(
+        groups, learning_rate=learning_rate, loraplus_ratio=loraplus_lr_ratio,
+        loraplus_scope=loraplus_scope, loraplus_lr_embedding=loraplus_lr_embedding,
+    )
+    return optimizer
 
 
 def adapter_options(config, metadata=None):
@@ -294,13 +302,24 @@ def inference_stack(model, config, target, *, base_hash=None):
         yield
 
 
-def configured_optimizer(model, config, **adamw_options):
+def configured_optimizer(model, config, *, role_overrides=None, loraplus_scope=None,
+                         loraplus_lr_embedding=None, loraplus_fail_if_unsupported=None, **options):
     trainer = config.trainer
+    lora = getattr(config, "lora", None)
     kind = getattr(trainer, "optimizer_type", "adamw")
+    lr = options.pop("lr", options.pop("learning_rate", getattr(trainer, "learning_rate", None)))
+    decay = options.pop("weight_decay", getattr(trainer, "weight_decay", 0.01))
+    ratio = options.pop("loraplus_lr_ratio", getattr(lora, "loraplus_lr_ratio", 1.0))
+    if loraplus_lr_embedding is None:
+        loraplus_lr_embedding = getattr(lora, "loraplus_lr_embedding", 0) or None
+    if loraplus_fail_if_unsupported is None:
+        loraplus_fail_if_unsupported = getattr(lora, "loraplus_fail_if_unsupported", True)
     return build_sota_optimizer(
-        model, kind, learning_rate=trainer.learning_rate, weight_decay=trainer.weight_decay,
-        loraplus_lr_ratio=getattr(getattr(config, "lora", None), "loraplus_lr_ratio", 1.0),
-        **(adamw_options if kind == "adamw" else {}),
+        model, kind, learning_rate=lr, weight_decay=decay, role_overrides=role_overrides,
+        loraplus_lr_ratio=ratio, loraplus_lr_embedding=loraplus_lr_embedding,
+        loraplus_scope=getattr(lora, "loraplus_scope", "lora_ab") if loraplus_scope is None else loraplus_scope,
+        loraplus_fail_if_unsupported=loraplus_fail_if_unsupported,
+        **(options if kind == "adamw" else {}),
     )
 
 

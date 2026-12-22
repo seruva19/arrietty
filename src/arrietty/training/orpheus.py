@@ -79,7 +79,9 @@ def train_orpheus_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, up
             dataset, batch_size=config.trainer.batch_size, shuffle=True, num_workers=0
         )
         with optimize_loaded_model(wrapped, config, device=device, log_event=log_event):
-            optimizer = torch.optim.AdamW(trainable, lr=config.trainer.learning_rate)
+            from arrietty.training.lora_utils import configured_optimizer
+
+            optimizer = configured_optimizer(wrapped, config, weight_decay=0.01)
             accumulation = max(1, config.trainer.gradient_accumulation)
             total_steps = max(1, math.ceil(len(loader) / accumulation) * config.trainer.epochs)
             log_event(

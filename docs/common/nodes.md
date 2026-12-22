@@ -566,6 +566,9 @@ Rank multiple audio candidates via Reward Judge&#44; forward the winning track a
 | <code>prompt</code> | <code>Prompt &#47; style caption</code> | <code>string</code> | — | — | — |
 | <code>lyrics</code> | <code>Lyrics &#40;optional&#41;</code> | <code>string</code> | — | — | — |
 | <code>reward&#95;components</code> | <code>Reward components &#40;comma&#45;separated&#41;</code> | <code>string</code> | <code>&#34;dsp&#95;loudness&#44;dsp&#95;stereo&#44;dsp&#95;structure&#34;</code> | — | — |
+| <code>audiobox&#95;chunk&#95;seconds</code> | <code>Audiobox chunk seconds &#40;0 disables&#41;</code> | <code>number</code> | <code>30&#46;0</code> | — | — |
+| <code>eval&#95;reward&#95;components</code> | <code>Evaluation rewards &#40;comma&#45;separated&#41;</code> | <code>string</code> | — | — | — |
+| <code>allow&#95;circular&#95;eval</code> | <code>Allow circular evaluation</code> | <code>boolean</code> | <code>false</code> | — | — |
 | <code>allow&#95;non&#95;commercial&#95;rewards</code> | <code>Allow non&#45;commercial rewards &#40;CC&#45;BY&#45;NC&#41;</code> | <code>boolean</code> | <code>false</code> | — | — |
 | <code>emit&#95;preference&#95;pairs</code> | <code>Export auto preference JSONL</code> | <code>boolean</code> | <code>true</code> | — | — |
 | <code>ranked&#95;pairs</code> | <code>Emit all ranked pairs</code> | <code>boolean</code> | <code>false</code> | — | — |
@@ -1307,6 +1310,9 @@ Score one or more audio candidates with composite DSP&#47;neural rewards &#40;in
 | <code>prompt</code> | <code>Prompt &#47; style caption</code> | <code>string</code> | — | — | — |
 | <code>lyrics</code> | <code>Lyrics &#40;optional&#41;</code> | <code>string</code> | — | — | — |
 | <code>reward&#95;components</code> | <code>Reward components &#40;comma&#45;separated&#41;</code> | <code>string</code> | <code>&#34;dsp&#95;loudness&#44;dsp&#95;stereo&#44;dsp&#95;structure&#34;</code> | — | — |
+| <code>audiobox&#95;chunk&#95;seconds</code> | <code>Audiobox chunk seconds &#40;0 disables&#41;</code> | <code>number</code> | <code>30&#46;0</code> | — | — |
+| <code>eval&#95;reward&#95;components</code> | <code>Evaluation rewards &#40;comma&#45;separated&#41;</code> | <code>string</code> | — | — | — |
+| <code>allow&#95;circular&#95;eval</code> | <code>Allow circular evaluation</code> | <code>boolean</code> | <code>false</code> | — | — |
 | <code>allow&#95;non&#95;commercial&#95;rewards</code> | <code>Allow non&#45;commercial rewards &#40;CC&#45;BY&#45;NC&#41;</code> | <code>boolean</code> | <code>false</code> | — | — |
 | <code>emit&#95;preference&#95;pairs</code> | <code>Export auto preference JSONL</code> | <code>boolean</code> | <code>true</code> | — | — |
 | <code>preference&#95;min&#95;margin</code> | <code>Min preference margin</code> | <code>number</code> | <code>0&#46;05</code> | — | <code>&#123;&#34;max&#34;&#58; 2&#46;0&#44;&#34;min&#34;&#58; 0&#46;0&#125;</code> |
@@ -2677,6 +2683,11 @@ Select timestep sampling&#44; loss weights&#44; metrics and projected guidance&#
 
 | Key | Label | Kind | Section | Default | Options | Additional metadata |
 | --- | --- | --- | --- | --- | --- | --- |
+| <code>repa&#95;weight</code> | <code>Repa weight</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>repa&#95;schedule&#95;mode</code> | <code>Repa schedule mode</code> | <code>select</code> | <code>Music Flow</code> | <code>&#34;constant&#34;</code> | <code>&#91;&#34;constant&#34;&#44;&#34;haste&#95;stop&#34;&#44;&#34;cosine&#95;decay&#34;&#93;</code> | — |
+| <code>repa&#95;stop&#95;fraction</code> | <code>Repa stop fraction</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;5</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>repa&#95;min&#95;weight</code> | <code>Repa min weight</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>repa&#95;grad&#95;cos&#95;every</code> | <code>Repa grad cos every</code> | <code>number</code> | <code>Music Flow</code> | <code>0</code> | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
 | <code>timestep&#95;sampling</code> | <code>Timestep sampling</code> | <code>select</code> | <code>Music Flow</code> | <code>&#34;uniform&#34;</code> | <code>&#91;&#34;uniform&#34;&#44;&#34;logit&#95;normal&#34;&#44;&#34;mode&#34;&#93;</code> | — |
 | <code>timestep&#95;mode</code> | <code>Timestep mode</code> | <code>select</code> | <code>Music Flow</code> | <code>&#34;continuous&#34;</code> | <code>&#91;&#34;continuous&#34;&#44;&#34;discrete&#34;&#93;</code> | — |
 | <code>num&#95;timestep&#95;buckets</code> | <code>Timestep buckets</code> | <code>number</code> | <code>Music Flow</code> | <code>0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
@@ -2714,6 +2725,9 @@ Choose an optimizer&#44; learning rate and weight decay&#46; Native adapters sup
 | Key | Label | Kind | Section | Default | Options | Additional metadata |
 | --- | --- | --- | --- | --- | --- | --- |
 | <code>optimizer&#95;type</code> | <code>Optimizer</code> | <code>select</code> | <code>Optimizer</code> | <code>&#34;adamw&#34;</code> | <code>&#91;&#34;adamw&#34;&#44;&#34;adafactor&#34;&#44;&#34;adamw8bit&#34;&#44;&#34;muon&#34;&#44;&#34;came&#34;&#44;&#34;prodigy&#34;&#93;</code> | — |
+| <code>loraplus&#95;scope</code> | <code>LoRA&#43; scope</code> | <code>select</code> | <code>Optimizer</code> | <code>&#34;lora&#95;ab&#34;</code> | <code>&#91;&#34;lora&#95;ab&#34;&#44;&#34;all&#95;b&#95;factors&#34;&#93;</code> | — |
+| <code>loraplus&#95;lr&#95;embedding</code> | <code>LoRA&#43; embedding learning rate</code> | <code>number</code> | <code>Optimizer</code> | <code>0&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>loraplus&#95;fail&#95;if&#95;unsupported</code> | <code>Require LoRA&#43; support</code> | <code>boolean</code> | <code>Optimizer</code> | <code>true</code> | — | — |
 | <code>loraplus&#95;lr&#95;ratio</code> | <code>LoRA&#43; learning rate ratio</code> | <code>number</code> | <code>Optimizer</code> | <code>1&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
 | <code>learning&#95;rate</code> | <code>Learning Rate</code> | <code>number</code> | <code>Optimizer</code> | <code>0&#46;0001</code> | — | <code>&#123;&#34;min&#34;&#58; 0&#44;&#34;step&#34;&#58; 1e&#45;06&#125;</code> |
 | <code>weight&#95;decay</code> | <code>Weight Decay</code> | <code>number</code> | <code>Optimizer</code> | <code>0&#46;01</code> | — | <code>&#123;&#34;min&#34;&#58; 0&#44;&#34;step&#34;&#58; 0&#46;001&#125;</code> |
@@ -2744,15 +2758,18 @@ Materialize reusable VAE&#47;codec latents and conditioning embeddings before th
 
 **Fields**
 
-| Key | Label | Kind | Section | Default |
-| --- | --- | --- | --- | --- |
-| <code>vae&#95;latents</code> | <code>VAE &#47; Codec Latents</code> | <code>boolean</code> | <code>Artifacts</code> | <code>false</code> |
-| <code>conditioning&#95;embeddings</code> | <code>Conditioning Embeddings</code> | <code>boolean</code> | <code>Artifacts</code> | <code>false</code> |
-| <code>cache&#95;dir</code> | <code>Cache Directory</code> | <code>path</code> | <code>Storage</code> | <code>&#34;cache&#47;precompute&#34;</code> |
-| <code>reuse</code> | <code>Reuse Existing</code> | <code>boolean</code> | <code>Storage</code> | <code>true</code> |
-| <code>rebuild</code> | <code>Rebuild Cache</code> | <code>boolean</code> | <code>Storage</code> | <code>false</code> |
-| <code>offload&#95;after&#95;precompute</code> | <code>Offload Encoders After Precompute</code> | <code>boolean</code> | <code>Memory</code> | <code>true</code> |
-| <code>fail&#95;if&#95;unsupported</code> | <code>Fail If Unsupported</code> | <code>boolean</code> | <code>Compatibility</code> | <code>true</code> |
+| Key | Label | Kind | Section | Default | Options | Additional metadata |
+| --- | --- | --- | --- | --- | --- | --- |
+| <code>vae&#95;latents</code> | <code>VAE &#47; Codec Latents</code> | <code>boolean</code> | <code>Artifacts</code> | <code>false</code> | — | — |
+| <code>conditioning&#95;embeddings</code> | <code>Conditioning Embeddings</code> | <code>boolean</code> | <code>Artifacts</code> | <code>false</code> | — | — |
+| <code>cache&#95;dir</code> | <code>Cache Directory</code> | <code>path</code> | <code>Storage</code> | <code>&#34;cache&#47;precompute&#34;</code> | — | — |
+| <code>reuse</code> | <code>Reuse Existing</code> | <code>boolean</code> | <code>Storage</code> | <code>true</code> | — | — |
+| <code>rebuild</code> | <code>Rebuild Cache</code> | <code>boolean</code> | <code>Storage</code> | <code>false</code> | — | — |
+| <code>multi&#95;crop&#95;k</code> | <code>Crop Variants</code> | <code>number</code> | <code>Artifacts</code> | <code>1</code> | — | <code>&#123;&#34;min&#34;&#58; 1&#44;&#34;step&#34;&#58; 1&#125;</code> |
+| <code>allow&#95;static&#95;cache&#95;with&#95;aug</code> | <code>Allow Static Cache With Augmentation</code> | <code>boolean</code> | <code>Compatibility</code> | <code>false</code> | — | — |
+| <code>verify&#95;vram&#95;budget&#95;gb</code> | <code>Verify VRAM Budget &#40;GB&#41;</code> | <code>select</code> | <code>Memory</code> | <code>0</code> | <code>&#91;&#34;0&#34;&#44;&#34;16&#34;&#44;&#34;24&#34;&#93;</code> | — |
+| <code>offload&#95;after&#95;precompute</code> | <code>Offload Encoders After Precompute</code> | <code>boolean</code> | <code>Memory</code> | <code>true</code> | — | — |
+| <code>fail&#95;if&#95;unsupported</code> | <code>Fail If Unsupported</code> | <code>boolean</code> | <code>Compatibility</code> | <code>true</code> | — | — |
 
 **Inputs**
 
@@ -2827,6 +2844,9 @@ Score audio candidates with DSP and optional neural signals&#46;
 | <code>reward&#95;clip&#95;value</code> | <code>Reward clip value</code> | <code>number</code> | <code>Reward Scorer</code> | <code>3&#46;0</code> | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
 | <code>allow&#95;non&#95;commercial&#95;rewards</code> | <code>Allow non commercial rewards</code> | <code>boolean</code> | <code>Reward Scorer</code> | <code>false</code> | — |
 | <code>unsafe&#95;single&#95;reward</code> | <code>Unsafe single reward</code> | <code>boolean</code> | <code>Reward Scorer</code> | <code>false</code> | — |
+| <code>audiobox&#95;chunk&#95;seconds</code> | <code>Audiobox chunk seconds &#40;0 disables&#41;</code> | <code>number</code> | <code>Reward Scorer</code> | <code>30&#46;0</code> | <code>&#123;&#34;min&#34;&#58; 0&#44;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>eval&#95;reward&#95;components</code> | <code>Evaluation rewards &#40;comma&#45;separated&#41;</code> | <code>string</code> | <code>Reward Scorer</code> | — | — |
+| <code>allow&#95;circular&#95;eval</code> | <code>Allow circular evaluation</code> | <code>boolean</code> | <code>Reward Scorer</code> | <code>false</code> | — |
 
 **Inputs**
 

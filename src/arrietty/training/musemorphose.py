@@ -209,9 +209,9 @@ def train_musemorphose_lora(
             model, config, device=device, log_event=log_event,
             blocks=model.get_base_model().decoder.decoder_layers,
         ):
-            optimizer = torch.optim.AdamW(
-                trainable, lr=config.trainer.learning_rate, weight_decay=config.trainer.weight_decay
-            )
+            from arrietty.training.lora_utils import configured_optimizer
+
+            optimizer = configured_optimizer(model, config)
             total = config.trainer.epochs * max(1, math.ceil(len(dataset) / config.trainer.batch_size))
             step = 0
             model.train()

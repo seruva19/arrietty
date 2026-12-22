@@ -148,7 +148,9 @@ def train_shao_lora(
         model.train()
 
         trainable = [p for p in model.parameters() if p.requires_grad]
-        optimizer = torch.optim.AdamW(trainable, lr=config.trainer.learning_rate, weight_decay=config.trainer.weight_decay)
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(model, config)
         grad_accum = max(config.trainer.gradient_accumulation, 1)
         batches_per_epoch = math.ceil(len(seqs) / config.trainer.batch_size)
         total_steps = max(config.trainer.epochs * math.ceil(batches_per_epoch / grad_accum), 1)

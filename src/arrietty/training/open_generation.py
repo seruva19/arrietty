@@ -14,7 +14,7 @@ import numpy as np
 import soundfile as sf
 
 from arrietty.config import ConfigError
-from arrietty.training import music_flow
+from arrietty.training import encoder_cache, music_flow
 from arrietty.training.audio_midi import PRESET_FILE, _input, _midi, _read_audio, read_preset
 from arrietty.training.foley_svc import _features, fit_projection, native_preflight, validate_adapter
 from arrietty.training.music_analysis import _output_path, _write_json
@@ -176,18 +176,88 @@ def _training_pairs(config, manifest, scratch):
                 yield _audio_pair(base, _read_audio(target))
 
 
+def _checkpoint_identity(checkpoint):
+    if not checkpoint.is_dir():
+        return checkpoint
+    files = []
+    for path in checkpoint.rglob("*"):
+        relative = path.relative_to(checkpoint)
+        if "__pycache__" in relative.parts or ".part." in relative.as_posix() or not path.is_file():
+            continue
+        stat = path.stat()
+        files.append((relative.as_posix(), stat.st_size, stat.st_mtime_ns))
+    return str(checkpoint), tuple(sorted(files))
+
+
+def _render_cache(config, manifest, scratch, log_event, pairs=None):
+    """Renderers exit synchronously. Release their scratch area before fitting."""
+    import torch
+
+    settings = config.audio_midi
+    if settings.engine != "native":
+        from arrietty.training.audio_midi import require_synthetic_cpu_engine_allowed
+        require_synthetic_cpu_engine_allowed(config.trainer.backend)
+    if pairs:
+        rows = [(replace(settings, prompt=p.prompt), (p.chosen_audio, p.rejected_audio)) for p in pairs]
+    else:
+        rows = []
+        with manifest.open(encoding="utf-8-sig", newline="") as stream:
+            for row in csv.DictReader(stream):
+                source = settings.source_audio
+                if config.trainer.backend == "melodyflow" and (name := (row.get("source_audio_path") or "").strip()):
+                    source = manifest.parent / name
+                current = replace(settings, source_audio=source,
+                                  prompt=(row.get("caption") or "").strip() or settings.prompt,
+                                  lyrics=(row.get("lyrics") or "").strip() or settings.lyrics)
+                rows.append((current, (_input(manifest.parent / row["audio_path"].strip(), "audio_path"),)))
+
+    def key(row):
+        current, paths = row
+        return encoder_cache.identity((current.prompt, current.lyrics, current.source_audio,
+                                       current.reference_audio, paths))
+
+    def encode(row, *, crop_index, seed):
+        current, paths = row
+        render = replace(config, audio_midi=current)
+        if crop_index:
+            render = replace(render, eval=replace(config.eval, seed=seed % (2**31)))
+        base = _render(render, Path(work.name))
+        features = [tuple(torch.as_tensor(x) for x in _audio_pair(base, _read_audio(path))) for path in paths]
+        return torch.as_tensor(base[0]), base[1], features
+
+    revision = [settings]
+    if settings.engine == "native":
+        runner, checkpoint = native_preflight(config)
+        revision.append(encoder_cache.identity((runner, _checkpoint_identity(checkpoint))))
+    work = TemporaryDirectory(dir=scratch)
+    return encoder_cache.EncoderCache(config, rows, encode, work.cleanup, log_event,
+                                      device="cpu", section=revision, key=key)
+
+
 def train_open_generation(config, *, run_dir, log_event, update_metrics):
     if config.trainer.backend == "auffusion" and (
-        music_flow.native_requested(config) or config.trainer.optimizer_type != "adamw"
+        music_flow.pairs_for(config) or music_flow.native_requested(config) or config.trainer.optimizer_type != "adamw"
         or config.audio_diffusion.timestep_metrics or config.audio_diffusion.timestep_sampling != "uniform"
         or config.audio_diffusion.flow_shift != 1 or config.audio_diffusion.dispersive_weight
-        or config.audio_diffusion.contrastive_fm_weight
+        or config.audio_diffusion.contrastive_fm_weight or config.audio_diffusion.repa_weight
+        or config.audio_diffusion.timestep_mode != "continuous" or config.audio_diffusion.num_timestep_buckets > 0
+        or config.audio_diffusion.min_snr_gamma
     ):
         from arrietty.training.auffusion_flow import train
 
         return train(config, run_dir, log_event, update_metrics)
     manifest = _input(config.dataset.manifest_csv, "training CSV")
-    adapter = fit_projection(config, list(_training_pairs(config, manifest, run_dir)), update_metrics)
+    if config.trainer.backend in {"auffusion", "stable_audio_open_small", "melodyflow"} and encoder_cache.enabled(config):
+        cache = _render_cache(config, manifest, run_dir, log_event)
+
+        def variants(epoch):
+            return [cache.get(i, epoch)[2][0] for i in range(len(cache.items))]
+
+        adapter = fit_projection(config, variants(0), update_metrics,
+                                 variants=variants if cache.spec.multi_crop_k > 1 else None)
+        cache.finish()
+    else:
+        adapter = fit_projection(config, list(_training_pairs(config, manifest, run_dir)), update_metrics)
     path = run_dir / "final_adapter" / PRESET_FILE
     path.parent.mkdir(parents=True, exist_ok=True)
     _write_json(path, adapter)

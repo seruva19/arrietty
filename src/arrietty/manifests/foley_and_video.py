@@ -348,7 +348,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('torch', 'torchaudio', 'transformers', 'peft', 'soundfile', 'safetensors', 'yaml'), 'full-if-assets', 'restricted', ('AudioX source and model are CC-BY-NC-4.0; model outputs are watermarked and noncommercial.', 'Base only; upstream does not publish an end-to-end LoRA dataset recipe.', 'Only text conditioning is supported; video, audio-conditioning and variation assets are not pinned.')),
         vendor_contract=VendorContract('AudioX Base', ('audiox/models/factory.py', 'audiox/inference/generation.py', 'LICENSE')),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate'), supported_optimizers=('adamw', 'muon', 'came')),
+        optimization_capabilities=OptimizationCapabilities(precompute_vae_latents=True, precompute_conditioning_embeddings=True, frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate'), supported_optimizers=('adamw', 'muon', 'came')),
         config_spec=ConfigSpec(section='audiox'),
         platform=PlatformConstraintSpec(windows_note='Automatic checkpoint conversion requires Linux with system bwrap and working unprivileged user namespaces; a previously verified snapshot is a separate path.', evidence=('src/arrietty/assets/audiox.py',), linux_note='Automatic conversion requires system bwrap and working unprivileged user namespaces.'),
     ),
@@ -460,7 +460,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('numpy', 'soundfile', 'mido', 'torch'), 'full-if-assets', 'restricted', ('Native generation needs an Auffusion runner and the full checkpoint.',)),
         vendor_contract=VendorContract('Auffusion'),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('generate',)),
+        optimization_capabilities=OptimizationCapabilities(precompute_conditioning_embeddings=True, frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('generate',)),
         config_spec=ConfigSpec(section='audio_midi'),
     ),
     BackendManifest(
@@ -735,7 +735,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('torch', 'torchaudio', 'diffusers', 'transformers', 'peft', 'safetensors', 'sentencepiece', 'yaml', 'einops', 'alias_free_torch', 'vector_quantize_pytorch', 'julius', 'audiotools'), 'full-if-assets', 'eligible', ('EzAudio source and release declare MIT; the FLAN-T5 text encoder is Apache-2.0.', 'S3, VAE, and text-encoder assets are caller-provided and hash-verified.')),
         vendor_contract=VendorContract('EzAudio', ('src/models/conditioners.py',)),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
+        optimization_capabilities=OptimizationCapabilities(precompute_vae_latents=True, precompute_conditioning_embeddings=True, frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
         config_spec=ConfigSpec(section='ezaudio'),
     ),
     BackendManifest(
@@ -1778,7 +1778,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('numpy', 'soundfile', 'mido', 'torch'), 'full-if-assets', 'conditional', ('Native 341M generation requires an approved gated stabilityai/stable-audio-open-small snapshot and diffusers or stable-audio-tools.',)),
         vendor_contract=VendorContract('Stable Audio Open Small'),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('generate',), transformer_block_swap_modes=('generate',)),
+        optimization_capabilities=OptimizationCapabilities(precompute_conditioning_embeddings=True, frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('generate',), transformer_block_swap_modes=('generate',)),
         config_spec=ConfigSpec(section='audio_midi'),
     ),
     BackendManifest(
@@ -2083,7 +2083,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('torch', 'torchaudio', 'diffusers', 'transformers', 'peft', 'datasets', 'soundfile', 'safetensors', 'yaml'), 'full', 'restricted', ('Non-commercial research use under the Stability AI Community License; WavCaps-derived data is academic-only.', 'Upstream generation without guidance raises a TypeError, so guidance must be above 1.')),
         vendor_contract=VendorContract('TangoFlux', ('tangoflux/model.py',)),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
+        optimization_capabilities=OptimizationCapabilities(precompute_vae_latents=True, precompute_conditioning_embeddings=True, frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
         config_spec=ConfigSpec(section='tangoflux'),
     ),
     BackendManifest(

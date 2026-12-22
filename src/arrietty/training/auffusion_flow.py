@@ -3,7 +3,7 @@
 from dataclasses import replace
 
 from arrietty.config_base import ConfigError
-from arrietty.training import music_flow
+from arrietty.training import encoder_cache, music_flow
 
 
 def _projection():
@@ -24,7 +24,7 @@ def _velocity(model, features, state):
 
 def train(config, run_dir, log_event, update_metrics):
     import torch
-    from arrietty.training.open_generation import _audio_pair, _read_audio, _render, _training_pairs
+    from arrietty.training.open_generation import _audio_pair, _read_audio, _render, _render_cache, _training_pairs
 
     model = _projection()
     adapter = music_flow.inject_native(config, model, ["0"])
@@ -33,7 +33,13 @@ def train(config, run_dir, log_event, update_metrics):
     optimizer = music_flow.optimizer(model, config)
     pairs = music_flow.pairs_for(config)
     examples = []
-    if pairs:
+    cache = None
+    if encoder_cache.enabled(config):
+        cache = _render_cache(config, config.dataset.manifest_csv, run_dir, log_event, pairs)
+        size = 1 if pairs else config.trainer.batch_size
+        examples = [(range(i, min(i + size, len(cache.items))), [pairs[i].weight] if pairs else None)
+                    for i in range(0, len(cache.items), size)]
+    elif pairs:
         for pair in pairs:
             settings = replace(config.audio_midi, prompt=pair.prompt)
             base = _render(replace(config, audio_midi=settings), run_dir)
@@ -46,8 +52,10 @@ def train(config, run_dir, log_event, update_metrics):
     if not examples:
         raise ConfigError("Auffusion requires at least one training example")
     step = 0
-    for _ in range(config.trainer.epochs):
+    for epoch in range(config.trainer.epochs):
         for rows, weights in examples:
+            if cache:
+                rows = [pair for i in rows for pair in cache.get(i, epoch)[2]]
             lengths = torch.tensor([len(y) for _, y in rows])
             features, target = (torch.nn.utils.rnn.pad_sequence(
                 [torch.as_tensor(x, dtype=torch.float32) for x in group], batch_first=True
@@ -62,6 +70,8 @@ def train(config, run_dir, log_event, update_metrics):
             optimizer.step()
             step += 1
             update_metrics(step, config.trainer.epochs * len(examples), {**flow.step(), "loss": float(loss.detach())})
+    if cache:
+        cache.finish()
     flow.finalize()
     path = adapter.save(model, run_dir / "final_adapter")
     log_event("info", "complete", "Saved Auffusion waveform flow adapter.", {"adapter": str(path)})

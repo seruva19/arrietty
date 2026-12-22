@@ -186,10 +186,18 @@ def execute_audio_utility(
         lyrics = str(params.get("lyrics") or (getattr(upstream, "lyrics", "") if isinstance(upstream, AnnotationRef) else "") or "")
         rcfg = rewards_mod.RewardConfig(
             reward_components=comps,
-            allow_non_commercial_rewards=bool(params.get("allow_non_commercial_rewards", False)),
+            audiobox_chunk_seconds=params.get("audiobox_chunk_seconds", 30.0),
+            eval_reward_components=tuple(
+                key.strip() for key in str(params.get("eval_reward_components") or "").split(",") if key.strip()
+            ),
+            allow_circular_eval=params.get("allow_circular_eval", False),
+            allow_non_commercial_rewards=params.get("allow_non_commercial_rewards", False),
         )
         scorer = rewards_mod.CompositeRewardScorer(rcfg)
         results = scorer.score(candidates, prompt=prompt, lyrics=lyrics)
+        evaluation, independence = rewards_mod.score_eval_audio_candidates(
+            candidates, rcfg, prompt=prompt, lyrics=lyrics,
+        )
         order = sorted(range(len(results)), key=lambda i: results[i].score, reverse=True)
 
         ranked_rows = []
@@ -214,6 +222,7 @@ def execute_audio_utility(
                 "breakdown": res.breakdown,
                 "normalized": res.normalized,
                 "diagnostics": res.diagnostics,
+                **({"eval_reward": asdict(evaluation[idx])} if evaluation else {}),
             })
 
         pref_pairs_count = 0
@@ -222,7 +231,7 @@ def execute_audio_utility(
                 candidates,
                 prompt=prompt,
                 lyrics=lyrics,
-                scorer=scorer,
+                scored_results=results,
                 preference_min_margin=float(params.get("preference_min_margin", 0.05)),
                 ranked_pairs=bool(params.get("ranked_pairs", False)) if kind == "best_of_n_select" else False,
             )
@@ -261,6 +270,7 @@ def execute_audio_utility(
             "kind": kind,
             "prompt": prompt,
             "components": list(comps),
+            "eval_independence": independence,
             "winner": str(winner_path),
             "selected_file": str(selected_path),
             "preference_pairs": pref_pairs_count,

@@ -214,11 +214,9 @@ def train_musicon_gen_lora(
     device = torch.device(config.trainer.device)
     parameters = [parameter for parameter in lm.parameters() if parameter.requires_grad]
     with optimize_loaded_model(lm, config, device=device, log_event=log_event, blocks=lm.transformer.layers):
-        optimizer = torch.optim.AdamW(
-            parameters,
-            lr=config.trainer.learning_rate,
-            weight_decay=config.trainer.weight_decay,
-        )
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(lm, config)
         batches_per_epoch = math.ceil(len(rows) / config.trainer.batch_size)
         total_steps = config.trainer.epochs * math.ceil(batches_per_epoch / config.trainer.gradient_accumulation)
         scheduler = build_lr_scheduler(

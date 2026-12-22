@@ -188,12 +188,17 @@ def _training_examples(config, manifest, scratch):
             yield _features(base)[:, indices].reshape(-1, FEATURES), np.tile(outputs, base.shape[1])
 
 
-def fit_projection(config, pairs, update_metrics):
+def fit_projection(config, pairs, update_metrics, *, variants=None):
     import torch
 
     if not pairs:
         raise ConfigError("The paired training manifest has no rows.")
-    x, y = (torch.as_tensor(np.concatenate(values), dtype=torch.float32) for values in zip(*pairs, strict=True))
+
+    def tensors(rows):
+        return tuple(torch.as_tensor(np.concatenate(values), dtype=torch.float32)
+                     for values in zip(*rows, strict=True))
+
+    x, y = tensors(pairs)
     rank = min(FEATURES, config.lora.rank)
     scale = config.lora.alpha / rank
     generator = torch.Generator(device="cpu").manual_seed(config.eval.seed)
@@ -202,6 +207,8 @@ def fit_projection(config, pairs, update_metrics):
     optimizer = torch.optim.Adam([left, right], lr=config.trainer.learning_rate)
     epochs = config.trainer.epochs
     for epoch in range(1, epochs + 1):
+        if variants and epoch > 1:
+            x, y = tensors(variants(epoch - 1))
         optimizer.zero_grad()
         prediction = x[:, -1] + ((x @ left.T) @ right) * scale
         loss = torch.nn.functional.mse_loss(prediction, y)

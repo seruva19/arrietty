@@ -83,6 +83,9 @@ class LoraConfig:
     use_rslora: bool = False
     init_mode: str = "default"
     loraplus_lr_ratio: float = 1.0
+    loraplus_scope: str = "lora_ab"
+    loraplus_lr_embedding: float = 0.0
+    loraplus_fail_if_unsupported: bool = True
     block_scope: str = "all"
     fisher_ppx_enabled: bool = False
     ema_mode: str = "none"
@@ -102,7 +105,13 @@ class LoraConfig:
             raise ConfigError("Use default initialization or PiSSA with LoRA or DoRA")
         if self.block_scope not in ("all", "style", "timbre") or self.ema_mode not in ("none", "power", "exp"):
             raise ConfigError("Invalid lora.block_scope or ema_mode")
-        if not math.isfinite(self.loraplus_lr_ratio) or self.loraplus_lr_ratio <= 0:
+        if self.loraplus_scope not in ("lora_ab", "all_b_factors") or type(self.loraplus_fail_if_unsupported) is not bool:
+            raise ConfigError("Invalid LoRA+ scope or fallback policy")
+        if (type(self.loraplus_lr_embedding) not in (int, float)
+                or not math.isfinite(self.loraplus_lr_embedding) or self.loraplus_lr_embedding < 0):
+            raise ConfigError("loraplus_lr_embedding must be finite and nonnegative")
+        if (type(self.loraplus_lr_ratio) not in (int, float)
+                or not math.isfinite(self.loraplus_lr_ratio) or self.loraplus_lr_ratio <= 0):
             raise ConfigError("LoRA+ learning rate ratio must be finite and positive")
         if self.ema_mode == "power" and not 0 < self.ema_power <= 1 / math.sqrt(12):
             raise ConfigError("Power EMA requires 0 < ema_power <= 1/sqrt(12)")
@@ -114,6 +123,26 @@ class LoraConfig:
             not isinstance(k, str) or type(v) is not int or v < 1 for k, v in self.fisher_rank_map.items()
         ):
             raise ConfigError("Invalid Fisher rank map")
+
+    def validate_loraplus(self, backend, *, caption_engine=None):
+        if not self.loraplus_fail_if_unsupported or (self.loraplus_lr_ratio == 1 and not self.loraplus_lr_embedding):
+            return
+        from arrietty.configs.music_captioning import MODELS
+        from arrietty.configs.music_policies import AR_BACKENDS, DIFFUSION_BACKENDS, FLOW_BACKENDS, VOCAL_BACKENDS
+
+        # Only trainers that pass named parameters through LoRA+ grouping can opt in.
+        supported = AR_BACKENDS | DIFFUSION_BACKENDS | FLOW_BACKENDS | VOCAL_BACKENDS | set(MODELS) | {
+            "acemusic_flash", "anticipatory", "aria", "chatmusician", "coconet", "composers_assistant",
+            "dance_diffusion", "deepafx_st", "fluxmusic", "giantmusic", "jukebox", "lada_band", "llambada",
+            "m2ugen", "melodyt5", "midi_llm", "midigpt", "ming_omni_tts", "minimax_music3", "mlp_singer", "moonbeam",
+            "mupt", "musecoco", "musegran", "musemorphose", "musicldm", "musicon_gen", "mustango",
+            "notagen", "notochord", "openmusic", "orpheus", "phraseldm", "pop2piano", "riffusion",
+            "shao", "songcomposer", "songgen", "sonicmaster", "spectrogram_diffusion", "text2midi",
+            "text2score", "textune", "themetransformer", "tria", "tunesformer", "ultimate_drums",
+            "rule_guided_music", "vampnet", "versband", "vidmuse",
+        }
+        if backend not in supported or (backend in MODELS and caption_engine not in (None, "native")):
+            raise ConfigError(f"LoRA+ is unsupported by the {backend} trainer")
 
     def adapter_options(self):
         """Pass only nondefault injection options to native trainers and checkpoint metadata."""
@@ -137,7 +166,10 @@ class LoraConfig:
             adapter_kind=data.get("adapter_kind", "lora"),
             use_rslora=data.get("use_rslora", False),
             init_mode=data.get("init_mode", "default"),
-            loraplus_lr_ratio=float(data.get("loraplus_lr_ratio", 1.0)),
+            loraplus_lr_ratio=data.get("loraplus_lr_ratio", 1.0),
+            loraplus_scope=data.get("loraplus_scope", "lora_ab"),
+            loraplus_lr_embedding=data.get("loraplus_lr_embedding", 0.0),
+            loraplus_fail_if_unsupported=data.get("loraplus_fail_if_unsupported", True),
             block_scope=data.get("block_scope", "all"),
             fisher_ppx_enabled=data.get("fisher_ppx_enabled", False),
             ema_mode=data.get("ema_mode", "none"),
@@ -265,12 +297,22 @@ class TrainerConfig:
     precompute_conditioning_embeddings: bool = False
     precompute_cache_dir: Path = Path("cache/precompute")
     precompute_reuse: bool = True
+    precompute_multi_crop_k: int = 1
+    precompute_allow_static_cache_with_aug: bool = False
+    precompute_verify_vram_budget_gb: int = 0
     precompute_rebuild: bool = False
     offload_after_precompute: bool = True
     precompute_fail_if_unsupported: bool = True
     offload_encoder_fail_if_unsupported: bool = True
 
     def __post_init__(self) -> None:
+        if type(self.precompute_multi_crop_k) is not int or self.precompute_multi_crop_k < 1:
+            raise ConfigError("precompute_multi_crop_k must be a positive integer")
+        if type(self.precompute_allow_static_cache_with_aug) is not bool:
+            raise ConfigError("precompute_allow_static_cache_with_aug must be boolean")
+        budget = self.precompute_verify_vram_budget_gb
+        if type(budget) is not int or budget not in (0, 16, 24):
+            raise ConfigError("precompute_verify_vram_budget_gb must be 0, 16 or 24")
         validate_resume_mode(self)
 
     @classmethod
@@ -337,6 +379,9 @@ class TrainerConfig:
             precompute_conditioning_embeddings=bool(data.get("precompute_conditioning_embeddings", False)),
             precompute_cache_dir=_coerce_path(data.get("precompute_cache_dir", "cache/precompute"), base_dir=base_dir) or (base_dir / "cache/precompute"),
             precompute_reuse=bool(data.get("precompute_reuse", True)),
+            precompute_multi_crop_k=data.get("precompute_multi_crop_k", 1),
+            precompute_allow_static_cache_with_aug=data.get("precompute_allow_static_cache_with_aug", False),
+            precompute_verify_vram_budget_gb=data.get("precompute_verify_vram_budget_gb", 0),
             precompute_rebuild=bool(data.get("precompute_rebuild", False)),
             offload_after_precompute=bool(data.get("offload_after_precompute", True)),
             precompute_fail_if_unsupported=bool(data.get("precompute_fail_if_unsupported", True)),

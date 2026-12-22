@@ -127,6 +127,9 @@ def test_filter_and_lr_groups():
     layer = model.self_attn.q_proj
     assert layer.scaling == pytest.approx(4 / 2**0.5)
     slow, fast = peft.optimizer_groups(model, 1e-4, 3)
+    assert set(slow["params"]) == {layer.lora_A, layer.magnitude}
+    assert set(fast["params"]) == {layer.lora_B}
+    slow, fast = peft.optimizer_groups(model, 1e-4, 3, scope="all_b_factors")
     assert set(slow["params"]) == {layer.lora_A}
     assert set(fast["params"]) == {layer.lora_B, layer.magnitude}
     assert fast["lr"] == pytest.approx(3e-4)

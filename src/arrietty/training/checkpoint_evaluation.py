@@ -16,6 +16,14 @@ Generate = Callable[[ManagedRun, RunConfig], None]
 _NUMBERED = re.compile(r"(epoch|step|checkpoint)[-_ =]?(\d+)", re.IGNORECASE)
 
 
+def _evaluation_metadata(config: RunConfig) -> dict:
+    if config.reward_scorer is None:
+        return {}
+    from arrietty.training.rewards import eval_independence, reward_lyrics
+
+    return {"eval_independence": eval_independence(config.reward_scorer, lyrics=reward_lyrics(config))}
+
+
 def evaluate_saved_checkpoints(
     managed: ManagedRun,
     config: RunConfig,
@@ -70,7 +78,8 @@ def evaluate_saved_checkpoints(
                 level="info",
                 kind="checkpoint_sample",
                 message=f"Rendering checkpoint {index}/{len(checkpoints)}, seed {seed}: {label}.",
-                payload={"checkpoint": str(checkpoint), "label": label, "seed": seed, "compare_base": compare_base},
+                payload={"checkpoint": str(checkpoint), "label": label, "seed": seed,
+                         "compare_base": compare_base, **_evaluation_metadata(config)},
             )
             generate(managed, sample_config)
             if compare_base:

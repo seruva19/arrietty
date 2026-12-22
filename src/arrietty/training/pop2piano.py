@@ -149,7 +149,9 @@ def train_pop2piano_lora(
             num_workers=config.trainer.num_workers,
             collate_fn=functools.partial(collate_pop2piano, pad_token_id=pad_token_id),
         )
-        optimizer = torch.optim.AdamW(trainable, lr=config.trainer.learning_rate)
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(wrapped, config, weight_decay=0.01)
         accumulation = max(1, config.trainer.gradient_accumulation)
         total_steps = max(1, math.ceil(len(loader) / accumulation) * config.trainer.epochs)
         log_event(

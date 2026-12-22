@@ -342,7 +342,21 @@ def _axes(request: GridRenderRequest) -> dict[str, Any]:
     }
 
 
-def _relay_events(managed: Any, journal: Any, points: list[GridCheckpoint]):
+def _grid_metadata(config, cases):
+    from arrietty.training.checkpoint_evaluation import _evaluation_metadata
+
+    if not cases or config.reward_scorer is None:
+        return {None: _evaluation_metadata(config)}
+    from arrietty.training.rewards import eval_independence
+
+    reports = {case.id: {'eval_independence': eval_independence(config.reward_scorer, lyrics=case.lyrics)}
+               for case in cases}
+    severity = ('circular_proxy_warning', 'not_evaluated', 'blind_ab_planned', 'independent', 'not_applicable')
+    reports[None] = min(reports.values(), key=lambda item: severity.index(item['eval_independence']['status']))
+    return reports
+
+
+def _relay_events(managed: Any, journal: Any, points: list[GridCheckpoint], metadata=None):
     root = Path(managed.record.output_dir).resolve()
     by_identity = {point.identity: point for point in points}
 
@@ -386,6 +400,8 @@ def _relay_events(managed: Any, journal: Any, points: list[GridCheckpoint]):
         if event.kind == 'execution' and event.status != 'running':
             journal.record_grid_execution(event, data)
         payload = event.to_dict()
+        if metadata:
+            payload.update(metadata.get(event.source_case_id, metadata[None]))
         point = by_identity.get(event.checkpoint_identity)
         if point is not None:
             payload['checkpoint_path'] = str(point.path)
@@ -489,6 +505,7 @@ def execute_prompt_grid(managed: Any, config: RunConfig, points: list[GridCheckp
             return outputs
 
     try:
+        metadata = _grid_metadata(config, plan.suite.cases)
         result = execute_grid(
             plan.suite, points, output_root, render,
             should_cancel=lambda: bool(managed.stop_event.is_set()
@@ -497,7 +514,7 @@ def execute_prompt_grid(managed: Any, config: RunConfig, points: list[GridCheckp
             base_identity=base_identity,
             binding={'backend': backend, 'model_variant': config.trainer.model_variant,
                      'base_policy': policy, 'checkpoint_attestation': 'not_performed'},
-            on_event=_relay_events(managed, journal, points),
+            on_event=_relay_events(managed, journal, points, metadata),
         )
         if reward_groups and not managed.stop_event.is_set():
             from arrietty.training.rewards import score_generated_audio

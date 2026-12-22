@@ -7,7 +7,7 @@ the author's pickle checkpoint.
 
 from __future__ import annotations
 
-from arrietty.training import music_flow
+from arrietty.training import encoder_cache, music_flow
 from arrietty.training.music_guidance import projected_sampler
 
 import csv
@@ -330,6 +330,15 @@ def _optimizer_steps(row_count: int, *, batch_size: int, accumulation: int,
     return epochs * math.ceil(microbatches / accumulation)
 
 
+def _resolve_target(raw, manifest_csv) -> Path:
+    path = Path(raw)
+    if path.is_absolute():
+        return path.resolve()
+    if manifest_csv is None:
+        raise ConfigError("Relative target audio path requires dataset.manifest_csv")
+    return (Path(manifest_csv).parent / path).resolve()
+
+
 def train_audiox_lora(config: Any, *, run_dir: Path, log_event: Any, update_metrics: Any) -> None:
     """Train Base attention LoRA using author conditioning and v objective."""
     import torch
@@ -361,6 +370,59 @@ def train_audiox_lora(config: Any, *, run_dir: Path, log_event: Any, update_metr
         # deterministic while the DiT LoRA projections are updated.
         model.pretransform.eval()
         model.conditioner.eval()
+
+        def expand(batch):
+            section = config.audiox
+            batch = music_flow.pair_items(batch, lambda path, p: {
+                section.target_audio_column: path, section.caption_column: p.prompt,
+                section.video_column: "", section.audio_condition_column: "",
+            })
+            return batch
+
+        def encode(batch, *, crop_index=0, seed=0):
+            waves, metadata = [], []
+            for row in batch:
+                path = _resolve_target(row[config.audiox.target_audio_column], config.dataset.manifest_csv)
+                wave, sr = torchaudio.load(path)
+                if sr != SAMPLE_RATE or wave.shape[0] != AUDIO_CHANNELS:
+                    raise ConfigError("AudioX targets must be 44.1 kHz stereo")
+                if crop_index and wave.shape[-1] > SAMPLE_SIZE:
+                    wave = wave[:, seed % (wave.shape[-1] - SAMPLE_SIZE + 1):]
+                wave = torch.nn.functional.pad(wave[:, :SAMPLE_SIZE],
+                                               (0, max(0, SAMPLE_SIZE - wave.shape[-1])))
+                waves.append(wave)
+                # Real video preprocessing is deliberately not guessed here.
+                if row[config.audiox.video_column] or row[config.audiox.audio_condition_column]:
+                    raise ConfigError("AudioX native training currently accepts empty video/audio "
+                                      "conditioning only; source preprocessing assets are not pinned")
+                metadata.extend(empty_conditioning(row[config.audiox.caption_column], batch=1,
+                                                   device=device, dtype=wave.dtype))
+            clean_audio = torch.stack(waves).to(device)
+            with torch.no_grad():
+                clean = model.pretransform.encode(clean_audio)
+                cond = model.conditioner(metadata, device)
+            return clean, cond
+
+        cache = None
+        if encoder_cache.enabled(config):
+            def release():
+                model.pretransform.cpu()
+                model.conditioner.cpu()
+
+            def key(batch):
+                section = config.audiox
+                return encoder_cache.identity([
+                    (_resolve_target(row[section.target_audio_column], config.dataset.manifest_csv),
+                     row[section.caption_column], row[section.video_column], row[section.audio_condition_column])
+                    for row in batch
+                ])
+
+            size = config.trainer.batch_size
+            batches = [rows[i:i + size] for i in range(0, len(rows), size)]
+            cache = encoder_cache.EncoderCache(
+                config, [expand(b) for b in batches] if pairs else batches, encode, release, log_event,
+                section=config.audiox, rate=SAMPLE_RATE, duration=SAMPLE_SIZE / SAMPLE_RATE, device=device, key=key,
+            )
         optimizer.zero_grad(set_to_none=True)
         for _epoch in range(config.trainer.epochs):
             for batch_index, start in enumerate(range(0, len(rows), config.trainer.batch_size)):
@@ -368,32 +430,12 @@ def train_audiox_lora(config: Any, *, run_dir: Path, log_event: Any, update_metr
                 weights = None
                 if pairs:
                     weights = [p.weight for p in batch]
-                    section = config.audiox
-                    batch = music_flow.pair_items(batch, lambda path, p: {
-                        section.target_audio_column: path, section.caption_column: p.prompt,
-                        section.video_column: "", section.audio_condition_column: "",
-                    })
-                waves, metadata = [], []
-                for row in batch:
-                    path = Path(row[config.audiox.target_audio_column])
-                    if not path.is_absolute():
-                        path = (Path(config.dataset.manifest_csv).parent / path).resolve()
-                    wave, sr = torchaudio.load(path)
-                    if sr != SAMPLE_RATE or wave.shape[0] != AUDIO_CHANNELS:
-                        raise ConfigError("AudioX targets must be 44.1 kHz stereo")
-                    wave = torch.nn.functional.pad(wave[:, :SAMPLE_SIZE],
-                                                   (0, max(0, SAMPLE_SIZE - wave.shape[-1])))
-                    waves.append(wave)
-                    # Real video preprocessing is deliberately not guessed here.
-                    if row[config.audiox.video_column] or row[config.audiox.audio_condition_column]:
-                        raise ConfigError("AudioX native training currently accepts empty video/audio "
-                                          "conditioning only; source preprocessing assets are not pinned")
-                    metadata.extend(empty_conditioning(row[config.audiox.caption_column], batch=1,
-                                                       device=device, dtype=wave.dtype))
-                clean_audio = torch.stack(waves).to(device)
-                with torch.no_grad():
-                    clean = model.pretransform.encode(clean_audio)
-                    cond = model.conditioner(metadata, device)
+                    if not cache:
+                        batch = expand(batch)
+                if cache:
+                    clean, cond = cache.get(batch_index, _epoch, batch_index)
+                else:
+                    clean, cond = encode(batch)
                 t, noise = flow.draw(clean, default=lambda n: sobol_timesteps(
                     n, engine=sobol, device=device, dtype=clean.dtype))
                 noised, target = velocity_objective(clean, noise, t)
@@ -413,6 +455,8 @@ def train_audiox_lora(config: Any, *, run_dir: Path, log_event: Any, update_metr
                                                  "learning_rate": scheduler.get_last_lr()[0]})
         if step == 0:
             raise ConfigError("AudioX completed no optimizer steps")
+        if cache:
+            cache.finish()
         destination = run_dir / "final_adapter"
         flow.finalize()
         if native:

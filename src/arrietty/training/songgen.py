@@ -121,7 +121,9 @@ def train_songgen_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, up
     with optimize_loaded_model(model, config, device=device, log_event=log_event, mode="train",
                                blocks=_decoder_blocks(model)):
         parameters = [parameter for parameter in model.parameters() if parameter.requires_grad]
-        optimizer = torch.optim.AdamW(parameters, lr=config.trainer.learning_rate, weight_decay=config.trainer.weight_decay)
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(model, config)
         steps_per_epoch = math.ceil(len(loader) / config.trainer.gradient_accumulation)
         total_steps = max(1, config.trainer.epochs * steps_per_epoch)
         scheduler = build_lr_scheduler(optimizer, total_steps=total_steps, warmup_steps=config.trainer.warmup_steps, scheduler_type=config.trainer.scheduler_type)

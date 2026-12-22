@@ -257,8 +257,10 @@ def train_midigpt(config: Any, *, run_dir: Path, log_event: Any, update_metrics:
         if not trainable:
             raise ConfigError("MIDI-GPT LoRA has no trainable tensors")
         state_before = _training_state_audit(model)
-        optimizer = torch.optim.AdamW(trainable,
-                                       lr=section.learning_rate, weight_decay=section.weight_decay)
+        from arrietty.training.lora_utils import configured_optimizer
+
+        roles = {key: "fast" for key, p in model.named_parameters() if p.requires_grad and key.endswith(".b")}
+        optimizer = configured_optimizer(model, config, lr=section.learning_rate, weight_decay=section.weight_decay, role_overrides=roles)
         optimizer_steps = 0
         last_grad_norm = last_learning_rate = 0.0
         for step in range(section.max_steps):

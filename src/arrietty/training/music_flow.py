@@ -38,6 +38,7 @@ def native_requested(config):
     lora = config.lora
     return (bool(getattr(lora, "adapter_options", lambda: {})())
             or getattr(lora, "loraplus_lr_ratio", 1) != 1
+            or getattr(lora, "loraplus_lr_embedding", 0) > 0
             or getattr(lora, "ema_mode", "none") in ("power", "exp")
             or getattr(lora, "dop_enabled", False) or bool(getattr(lora, "anchor_alpha", 0))
             or preference_training(config))
@@ -137,9 +138,27 @@ class FlowTraining:
             or self.options.num_timestep_buckets > 0
             or self.options.flow_shift != 1
         )
-        self.custom_loss = bool(self.custom_time or self.policy or self.metrics or self.anchor
+        self.repa_schedule = None
+        self.custom_loss = bool(self.options.repa_weight or self.custom_time or self.policy or self.metrics or self.anchor
                                 or self.options.min_snr_gamma
                                 or self.options.dispersive_weight or self.options.contrastive_fm_weight)
+
+    def set_total_steps(self, total_steps):
+        from arrietty.training.flow_losses import RepaSchedule
+
+        o = self.options
+        self.repa_schedule = RepaSchedule(total_steps, mode=o.repa_schedule_mode, max_weight=o.repa_weight,
+                                          stop_fraction=o.repa_stop_fraction, min_weight=o.repa_min_weight)
+
+    def repa_weight_at(self, step):
+        if self.repa_schedule is None:
+            if step and self.options.repa_weight and self.options.repa_schedule_mode != "constant":
+                raise ConfigError("Call set_total_steps before using a nonconstant REPA schedule")
+            return self.options.repa_weight
+        return self.repa_schedule.weight_at(step)
+
+    def is_repa_active(self, step):
+        return self.repa_weight_at(step) > 0
 
     def draw(self, clean, *, bins=None, default=None, clamp=False):
         import torch
@@ -166,13 +185,17 @@ class FlowTraining:
             t, noise = t.repeat(2), torch.cat([noise, noise])
         return t, noise
 
-    def loss(self, predict, target, time, *, weights=None, mask=None, loss_fn=None, noise_to_clean=False):
+    def loss(self, predict, target, time, *, weights=None, mask=None, loss_fn=None, noise_to_clean=False,
+             step=None, repa_loss_fn=None):
         """predict() may return (prediction, mask) for stochastic masked denoisers."""
         if self.policy and getattr(self.policy, "dit_preference_algo", None) == "flow_grpo":
             raise ConfigError("Flow-GRPO is on-policy; call FlowTraining.grpo_step() instead of loss().")
         import torch
         from arrietty.training import flow_losses, peft_native, preference_losses
 
+        repa_weight = 0 if self.policy else self.repa_weight_at(step or 0)
+        if repa_weight and repa_loss_fn is None:
+            raise ConfigError("repa_weight > 0 requires an alignment source (repa_loss_fn) on this backend")
         reference = None
         if self.policy or self.anchor:
             # Replay stochastic masking with the same draw without advancing the training RNG twice.
@@ -242,6 +265,8 @@ class FlowTraining:
             loss = loss + self.options.dispersive_weight * flow_losses.dispersive_loss(features.flatten(1))
         if self.options.contrastive_fm_weight:
             loss = loss + self.options.contrastive_fm_weight * flow_losses.contrastive_fm_loss(pred, truth, active)
+        if repa_weight:
+            loss = loss + repa_weight * repa_loss_fn()
         return loss
 
     def grpo_step(self, velocity, initial, decoder, scorer, *, sampler, prompt="", lyrics="",

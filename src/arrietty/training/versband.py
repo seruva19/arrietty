@@ -195,7 +195,9 @@ def train_versband_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, u
         if not trainable: raise ConfigError("VersBand LoRA did not match any AccompBand attention projections")
         with optimize_loaded_model(model.model.diffusion_model, optimization_config, device=device, log_event=log_event,
                                    blocks=_diffusion_blocks(model.model.diffusion_model)):
-            optimizer = torch.optim.AdamW(trainable, lr=config.trainer.learning_rate, weight_decay=config.trainer.weight_decay)
+            from arrietty.training.lora_utils import configured_optimizer
+
+            optimizer = configured_optimizer(model, config)
             total = config.trainer.epochs * max(1, math.ceil(len(dataset) / config.trainer.batch_size)); step = 0
             model.train()
             for epoch in range(1, config.trainer.epochs + 1):

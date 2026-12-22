@@ -157,7 +157,9 @@ def train_riffusion_lora(
     )
     with optimize_loaded_model(unet, config, device=device, log_event=log_event,
                                    blocks=_unet_blocks(unet)):
-        optimizer = torch.optim.AdamW(trainable, lr=config.trainer.learning_rate)
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(unet, config, weight_decay=0.01)
         accumulation = max(1, config.trainer.gradient_accumulation)
         total_steps = max(1, math.ceil(len(loader) / accumulation) * config.trainer.epochs)
         log_event(

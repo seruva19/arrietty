@@ -11,6 +11,58 @@ from arrietty.config_base import ConfigError
 from arrietty.training.peft_native import adapter_parts, ADAPTER_TYPES
 
 
+class RepaSchedule:
+    def __init__(self, total_steps, *, mode="constant", max_weight=0.0, stop_fraction=0.5, min_weight=0.0):
+        from arrietty.configs.music_policies import validate_repa_schedule_fields
+
+        if type(total_steps) is not int or total_steps <= 0:
+            raise ConfigError("REPA requires a positive integer total_steps")
+        validate_repa_schedule_fields(mode, max_weight, stop_fraction, min_weight)
+        self.total_steps = total_steps
+        self.mode = mode
+        self.max_weight = max_weight
+        self.min_weight = min_weight
+        self.stop_fraction = stop_fraction
+
+    def weight_at(self, step):
+        if not self.max_weight:
+            return 0.0
+        progress = min(1.0, max(0.0, step / self.total_steps))
+        if self.mode == "constant" or progress < self.stop_fraction:
+            return self.max_weight
+        if self.mode == "haste_stop":
+            return 0.0
+        if self.stop_fraction == 1:
+            return self.min_weight
+        phase = (progress - self.stop_fraction) / (1 - self.stop_fraction)
+        return self.min_weight + (self.max_weight - self.min_weight) * 0.5 * (1 + math.cos(math.pi * phase))
+
+    def is_active(self, step):
+        return self.weight_at(step) > 0
+
+
+def compute_repa_grad_cosine(vel_loss, repa_loss, params):
+    active = [p for p in params if p.requires_grad]
+    if not active or vel_loss.grad_fn is None or repa_loss.grad_fn is None:
+        return 0.0
+    v, r = (torch.autograd.grad(loss, active, retain_graph=True, allow_unused=True)
+            for loss in (vel_loss, repa_loss))
+
+    scale = max((float(g.detach().abs().max()) for g in (*v, *r) if g is not None and g.numel()), default=0.0)
+    if not math.isfinite(scale) or scale == 0:
+        return 0.0
+
+    # Missing coordinates contribute zero to the dot product, but keep both full norms.
+    def dot(left, right):
+        return sum(float(((a.detach().float() / scale) * (b.detach().float() / scale)).sum())
+                   for a, b in zip(left, right) if a is not None and b is not None)
+
+    nv, nr = math.sqrt(dot(v, v)), math.sqrt(dot(r, r))
+    if min(nv, nr) * scale <= 1e-12:
+        return 0.0
+    return max(-1.0, min(1.0, dot(v, r) / (nv * nr)))
+
+
 def flow_shift(t, shift):
     return shift * t / (1 + (shift - 1) * t)
 

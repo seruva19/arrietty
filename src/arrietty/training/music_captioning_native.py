@@ -609,7 +609,8 @@ def train_native(config, examples, destination, update_metrics):
         _train_loaded_captioner(config, examples, destination, update_metrics, captioner)
 
 
-def _build_captioner_optimizer(trainer, params):
+def _build_captioner_optimizer(config, model):
+    trainer = config.trainer
     import torch
 
     raw_lr = float(getattr(trainer, "learning_rate", 2e-4))
@@ -621,25 +622,28 @@ def _build_captioner_optimizer(trainer, params):
         )
     weight_decay = float(getattr(trainer, "weight_decay", 0.0))
     opt_type = str(getattr(trainer, "optimizer_type", "adamw") or "adamw").strip().lower()
-    if opt_type == "adamw":
-        return torch.optim.AdamW(params, lr=lr, weight_decay=weight_decay)
-    if opt_type == "adam":
-        return torch.optim.Adam(params, lr=lr, weight_decay=weight_decay)
+    from arrietty.training.lora_utils import build_sota_optimizer
+
+    lora = config.lora
+    if opt_type not in {"sgd", "paged_adamw_8bit"}:
+        return build_sota_optimizer(
+            model, opt_type, lr=lr, weight_decay=weight_decay, loraplus_lr_ratio=lora.loraplus_lr_ratio,
+            loraplus_scope=lora.loraplus_scope, loraplus_lr_embedding=lora.loraplus_lr_embedding or None,
+            loraplus_fail_if_unsupported=lora.loraplus_fail_if_unsupported,
+        )
+    from arrietty.training.peft_native import optimizer_groups
+
+    params = optimizer_groups(model, lr, lora.loraplus_lr_ratio, scope=lora.loraplus_scope,
+                              lr_embedding=lora.loraplus_lr_embedding or None,
+                              fail_if_unsupported=lora.loraplus_fail_if_unsupported)
     if opt_type == "sgd":
         return torch.optim.SGD(params, lr=lr, weight_decay=weight_decay, momentum=0.9)
-    if opt_type == "adafactor":
-        from transformers.optimization import Adafactor
-
-        return Adafactor(
-            params, lr=lr, weight_decay=weight_decay,
-            relative_step=False, scale_parameter=False, warmup_init=False,
-        )
-    if opt_type in {"adamw8bit", "paged_adamw_8bit"}:
+    if opt_type == "paged_adamw_8bit":
         try:
             import bitsandbytes as bnb
         except ImportError as exc:
             raise ConfigError(f"trainer.optimizer_type={opt_type} requires bitsandbytes.") from exc
-        cls = bnb.optim.PagedAdamW8bit if opt_type == "paged_adamw_8bit" else bnb.optim.AdamW8bit
+        cls = bnb.optim.PagedAdamW8bit
         return cls(params, lr=lr, weight_decay=weight_decay)
     raise ConfigError(f"Unsupported native music captioning optimizer_type: {opt_type}")
 
@@ -687,7 +691,7 @@ def _train_loaded_captioner(config, examples, destination, update_metrics, capti
 
     trainer = config.trainer
     params = [parameter for parameter in captioner.model.parameters() if parameter.requires_grad]
-    optimizer = _build_captioner_optimizer(trainer, params)
+    optimizer = _build_captioner_optimizer(config, captioner.model)
     batches = [(path, window, target) for path, target in examples
                for window in audio_windows(path, config.music_captioning, config.trainer.backend)]
     accumulation = max(1, trainer.batch_size * trainer.gradient_accumulation)

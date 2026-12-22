@@ -511,7 +511,10 @@ def _studio(directory, *, project_root=None, resolve=None):
 
 def score_for_preference(scorer, candidates, *, prompt, lyrics):
     """Keep single-component diagnostics out of ranking and policy updates."""
-    results = scorer.score(candidates, prompt=prompt, lyrics=lyrics)
+    return _validate_preference_results(scorer.score(candidates, prompt=prompt, lyrics=lyrics))
+
+
+def _validate_preference_results(results):
     if any(hasattr(result, "breakdown") and len(result.breakdown) < 2 for result in results):
         raise ConfigError("Single-reward optimization blocked against reward hacking")
     return results
@@ -530,15 +533,21 @@ def raw_preference_scores(chosen, rejected, minimum=0.05):
 
 
 def build_auto_preference_pairs(
-    candidates, *, prompt, lyrics="", scorer=None, preference_min_margin=0.05, ranked_pairs=False, metadata=None
+    candidates, *, prompt, lyrics="", scorer=None, preference_min_margin=0.05, ranked_pairs=False, metadata=None,
+    scored_results=None,
 ):
     # Direct callers supply trusted files. Dataset inputs have already been scoped.
     candidates = [media_path(p, Path.cwd(), trusted_absolute=True) for p in candidates]
-    if scorer is None:
-        from arrietty.training.rewards import CompositeRewardScorer
+    if scored_results is not None:
+        if scorer is not None or len(scored_results) != len(candidates):
+            raise ConfigError("Supply one precomputed result per candidate and no scorer")
+        results = _validate_preference_results(scored_results)
+    else:
+        if scorer is None:
+            from arrietty.training.rewards import CompositeRewardScorer
 
-        scorer = CompositeRewardScorer()
-    results = score_for_preference(scorer, candidates, prompt=prompt, lyrics=lyrics)
+            scorer = CompositeRewardScorer()
+        results = score_for_preference(scorer, candidates, prompt=prompt, lyrics=lyrics)
     order = sorted(range(len(results)), key=lambda i: results[i].score, reverse=True)
     if len(order) < 2:
         raise ConfigError("Ranking requires at least two candidates")

@@ -111,7 +111,9 @@ def train_ming_omni_tts(config: RunConfig, *, run_dir: Path, log_event: LogFn, u
     model, tokenizer, trainable = load_ming(config, device)
     clips = prepare_clips(model, tokenizer, config, device)
     with optimize_loaded_model(model.model, config, device=device, log_event=log_event):
-        optimizer = torch.optim.AdamW(trainable, lr=config.trainer.learning_rate, weight_decay=config.trainer.weight_decay)
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(model, config)
         per_step = max(1, config.trainer.batch_size)
         accumulation = max(1, config.trainer.gradient_accumulation)
         total = max(1, math.ceil(len(clips) / (per_step * accumulation)) * config.trainer.epochs)

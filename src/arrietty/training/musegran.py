@@ -275,8 +275,9 @@ def train_musegran(config: Any, *, run_dir: Path, log_event: Any, update_metrics
         examples = _load_examples(config, model)
         if str(config.trainer.optimizer_type).lower() != "adamw":
             raise ConfigError("MuseGran currently supports only the AdamW optimizer")
-        optimizer = torch.optim.AdamW(parameters, lr=float(config.trainer.learning_rate),
-                                      weight_decay=float(config.trainer.weight_decay))
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(model, config, lr=float(config.trainer.learning_rate), weight_decay=float(config.trainer.weight_decay))
         batch_size = int(config.trainer.batch_size)
         accumulation = int(config.trainer.gradient_accumulation)
         batches = math.ceil(len(examples) / batch_size)

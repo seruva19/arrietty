@@ -85,7 +85,10 @@ def _fit_loaded(config, rows, manifest, directory, update_metrics, model, tokeni
     from torch.nn import functional as F
 
     rank = config.lora.rank
-    optimizer = torch.optim.AdamW(adapter.parameters(), lr=config.trainer.learning_rate)
+    from arrietty.training.lora_utils import configured_optimizer
+
+    roles = {"down": "slow", "up": "fast"}
+    optimizer = configured_optimizer(adapter, config, weight_decay=0.01, role_overrides=roles)
     examples = []
     for row in rows:
         caption, name = (row.get("caption") or "").strip(), (row.get("midi_path") or "").strip()

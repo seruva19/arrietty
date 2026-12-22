@@ -269,7 +269,9 @@ def train_phraseldm(config: RunConfig, *, run_dir: Path, log_event: LogFn, updat
     if not trainable or any("lora_A" not in name and "lora_B" not in name for name in trainable_names):
         raise ConfigError("PhraseLDM LoRA did not match diffusion attention layers")
     arrays = _latents(config)
-    optimizer = torch.optim.AdamW(trainable, lr=config.trainer.learning_rate)
+    from arrietty.training.lora_utils import configured_optimizer
+
+    optimizer = configured_optimizer(model, config, weight_decay=0.01)
     device = torch.device(config.trainer.device)
     with optimize_loaded_model(model.ldm, config, device=device, log_event=log_event):
         model.train()

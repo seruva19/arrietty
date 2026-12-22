@@ -326,6 +326,27 @@ def is_stale(document: bytes, generated_table: str) -> bool:
     return replace_backend_table(document, generated_table) != document
 
 
+OPTIONAL_REWARD_DEPENDENCIES = (
+    ("Meta Audiobox Aesthetics", "audiobox-aesthetics", "https://github.com/facebookresearch/audiobox-aesthetics", "CC-BY-4.0"),
+    ("Microsoft WavLM (vendored by Audiobox)", "unilm", "https://github.com/microsoft/unilm/tree/master/wavlm", "MIT"),
+)
+
+
+def replace_reward_section(document: bytes) -> bytes:
+    start = b"<!-- BEGIN OPTIONAL_REWARD_DEPENDENCIES -->"
+    end = b"<!-- END OPTIONAL_REWARD_DEPENDENCIES -->"
+    newline = b"\r\n" if b"\r\n" in document else b"\n"
+    lines = ["## Optional reward dependencies", "", "| Component | Source | License |", "| --- | --- | --- |"]
+    for name, source, url, license_id in OPTIONAL_REWARD_DEPENDENCIES:
+        lines.append(f"| {name} | {markdown_link(source, url)} | {license_id} |")
+    section = newline.join([start, *(line.encode() for line in lines), end])
+    if start not in document and end not in document:
+        return document + newline * 2 + section + newline
+    if document.count(start) != 1 or document.count(end) != 1 or document.index(start) >= document.index(end):
+        raise ValueError("Malformed optional reward dependency markers")
+    return document[:document.index(start)] + section + document[document.index(end) + len(end):]
+
+
 def main(argv: list[str] | None = None, *, notice_path: Path | None = None) -> int:
     parser = argparse.ArgumentParser(description='Generate the third-party backend inventory')
     parser.add_argument('--check', action='store_true', help='fail if the inventory is stale')
@@ -334,7 +355,7 @@ def main(argv: list[str] | None = None, *, notice_path: Path | None = None) -> i
     try:
         table = runtime_table()
         original = path.read_bytes()
-        updated = replace_backend_table(original, table)
+        updated = replace_reward_section(replace_backend_table(original, table))
     except (ImportError, KeyError, OSError, UnicodeError, ValueError) as exc:
         print(f'Cannot generate third-party inventory: {exc}', file=sys.stderr)
         return 2

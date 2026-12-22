@@ -286,8 +286,9 @@ def train_ultimate_drums(config: Any, *, run_dir: Path, log_event: Any, update_m
     model, midi = _base(section)
     model = _adapter(section, model).to(config.trainer.device)
     with optimize_loaded_model(model, config, device=torch.device(config.trainer.device), log_event=log_event, blocks=lambda: _optimization_blocks(model)):
-        optimizer = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad),
-                                       lr=section.learning_rate, weight_decay=section.weight_decay)
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(model, config, lr=section.learning_rate, weight_decay=section.weight_decay)
         with Path(config.dataset.manifest_csv).open(encoding="utf-8-sig", newline="") as stream:
             rows = list(csv.DictReader(stream))
         if not rows:

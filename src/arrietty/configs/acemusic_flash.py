@@ -85,6 +85,9 @@ class AceMusicFlashConfig:
     adapter_type: str = _option("lora", "Adapter", "Adapter type",
                                 choices=["lora", "dora_rows", "lokr", "loha", "oft", "lora_xs"])
     use_rslora: bool = _option(False, "Adapter", "Rank-stabilized scaling")
+    lora_plus_scope: str = _option("lora_ab", "Adapter", "LoRA+ scope", choices=["lora_ab", "all_b_factors"])
+    lora_plus_lr_embedding: float = _option(0.0, "Adapter", "LoRA+ embedding learning rate", minimum=0)
+    lora_plus_fail_if_unsupported: bool = _option(True, "Adapter", "Require LoRA+ support")
     lora_plus_lr_ratio: float = _option(1.0, "Adapter", "LoRA+ learning rate ratio", minimum=0, step=0.1,
                                        help="Positive multiplier for output factors, cores and magnitudes.")
     init_mode: str = _option("default", "Adapter", "Initialization", choices=["default", "pissa"])
@@ -139,6 +142,11 @@ class AceMusicFlashConfig:
              "to 48 kHz stereo for left/right and mid/side spectral loss.",
     )
     stereo_mrstft_t_max: float = _option(0.35, "Flow matching", "Spectral loss time limit", minimum=0, maximum=1)
+    ag_repa_schedule: str = _option("constant", "Alignment", "AG-REPA schedule",
+                                    choices=["constant", "haste_stop", "cosine_decay"])
+    ag_repa_stop_fraction: float = _option(0.5, "Alignment", "AG-REPA stop fraction", minimum=0, maximum=1)
+    ag_repa_min_weight: float = _option(0.0, "Alignment", "AG-REPA minimum weight", minimum=0)
+    ag_repa_grad_cos_every: int = _option(0, "Alignment", "AG-REPA gradient cosine interval", minimum=0, step=1)
     ag_repa_weight: float = _option(0.0, "Alignment", "AG-REPA weight", minimum=0)
     ag_repa_teacher: str = _option("none", "Alignment", "Feature teacher", choices=["none", "mert", "whisper", "muq"])
     allow_non_commercial_teachers: bool = _option(False, "Alignment", "Allow non-commercial teachers")
@@ -232,6 +240,9 @@ class AceMusicFlashConfig:
     reward_clip_value: float = _option(3.0, "Preferences", "Normalized reward clip", minimum=1e-8)
     allow_non_commercial_rewards: bool = _option(False, "Preferences", "Allow non-commercial rewards")
     unsafe_single_reward: bool = _option(False, "Preferences", "Allow single reward (risk of reward hacking)")
+    audiobox_chunk_seconds: float = _option(30.0, "Preferences", "Audiobox chunk seconds (0 disables)", minimum=0)
+    eval_reward_components: tuple[str, ...] = _option((), "Preferences", "Evaluation rewards (comma-separated)")
+    allow_circular_eval: bool = _option(False, "Preferences", "Allow circular evaluation")
     reward_components: tuple[str, ...] = _option(DEFAULT_REWARDS, "Preferences", "Reward components",
         help="Comma-separated DSP, audiobox, clap or whisper_wer scores. songeval and muq_mulan require non-commercial opt-in.")
 
@@ -272,8 +283,9 @@ class AceMusicFlashConfig:
         if isinstance(options.get("exclude_patterns"), list):
             options["exclude_patterns"] = tuple(options["exclude_patterns"])
         inference = {key: data[key] for key in (INFERENCE_FIELDS | EDIT_FIELDS | PREP_FIELDS | PREFERENCE_FIELDS) if key in data}
-        if isinstance(inference.get("reward_components"), list):
-            inference["reward_components"] = tuple(inference["reward_components"])
+        for key in ("reward_components", "eval_reward_components"):
+            if isinstance(inference.get(key), list):
+                inference[key] = tuple(inference[key])
         for opts in (options, inference):
             for name in opts:
                 if OPTIONS[name].default is None:
@@ -332,10 +344,14 @@ OPTIONAL_FIELDS = list(OPTIONS)[list(OPTIONS).index("loop_pass_aware"):]
 
 
 def _validate_options(section):
+    from arrietty.configs.music_policies import validate_repa_schedule_fields
+
+    validate_repa_schedule_fields(section.ag_repa_schedule, section.ag_repa_weight, section.ag_repa_stop_fraction,
+                                  section.ag_repa_min_weight, section.ag_repa_grad_cos_every)
     for name, spec in OPTIONS.items():
         value = getattr(section, name)
         info = spec.metadata
-        if name in ("exclude_patterns", "reward_components"):
+        if name in ("exclude_patterns", "reward_components", "eval_reward_components"):
             valid = isinstance(value, (tuple, list)) and all(isinstance(p, str) and p.strip() for p in value)
         elif name == "blueprint_yaml":
             valid = isinstance(value, str)

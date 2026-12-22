@@ -95,7 +95,9 @@ def train_notagen_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, up
             trainable = [parameter for parameter in model.parameters() if parameter.requires_grad]
             if not trainable: raise ConfigError("NotaGen LoRA did not match GPT-2 projection modules")
             state_before = _training_state_audit(model)
-            optimizer = torch.optim.AdamW(trainable, lr=config.trainer.learning_rate, weight_decay=config.trainer.weight_decay)
+            from arrietty.training.lora_utils import configured_optimizer
+
+            optimizer = configured_optimizer(model, config)
             total = config.trainer.epochs * max(1, math.ceil(len(dataset) / config.trainer.batch_size)); step = 0
             total_optimizer_steps = math.ceil(total / config.trainer.gradient_accumulation)
             optimizer_steps = 0

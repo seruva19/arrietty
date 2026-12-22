@@ -57,13 +57,14 @@ def connected_music_policies(optional_inputs, payload=None):
 
     policies = {}
     if payload is not None:
-        from arrietty.configs.music_policies import DIFFUSION_BACKENDS
+        from arrietty.configs.music_policies import DIFFUSION_BACKENDS, flow_options
 
         backend = payload["trainer"]["backend"]
         for node in ("music_flow", "music_preparation"):
             if optional_inputs.get(node):
                 key = "audio_diffusion" if backend in DIFFUSION_BACKENDS else backend
-                payload.setdefault(key, {}).update(_params(optional_inputs[node]))
+                params = _params(optional_inputs[node])
+                payload.setdefault(key, {}).update(flow_options(params) if node == "music_flow" else params)
     for key in MUSIC_POLICIES:
         if not optional_inputs.get(key):
             continue
@@ -78,7 +79,9 @@ def connected_music_policies(optional_inputs, payload=None):
                 if slot.get("adapter_path"):
                     slots.append(slot)
             params["multilora_slots"] = slots
-        elif key == "reward_scorer" and isinstance(params.get("reward_components"), str):
-            params["reward_components"] = _split_list(params["reward_components"])
+        elif key == "reward_scorer":
+            for component_key in ("reward_components", "eval_reward_components"):
+                if isinstance(params.get(component_key), str):
+                    params[component_key] = _split_list(params[component_key])
         policies[key] = params
     return policies

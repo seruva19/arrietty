@@ -326,8 +326,9 @@ def train_moonbeam(config: RunConfig, *, run_dir: Path, log_event: LogFn, update
     if not trainable or any(not name.endswith(("lora_A", "lora_B")) for name in trainable_names):
         raise ConfigError(f"Moonbeam LoRA injection produced invalid trainable tensors: {trainable_names[:8]}")
     with optimize_loaded_model(model, config, device=device, log_event=log_event):
-        optimizer = torch.optim.AdamW(trainable, lr=config.trainer.learning_rate,
-                                      weight_decay=config.trainer.weight_decay, betas=(0.9, 0.95), eps=1e-5)
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(model, config, betas=(0.9, 0.95), eps=1e-05)
         batch_size, accumulation = max(1, config.trainer.batch_size), max(1, config.trainer.gradient_accumulation)
         steps_per_epoch = max(1, math.ceil(len(sequences) / (batch_size * accumulation)))
         total_steps = steps_per_epoch * max(1, config.trainer.epochs)

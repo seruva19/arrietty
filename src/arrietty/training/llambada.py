@@ -111,7 +111,9 @@ def train_llambada_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, u
             raise ConfigError("Llambada LoRA matched nothing; the attention projections are to_q / to_kv / to_out.0")
 
         with optimize_loaded_model(transformer, config, device=device, log_event=log_event, blocks=lambda: _optimization_blocks(transformer)):
-            optimizer = torch.optim.AdamW(trainable, lr=config.trainer.learning_rate, weight_decay=config.trainer.weight_decay)
+            from arrietty.training.lora_utils import configured_optimizer
+
+            optimizer = configured_optimizer(transformer, config)
             accumulation = max(1, config.trainer.gradient_accumulation)
             total = max(1, math.ceil(len(corpus) / accumulation) * config.trainer.epochs)
             log_event("info", "launch", "Launching arrietty-native Llambada.", {

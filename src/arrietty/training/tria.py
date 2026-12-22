@@ -272,8 +272,10 @@ def train_tria(config: Any, *, run_dir: Path, log_event: Any, update_metrics: An
     model, tokenizer = model.to(device), tokenizer.to(device)
     model.train()
     tokenizer.eval()
-    optimizer = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad),
-                                  lr=section.learning_rate, weight_decay=section.weight_decay)
+    from arrietty.training.lora_utils import configured_optimizer
+
+    roles = {key: "fast" for key, p in model.named_parameters() if p.requires_grad and key.endswith(".up.weight")}
+    optimizer = configured_optimizer(model, config, lr=section.learning_rate, weight_decay=section.weight_decay, role_overrides=roles)
     with optimize_loaded_model(model, config, device=device, log_event=log_event, blocks=lambda: tuple(model.backbone.layers)):
         rows = _paired_rows(Path(config.dataset.manifest_csv), section)
         trainable_before, frozen_before = _training_state_audit(model, tokenizer)

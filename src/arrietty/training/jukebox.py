@@ -190,11 +190,9 @@ def train_jukebox_lora(
     trainable = [parameter for parameter in model.parameters() if parameter.requires_grad]
     trainable_count = sum(parameter.numel() for parameter in trainable)
     with optimize_loaded_model(model.prior, config, device=device, log_event=log_event, blocks=model.prior.transformer._attn_mods):
-        optimizer = torch.optim.AdamW(
-            trainable,
-            lr=config.trainer.learning_rate,
-            weight_decay=config.trainer.weight_decay,
-        )
+        from arrietty.training.lora_utils import configured_optimizer
+
+        optimizer = configured_optimizer(model, config)
         accumulation = config.trainer.gradient_accumulation
         steps_per_epoch = math.ceil(len(loader) / accumulation)
         total_steps = steps_per_epoch * config.trainer.epochs

@@ -613,3 +613,13 @@ Before using or redistributing any backend:
 ## Arrietty synthetic example media
 
 `vendor/ArriettyExamples/synthetic_phrase.wav`, `.mid` and `.txt` are original synthetic examples dedicated under CC0-1.0; see `vendor/ArriettyExamples/LICENSE`. They are reproduced by `scripts/generate_example_media.py` without a recording, third-party song, model or checkpoint. The optional upstream MLP Singer demonstration media are omitted. Downloaded model weights are separate runtime assets and are not redistributed with these examples.
+
+
+<!-- BEGIN OPTIONAL_REWARD_DEPENDENCIES -->
+## Optional reward dependencies
+
+| Component | Source | License |
+| --- | --- | --- |
+| Meta Audiobox Aesthetics | [audiobox-aesthetics](https://github.com/facebookresearch/audiobox-aesthetics) | CC-BY-4.0 |
+| Microsoft WavLM (vendored by Audiobox) | [unilm](https://github.com/microsoft/unilm/tree/master/wavlm) | MIT |
+<!-- END OPTIONAL_REWARD_DEPENDENCIES -->

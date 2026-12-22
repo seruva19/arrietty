@@ -86,7 +86,9 @@ def train_mlp_singer_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn,
     if not trainable:
         raise ConfigError("MLP Singer LoRA matched nothing; the Mixer's linear layers are fc1 and fc2")
 
-    optimizer = torch.optim.AdamW(trainable, lr=config.trainer.learning_rate, weight_decay=config.trainer.weight_decay)
+    from arrietty.training.lora_utils import configured_optimizer
+
+    optimizer = configured_optimizer(model, config)
     batch_size = max(1, config.trainer.batch_size)
     accumulation = max(1, config.trainer.gradient_accumulation)
     batches = math.ceil(len(samples) / batch_size)

@@ -95,7 +95,7 @@ def validate_lumina_t2music_config(config: Any) -> None:
         if trainer.resume_from is not None:
             raise ConfigError("Lumina-T2Music does not support training-state resume")
     if trainer.offload_encoder and trainer.offload_encoder_fail_if_unsupported:
-        raise ConfigError("Lumina-T2Music does not support encoder offload")
+        raise ConfigError("Lumina-T2Music does not support live encoder offload. Use offload_after_precompute with caching")
     if trainer.phase_offload_mode not in {"none", "cpu"}:
         raise ConfigError("Lumina-T2Music phase_offload_mode must be none or cpu")
     raw_targets = config.lora.target_modules
