@@ -1,16 +1,7 @@
 name: Release
 
 on:
-  push:
-    tags:
-      - "v*.*.*"
   workflow_dispatch:
-    inputs:
-      publish_release:
-        description: "Create/upload GitHub Release assets (only valid on a v*.*.* tag)"
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: read
@@ -154,45 +145,3 @@ jobs:
           unauth_code=$(curl --silent --max-time 5 --output /dev/null --write-out "%{http_code}" http://127.0.0.1:8765/api/health)
           test "$unauth_code" = "401"
           python3 -c 'import json; d=json.load(open("/tmp/docker-health.json")); assert d.get("status") in {"ok", "healthy"}, d; print(d)'
-
-  github-release:
-    name: Draft GitHub Release (tag pushes or explicit dispatch)
-    runs-on: ubuntu-latest
-    needs: [build-distributions, docker-build]
-    if: >-
-      startsWith(github.ref, 'refs/tags/v') &&
-      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true))
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: arrietty-release-dist
-          path: release-assets
-
-      - name: Create draft GitHub Release with verified artifacts
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          ls -la release-assets
-          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            gh release upload "${GITHUB_REF_NAME}" \
-              release-assets/*.whl \
-              release-assets/*.tar.gz \
-              release-assets/*.toml \
-              release-assets/SHA256SUMS \
-              release-assets/wheel-payload-parity.json \
-              --clobber
-          else
-            gh release create "${GITHUB_REF_NAME}" \
-              release-assets/*.whl \
-              release-assets/*.tar.gz \
-              release-assets/*.toml \
-              release-assets/SHA256SUMS \
-              release-assets/wheel-payload-parity.json \
-              --verify-tag \
-              --title "Arrietty ${GITHUB_REF_NAME}" \
-              --generate-notes \
-              --draft
-          fi
