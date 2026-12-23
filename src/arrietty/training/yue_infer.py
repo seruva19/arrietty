@@ -272,17 +272,18 @@ def main() -> None:
     if args.audio_prompt_path:
         sys.argv.extend(_reference_vendor_args(args.audio_prompt_path, args.prompt_start_time, args.prompt_end_time))
 
+    previous_cwd = os.getcwd()
     os.chdir(str(vendor_repo / "inference"))
-
-    with open(str(infer_script), "r", encoding="utf-8") as fh:
-        source = _portable_vendor_source(fh.read(), phase_offload_mode=args.phase_offload_mode)
-    if args.phase_offload_mode == "cpu":
-        print("[optimization] YuE phase CPU offload active (Stage-1 -> CPU/GC -> Stage-2 -> GC -> Codec).", flush=True)
-    if args.audio_prompt_path:
-        source = _checked_reference_source(source)
     try:
+        with open(str(infer_script), "r", encoding="utf-8") as fh:
+            source = _portable_vendor_source(fh.read(), phase_offload_mode=args.phase_offload_mode)
+        if args.phase_offload_mode == "cpu":
+            print("[optimization] YuE phase CPU offload active (Stage-1 -> CPU/GC -> Stage-2 -> GC -> Codec).", flush=True)
+        if args.audio_prompt_path:
+            source = _checked_reference_source(source)
         exec(compile(source, str(infer_script), "exec"), {"__name__": "__main__", "__file__": str(infer_script)})  # noqa: S102
     finally:
+        os.chdir(previous_cwd)
         if merged_dir is not None:
             shutil.rmtree(merged_dir, ignore_errors=True)
 

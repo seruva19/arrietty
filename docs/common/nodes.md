@@ -2767,7 +2767,7 @@ Materialize reusable VAE&#47;codec latents and conditioning embeddings before th
 | <code>rebuild</code> | <code>Rebuild Cache</code> | <code>boolean</code> | <code>Storage</code> | <code>false</code> | — | — |
 | <code>multi&#95;crop&#95;k</code> | <code>Crop Variants</code> | <code>number</code> | <code>Artifacts</code> | <code>1</code> | — | <code>&#123;&#34;min&#34;&#58; 1&#44;&#34;step&#34;&#58; 1&#125;</code> |
 | <code>allow&#95;static&#95;cache&#95;with&#95;aug</code> | <code>Allow Static Cache With Augmentation</code> | <code>boolean</code> | <code>Compatibility</code> | <code>false</code> | — | — |
-| <code>verify&#95;vram&#95;budget&#95;gb</code> | <code>Verify VRAM Budget &#40;GB&#41;</code> | <code>select</code> | <code>Memory</code> | <code>0</code> | <code>&#91;&#34;0&#34;&#44;&#34;16&#34;&#44;&#34;24&#34;&#93;</code> | — |
+| <code>verify&#95;vram&#95;budget&#95;gb</code> | <code>Verify VRAM Budget &#40;GB&#41;</code> | <code>select</code> | <code>Memory</code> | <code>&#34;0&#34;</code> | <code>&#91;&#34;0&#34;&#44;&#34;16&#34;&#44;&#34;24&#34;&#93;</code> | — |
 | <code>offload&#95;after&#95;precompute</code> | <code>Offload Encoders After Precompute</code> | <code>boolean</code> | <code>Memory</code> | <code>true</code> | — | — |
 | <code>fail&#95;if&#95;unsupported</code> | <code>Fail If Unsupported</code> | <code>boolean</code> | <code>Compatibility</code> | <code>true</code> | — | — |
 

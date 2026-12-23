@@ -175,8 +175,9 @@ class CompositeRewardScorer:
                         value = np.mean(list(value.values()))
                     row[name] = (-1 if name == "whisper_wer" else 1) * float(value)
             except (ImportError, OSError, AttributeError, RuntimeError, TypeError, ValueError, KeyError) as exc:
+                label = ", ".join(axes) if name == "audiobox" and axes else name
                 raise ConfigError(
-                    f"Cannot score {name}. Install {' or '.join(PACKAGES[name])} with weights or supply a hook. {exc}"
+                    f"Cannot score {label}. Install {' or '.join(PACKAGES[name])} with weights or supply a hook. {exc}"
                 ) from exc
             finally:
                 del callback

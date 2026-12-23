@@ -624,18 +624,22 @@ def _build_captioner_optimizer(config, model):
     opt_type = str(getattr(trainer, "optimizer_type", "adamw") or "adamw").strip().lower()
     from arrietty.training.lora_utils import build_sota_optimizer
 
-    lora = config.lora
+    lora = getattr(config, "lora", None)
+    loraplus_lr_ratio = float(getattr(lora, "loraplus_lr_ratio", 1.0))
+    loraplus_scope = str(getattr(lora, "loraplus_scope", "lora_ab"))
+    loraplus_lr_embedding = getattr(lora, "loraplus_lr_embedding", 0.0) or None
+    loraplus_fail_if_unsupported = bool(getattr(lora, "loraplus_fail_if_unsupported", True))
     if opt_type not in {"sgd", "paged_adamw_8bit"}:
         return build_sota_optimizer(
-            model, opt_type, lr=lr, weight_decay=weight_decay, loraplus_lr_ratio=lora.loraplus_lr_ratio,
-            loraplus_scope=lora.loraplus_scope, loraplus_lr_embedding=lora.loraplus_lr_embedding or None,
-            loraplus_fail_if_unsupported=lora.loraplus_fail_if_unsupported,
+            model, opt_type, lr=lr, weight_decay=weight_decay, loraplus_lr_ratio=loraplus_lr_ratio,
+            loraplus_scope=loraplus_scope, loraplus_lr_embedding=loraplus_lr_embedding,
+            loraplus_fail_if_unsupported=loraplus_fail_if_unsupported,
         )
     from arrietty.training.peft_native import optimizer_groups
 
-    params = optimizer_groups(model, lr, lora.loraplus_lr_ratio, scope=lora.loraplus_scope,
-                              lr_embedding=lora.loraplus_lr_embedding or None,
-                              fail_if_unsupported=lora.loraplus_fail_if_unsupported)
+    params = optimizer_groups(model, lr, loraplus_lr_ratio, scope=loraplus_scope,
+                              lr_embedding=loraplus_lr_embedding,
+                              fail_if_unsupported=loraplus_fail_if_unsupported)
     if opt_type == "sgd":
         return torch.optim.SGD(params, lr=lr, weight_decay=weight_decay, momentum=0.9)
     if opt_type == "paged_adamw_8bit":

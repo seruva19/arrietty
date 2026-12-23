@@ -51,18 +51,22 @@ def main() -> int:
     sys.path.insert(0, str(repo))
     # MuCodec resolves its MuQ user module and auxiliary checkpoints relative
     # to the process cwd, not relative to generate.py.
+    previous_cwd = os.getcwd()
     os.chdir(repo)
-    mucodec_type = load_mucodec_class(repo)
-    checkpoint = repo / "ckpt" / "mucodec.pt"
-    codec = mucodec_type(model_path=str(checkpoint), layer_num=7, load_main_model=True)
-    codes = torch.load(tokens_path, map_location="cpu", weights_only=True)
-    torch.manual_seed(args.seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(args.seed)
-    with torch.inference_mode():
-        waveform = codec.code2sound(codes, prompt=None, duration=args.duration_seconds, num_steps=args.steps)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    torchaudio.save(str(output_path), waveform.detach().cpu(), 48000)
+    try:
+        mucodec_type = load_mucodec_class(repo)
+        checkpoint = repo / "ckpt" / "mucodec.pt"
+        codec = mucodec_type(model_path=str(checkpoint), layer_num=7, load_main_model=True)
+        codes = torch.load(tokens_path, map_location="cpu", weights_only=True)
+        torch.manual_seed(args.seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(args.seed)
+        with torch.inference_mode():
+            waveform = codec.code2sound(codes, prompt=None, duration=args.duration_seconds, num_steps=args.steps)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        torchaudio.save(str(output_path), waveform.detach().cpu(), 48000)
+    finally:
+        os.chdir(previous_cwd)
     return 0
 
 
