@@ -14,8 +14,16 @@ import torch
 from torch.nn import functional as F
 
 from arrietty.configs.music_policies import (
-    AUDIOBOX_AXIS_REWARDS, AUDIOBOX_REWARDS, DEFAULT_REWARDS, NEURAL_REWARDS, VOCAL_REWARDS,
+    AUDIOBOX_AXIS_REWARDS, AUDIOBOX_REWARDS, DEFAULT_REWARDS, GRADED_MIR_REWARDS,
+    NEURAL_REWARDS, VERIFIABLE_REWARDS as VERIFIABLE_REWARDS, VOCAL_REWARDS,
     _is_instrumental_lyric, reward_family as reward_family, validate_rewards,
+)
+from arrietty.training.verifiable_rewards import (
+    PROVENANCE_ASR_TRANSCRIPT,
+    VocalPerResult,
+    compute_vocal_per,
+    parse_mir_constraints_from_prompt,
+    score_graded_mir_batch,
 )
 from arrietty.training.reward_dsp import _pitch_contour, dsp_scores
 from arrietty.training.reward_predictors import (
@@ -31,6 +39,7 @@ PACKAGES = {
     **dict.fromkeys(AUDIOBOX_REWARDS, ("audiobox_aesthetics",)),
     "clap": ("laion_clap", "msclap"),
     "whisper_wer": ("faster_whisper",),
+    "vocal_per": ("faster_whisper",),
     "songeval": ("songeval",),
     "muq_mulan": ("muq",),
     "tunejury": ("tunejury",),
@@ -107,8 +116,10 @@ def _active_rewards(cfg, hooks, lyrics):
                 continue
             if key in hooks or any(find_spec(p) for p in PACKAGES[key]):
                 names.append(key)
-    if _is_instrumental_lyric(lyrics) and "whisper_wer" in names:
-        names.remove("whisper_wer")
+    if _is_instrumental_lyric(lyrics):
+        for vocal_key in ("whisper_wer", "vocal_per"):
+            if vocal_key in names:
+                names.remove(vocal_key)
     return names
 
 
@@ -149,10 +160,39 @@ class CompositeRewardScorer:
                 scores["dsp_clipping"] = metrics["peak_safety"] * (1 - metrics["clipped_fraction"]) * min(1, crest / 1.4)
             raw.append({k: scores[k] for k in names if k in scores})
             details.append(metrics)
+        if set(names).intersection(GRADED_MIR_REWARDS):
+            mir_hook = self.hooks.get("mir_constraints")
+            mir_constraints = (
+                mir_hook(prompt)
+                if callable(mir_hook)
+                else (mir_hook if mir_hook is not None else parse_mir_constraints_from_prompt(prompt))
+            )
+            mir_batch = score_graded_mir_batch(
+                [w.numpy() for w in waves], sample_rate=dsp.RATE, constraints=mir_constraints
+            )
+            for row, metrics, mir_res in zip(raw, details, mir_batch, strict=True):
+                metrics.update(
+                    mir_integrated_lufs=float(mir_res.deterministic_metrics["integrated_lufs"]),
+                    mir_true_peak_dbtp=float(mir_res.deterministic_metrics["true_peak_dbtp"]),
+                    mir_stereo_phase_corr=float(mir_res.deterministic_metrics["stereo_phase_corr"]),
+                    mir_clip_ratio=float(mir_res.deterministic_metrics["clip_ratio"]),
+                    mir_bpm_deviation=float(mir_res.estimated_metrics["bpm_deviation"]),
+                    mir_key_match=float(mir_res.estimated_metrics["key_match"]),
+                    mir_chord_adherence=float(mir_res.estimated_metrics["chord_adherence"]),
+                    mir_deterministic_score=float(mir_res.deterministic_score),
+                    mir_estimated_score=float(mir_res.estimated_score),
+                    mir_diversity_penalty=float(mir_res.diversity_penalty),
+                )
+                if "graded_mir" in names:
+                    row["graded_mir"] = float(mir_res.total_score)
+                if "mir_deterministic" in names:
+                    row["mir_deterministic"] = float(mir_res.deterministic_score)
+                if "mir_estimated" in names:
+                    row["mir_estimated"] = float(mir_res.estimated_score)
         axes = [key for key in names if key in AUDIOBOX_REWARDS]
         predictors = dict.fromkeys("audiobox" if key in axes else key for key in names)
         for name in predictors:
-            if name in DEFAULT_REWARDS + VOCAL_REWARDS:
+            if name in DEFAULT_REWARDS + VOCAL_REWARDS + GRADED_MIR_REWARDS:
                 continue
             callback = None
             try:
@@ -162,7 +202,13 @@ class CompositeRewardScorer:
                 callback = callback or _load(
                     name, cfg.device, allow_non_commercial=cfg.allow_non_commercial_rewards
                 )
-                args = (prompt,) if name in ("clap", "muq_mulan") else (lyrics,) if name == "whisper_wer" else ()
+                args = (
+                    (prompt,)
+                    if name in ("clap", "muq_mulan")
+                    else (lyrics,)
+                    if name in ("whisper_wer", "vocal_per")
+                    else ()
+                )
                 for row, metrics, wave in zip(raw, details, waves, strict=True):
                     if name == "audiobox":
                         value = _score_audiobox_chunked(callback, wave, chunk_seconds=cfg.audiobox_chunk_seconds)
@@ -171,6 +217,19 @@ class CompositeRewardScorer:
                         row.update(audiobox_components(value, axes, metrics))
                         continue
                     value = callback(wave, *args)
+                    if name == "vocal_per":
+                        if isinstance(value, VocalPerResult):
+                            per_res = value
+                        elif isinstance(value, tuple) and len(value) == 2:
+                            per_res = compute_vocal_per(lyrics, value[0], provenance=str(value[1]))
+                        else:
+                            per_res = compute_vocal_per(lyrics, value, provenance=PROVENANCE_ASR_TRANSCRIPT)
+                        metrics.update(
+                            vocal_per=float(per_res.per),
+                            vocal_per_is_asr=1.0 if per_res.is_independent_transcript else 0.0,
+                        )
+                        row["vocal_per"] = float(per_res.reward)
+                        continue
                     if isinstance(value, dict):
                         value = np.mean(list(value.values()))
                     row[name] = (-1 if name == "whisper_wer" else 1) * float(value)
@@ -204,7 +263,7 @@ def score_audio_candidates(candidates, config=None, *, prompt="", lyrics="", hoo
 
 def _active_eval(config, lyrics):
     instrumental = _is_instrumental_lyric(lyrics)
-    return tuple(k for k in config.eval_reward_components if not (instrumental and k == "whisper_wer"))
+    return tuple(k for k in config.eval_reward_components if not (instrumental and k in ("whisper_wer", "vocal_per")))
 
 
 def eval_independence(config, *, lyrics="", hooks=None):

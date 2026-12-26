@@ -28,7 +28,18 @@ def training_config(backend, root):
     return cfg
 
 
-@pytest.mark.parametrize("backend", ["melodyflow", "stable_audio_open_small", "auffusion"])
+@pytest.mark.parametrize(
+    "backend",
+    [
+        "melodyflow",
+        "stable_audio_open_small",
+        "auffusion",
+        "open_qwen_music",
+        "openbeats1",
+        "musicgen_stem",
+        "stage",
+    ],
+)
 def test_render_cache_reuse_and_source_identity(tmp_path, monkeypatch, backend):
     pytest.importorskip("torch")
     monkeypatch.setenv("ARRIETTY_ALLOW_SYNTHETIC_CPU_ENGINE", "1")
@@ -51,7 +62,7 @@ def test_render_cache_reuse_and_source_identity(tmp_path, monkeypatch, backend):
     assert render.call_count == 2
     train()
     assert render.call_count == 2
-    if backend == "melodyflow":
+    if backend in {"melodyflow", "open_qwen_music", "musicgen_stem", "stage"}:
         sf.write(source, np.ones(4000) / 4, 16000)
         train()
         assert render.call_count == 4
@@ -390,3 +401,52 @@ def test_tango_dropout_preserves_duration_and_pools_null(monkeypatch, cached):
     assert inputs["pooled_projections"].tolist() == [[3.]]
     assert inputs["encoder_hidden_states"].flatten().tolist() == [3., 6., 7.]
     assert model.encode_text.call_count == (0 if cached else 2)
+
+
+@pytest.mark.parametrize(
+    "backend",
+    [
+        "songecho",
+        "llambada",
+        "tria",
+        "anyaccomp",
+        "yingmusic_singer",
+        "yingmusic_singer_v1",
+        "musegran",
+        "musicon_gen",
+        "open_qwen_music",
+        "openbeats1",
+        "musicgen_stem",
+        "stage",
+    ],
+)
+def test_expanded_dit_and_ar_backends_declare_and_compile_two_pass_cache(tmp_path, backend):
+    from arrietty.training.optimization_capabilities import optimization_capabilities, supports_precompute
+
+    assert supports_precompute(backend) is True
+    caps = optimization_capabilities(backend)
+    path = Path(__file__).parents[1] / "configs" / backend / "workflow-training.json"
+    graph = json.loads(path.read_text(encoding="utf-8"))
+    node = next(n for n in graph["nodes"] if n["type"] == "precompute_cache")
+    node["params"].update(
+        vae_latents=bool(caps.precompute_vae_latents),
+        conditioning_embeddings=bool(caps.precompute_conditioning_embeddings),
+        cache_dir=str(tmp_path / "cache"),
+        multi_crop_k=2,
+    )
+    if backend == "tria":
+        src_dir = tmp_path / "tria_src"
+        (src_dir / "tria" / "model").mkdir(parents=True)
+        for rel in ("tria/__init__.py", "tria/model/tria.py"):
+            (src_dir / rel).write_text("# stub\n", encoding="utf-8")
+        ckpt = tmp_path / "model.pt"
+        dac = tmp_path / "dac.pt"
+        ckpt.write_bytes(b"stub")
+        dac.write_bytes(b"stub")
+        for n in graph["nodes"]:
+            if n["type"] == "model_tria":
+                n["params"].update(source_dir=str(src_dir), checkpoint_path=str(ckpt), dac_path=str(dac))
+    cfg = compile_graph_spec(graph, tmp_path).config
+    assert cfg.trainer.precompute_vae_latents is bool(caps.precompute_vae_latents)
+    assert cfg.trainer.precompute_conditioning_embeddings is bool(caps.precompute_conditioning_embeddings)
+    assert cfg.trainer.precompute_multi_crop_k == 2

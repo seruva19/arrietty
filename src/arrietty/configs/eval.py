@@ -67,6 +67,12 @@ class EvalConfig:
     # Missing policy in historical YAML means the old project-relative or
     # explicitly absolute destination, not a newly run-relative destination.
     output_policy: str = "legacy_explicit"
+    search_mode: str = "none"
+    search_candidates: int = 1
+    search_total_nfe_budget: int = 0
+    search_step_scale: float = 0.35
+    search_proposal_mode: str = "variance_preserving"
+    search_verifier_fallback: bool = True
     _output_bound: bool = field(default=False, repr=False, compare=False)
     _requested_audio_output: Path | None = field(default=None, repr=False, compare=False)
 
@@ -118,4 +124,42 @@ class EvalConfig:
             prompt_suite_base_dir=prompt_suite_base_dir,
             audio_output=audio_output,
             output_policy=output_policy,
+            search_mode=(
+                data["search_mode"].strip()
+                if "search_mode" in data and isinstance(data["search_mode"], str) and data["search_mode"].strip()
+                else ("none" if data.get("search_mode") is None else (_ for _ in ()).throw(ConfigError("eval.search_mode must be a non-empty string")))
+            ),
+            search_candidates=(
+                data.get("search_candidates", 1)
+                if not isinstance(data.get("search_candidates", 1), bool) and isinstance(data.get("search_candidates", 1), int)
+                else (_ for _ in ()).throw(ConfigError("eval.search_candidates must be an integer"))
+            ),
+            search_total_nfe_budget=(
+                data.get("search_total_nfe_budget", 0)
+                if not isinstance(data.get("search_total_nfe_budget", 0), bool) and isinstance(data.get("search_total_nfe_budget", 0), int)
+                else (_ for _ in ()).throw(ConfigError("eval.search_total_nfe_budget must be an integer"))
+            ),
+            search_step_scale=_parse_search_step_scale(data.get("search_step_scale", 0.35)),
+            search_proposal_mode=(
+                data["search_proposal_mode"].strip()
+                if "search_proposal_mode" in data and isinstance(data["search_proposal_mode"], str) and data["search_proposal_mode"].strip()
+                else ("variance_preserving" if data.get("search_proposal_mode") is None else (_ for _ in ()).throw(ConfigError("eval.search_proposal_mode must be a non-empty string")))
+            ),
+            search_verifier_fallback=(
+                data.get("search_verifier_fallback", True)
+                if type(data.get("search_verifier_fallback", True)) is bool
+                else (_ for _ in ()).throw(ConfigError("eval.search_verifier_fallback must be a boolean"))
+            ),
         )
+
+
+def _parse_search_step_scale(raw_value: Any) -> float:
+    if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float)):
+        raise ConfigError("eval.search_step_scale must be numeric")
+    try:
+        value = float(raw_value)
+    except OverflowError as exc:
+        raise ConfigError("eval.search_step_scale overflowed float range") from exc
+    if not (0.0 < value <= 1.0):
+        raise ConfigError("eval.search_step_scale must be in (0.0, 1.0]")
+    return value

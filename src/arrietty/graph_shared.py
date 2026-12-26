@@ -75,6 +75,7 @@ ROLE_CHECKPOINT_COLLECTION = "checkpoint_collection"
 ROLE_SAMPLE_COLLECTION = "sample_collection"
 ROLE_AUDIO_QUALITY_POLICY = "audio_quality_policy"
 ROLE_ADAPTER_QUALITY_POLICY = "adapter_quality_policy"
+ROLE_INFERENCE_SEARCH_POLICY = "inference_search_policy"
 ROLE_SAMPLE_PLAN = "sample_plan"
 ROLE_METRICS_VIEW = "metrics_view"
 ROLE_CROSS_RUN_OBSERVER = "cross_run_observer"
@@ -143,6 +144,7 @@ ROLE_LABELS = {
     ROLE_SAMPLE_COLLECTION: "sample collection",
     ROLE_AUDIO_QUALITY_POLICY: "audio quality policy",
     ROLE_ADAPTER_QUALITY_POLICY: "adapter quality policy",
+    ROLE_INFERENCE_SEARCH_POLICY: "inference search policy",
     ROLE_SAMPLE_PLAN: "sample plan",
     ROLE_METRICS_VIEW: "metrics timeline",
     ROLE_CROSS_RUN_OBSERVER: "cross-run comparison observer",

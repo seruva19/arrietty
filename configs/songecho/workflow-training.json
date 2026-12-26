@@ -201,7 +201,6 @@
         "y": 1060.0
       },
       "hidden_fields": [
-        "vae_latents",
         "conditioning_embeddings"
       ]
     },

@@ -158,7 +158,10 @@ def _execute_generate(managed: ManagedRun, config: RunConfig, *, journal=None, v
     if run_dir is not None:
         if journal is not None or config.eval.compare_base or config.eval.candidate_count != 1:
             raise ConfigError("A grid scalar dispatch must contain exactly one non-comparison attempt.")
-        _execute_single_generate_impl(managed, config, run_dir=run_dir)
+        if getattr(config.eval, "search_mode", "none") != "none":
+            _execute_search_generate(managed, config, run_dir=run_dir)
+        else:
+            _execute_single_generate_impl(managed, config, run_dir=run_dir)
         return
     if journal is not None and managed.stop_event.is_set():
         return
@@ -195,6 +198,9 @@ def _execute_generate(managed: ManagedRun, config: RunConfig, *, journal=None, v
         else:
             _execute_comparison(managed, config, journal=journal)
             return
+    if getattr(config.eval, "search_mode", "none") != "none":
+        _dispatch_single(managed, config, journal, variant, None)
+        return
     candidate_count = config.eval.candidate_count
     if candidate_count > 1:
         rank = config.trainer.backend in VENDOR_BRIDGES | {"tangoflux"} or (
@@ -539,6 +545,9 @@ def _execute_single_generate_impl(managed: ManagedRun, config: RunConfig, *, run
     if config.eval.prompt_suite is not None:
         _execute_generate(managed, config)
         return
+    if getattr(config.eval, "search_mode", "none") != "none":
+        _execute_search_generate(managed, config, run_dir=run_dir)
+        return
     backend = config.trainer.backend
     managed.record.stage = "generate"
     contract = _runtime_contract(backend, "generate")
@@ -639,3 +648,328 @@ def _require_vendor_repo(config: RunConfig) -> Path:
     if vendor_repo is None:
         raise ConfigError(f"{config.trainer.backend} vendor_repo is required.")
     return vendor_repo
+
+
+def _execute_search_generate(
+    managed: ManagedRun,
+    config: RunConfig,
+    *,
+    run_dir: Path | None = None,
+) -> None:
+    """Execute equal-NFE sequential Best-of-N or zero-order search with O(1) trial cleanup."""
+    import hashlib
+    import json
+    import shutil
+    import tempfile
+
+    from arrietty.configs.eval import BACKEND_OUTPUT_FIELDS
+    from arrietty.training.artifact_index import _AUDIO_SUFFIXES, _SAMPLE_SUFFIXES
+    from arrietty.training.eval_outputs import _is_media
+    from arrietty.training.evaluation_grid_config import _SECTION_FIELDS
+    from arrietty.training.inference_search import (
+        resolve_equal_nfe_budget,
+        sequential_best_of_n,
+        zero_order_search,
+    )
+    from arrietty.training.rewards import CompositeRewardScorer, reward_lyrics, reward_prompt
+
+    if managed.stop_event.is_set():
+        return
+
+    mode = str(getattr(config.eval, "search_mode", "none"))
+    backend = config.trainer.backend
+    effective_run_dir = Path(run_dir) if run_dir is not None else Path(managed.record.output_dir)
+    baseline_steps = max(1, int(config.eval.steps))
+    baseline_candidates = max(1, int(config.eval.candidate_count))
+    search_candidates = int(config.eval.search_candidates)
+    total_nfe_budget = int(config.eval.search_total_nfe_budget)
+    verifier_fallback = bool(config.eval.search_verifier_fallback)
+    base_seed = int(config.audiox.seed if backend == "audiox" else config.eval.seed)
+
+    # Fail closed before launching any backend pass if the NFE budget is invalid.
+    resolve_equal_nfe_budget(
+        baseline_steps=baseline_steps,
+        baseline_candidates=baseline_candidates,
+        search_candidates=search_candidates,
+        total_nfe_budget=total_nfe_budget,
+    )
+
+    prompt_text = reward_prompt(config)
+    lyrics_text = reward_lyrics(config)
+    scorer = (
+        CompositeRewardScorer(config.reward_scorer)
+        if getattr(config, "reward_scorer", None) is not None
+        else None
+    )
+    mir_constraints = None
+
+    def _discard_trial(payload: Any) -> None:
+        if isinstance(payload, dict):
+            trial_root = payload.get("trial_root")
+            if isinstance(trial_root, Path):
+                shutil.rmtree(trial_root, ignore_errors=True)
+
+    with TemporaryDirectory(prefix="arrietty-search-") as scratch_dir_str:
+        scratch_root = Path(scratch_dir_str)
+        trial_counter = 0
+
+        def _run_trial(raw_seed: int, step_budget: int) -> dict[str, Any]:
+            nonlocal trial_counter
+            idx = trial_counter
+            trial_counter += 1
+            clean_seed = int(raw_seed) & 0x7FFF_FFFF
+
+            trial_root = scratch_root / f"trial-{idx:03d}"
+            trial_run_dir = trial_root / "run"
+            trial_out_dir = trial_root / "out"
+            trial_run_dir.mkdir(parents=True, exist_ok=True)
+            trial_out_dir.mkdir(parents=True, exist_ok=True)
+
+            orig_audio_output = config.eval.audio_output
+            primary_box = trial_out_dir / "primary"
+            if orig_audio_output is not None:
+                primary_box.mkdir(parents=True, exist_ok=True)
+                leaf_name = orig_audio_output.name or "output"
+                trial_audio_output: Path | None = primary_box / leaf_name
+            else:
+                trial_audio_output = None
+
+            trial_eval = replace(
+                config.eval,
+                search_mode="none",
+                candidate_count=1,
+                steps=int(step_budget),
+                seed=clean_seed,
+                audio_output=trial_audio_output,
+            )
+            updates: dict[str, Any] = {"eval": trial_eval}
+            section_patches: dict[str, dict[str, Any]] = {}
+            for logical, (sec_name, sec_field) in _SECTION_FIELDS.get(backend, {}).items():
+                sec_obj = getattr(config, sec_name, None)
+                if sec_obj is None or not hasattr(sec_obj, sec_field):
+                    continue
+                if logical == "steps":
+                    section_patches.setdefault(sec_name, {})[sec_field] = int(step_budget)
+                elif logical == "seed":
+                    section_patches.setdefault(sec_name, {})[sec_field] = clean_seed
+
+            backend_targets: dict[str, tuple[Path, Path]] = {}
+            orig_backend_sec = getattr(config, backend, None)
+            if orig_backend_sec is not None:
+                for b_field in BACKEND_OUTPUT_FIELDS.get(backend, {}):
+                    orig_val = getattr(orig_backend_sec, b_field, None)
+                    if orig_val is not None:
+                        orig_b_path = Path(orig_val)
+                        b_box = trial_out_dir / "backend" / b_field
+                        b_box.mkdir(parents=True, exist_ok=True)
+                        trial_b_path = b_box / (orig_b_path.name or f"generated{orig_b_path.suffix}")
+                        section_patches.setdefault(backend, {})[b_field] = trial_b_path
+                        backend_targets[b_field] = (b_box, orig_b_path)
+
+            for sec_name, patch in section_patches.items():
+                updates[sec_name] = replace(getattr(config, sec_name), **patch)
+
+            if idx > 0 and backend == "acemusic_flash":
+                from arrietty.training.acemusic_flash import without_multilora_export
+
+                base_flash = updates.get("acemusic_flash", config.acemusic_flash)
+                updates["acemusic_flash"] = without_multilora_export(base_flash)
+            if idx > 0 and getattr(config, "multilora_stack", None) is not None:
+                updates["multilora_stack"] = replace(config.multilora_stack, multilora_export_path=None)
+
+            trial_config = replace(config, **updates)
+            emit_run_event(
+                managed,
+                level="info",
+                kind="inference_search_trial",
+                message=f"Running {mode} trial {idx + 1}/{search_candidates} ({step_budget} NFE).",
+                payload={"trial": idx, "seed": clean_seed, "allocated_nfe": int(step_budget)},
+            )
+            _execute_single_generate_impl(managed, trial_config, run_dir=trial_run_dir)
+
+            media_files = sorted(
+                p
+                for p in trial_root.rglob("*")
+                if p.is_file() and (_is_media(p) or p.suffix.lower() in _SAMPLE_SUFFIXES)
+            )
+            audio_files = [p for p in media_files if p.suffix.lower() in _AUDIO_SUFFIXES]
+            return {
+                "trial_index": idx,
+                "seed": clean_seed,
+                "steps": int(step_budget),
+                "trial_root": trial_root,
+                "trial_run_dir": trial_run_dir,
+                "primary_box": primary_box,
+                "orig_audio_output": orig_audio_output,
+                "backend_targets": backend_targets,
+                "media_files": media_files,
+                "audio_files": audio_files,
+            }
+
+        def _verify_trial(payload: dict[str, Any]) -> dict[str, Any]:
+            nonlocal mir_constraints
+            audio_files: list[Path] = payload["audio_files"]
+            media_files: list[Path] = payload["media_files"]
+            if scorer is not None:
+                if not audio_files:
+                    raise ValueError("Search trial produced no audio artifact for reward verification")
+                res = scorer.score([audio_files[0]], prompt=prompt_text, lyrics=lyrics_text)[0]
+                if res.breakdown:
+                    weights = [float(scorer.config.weights.get(k, 1.0)) for k in res.breakdown]
+                    values = [float(res.breakdown[k]) for k in res.breakdown]
+                    w_sum = sum(weights)
+                    raw_total = (
+                        sum(v * w for v, w in zip(values, weights)) / w_sum
+                        if w_sum > 0.0
+                        else float(res.score)
+                    )
+                else:
+                    raw_total = float(res.score)
+                return {"score": raw_total, "breakdown": dict(res.breakdown)}
+            if audio_files:
+                import soundfile as sf
+                from arrietty.training.verifiable_rewards import (
+                    parse_mir_constraints_from_prompt,
+                    score_graded_mir,
+                )
+
+                if mir_constraints is None:
+                    mir_constraints = parse_mir_constraints_from_prompt(prompt_text)
+                samples, sr = sf.read(str(audio_files[0]), always_2d=True, dtype="float32")
+                mir_res = score_graded_mir(samples.T, sample_rate=int(sr), constraints=mir_constraints)
+                return {
+                    "score": float(mir_res.total_score),
+                    "breakdown": {
+                        "deterministic_dsp": float(mir_res.deterministic_score),
+                        "estimated_mir": float(mir_res.estimated_score),
+                    },
+                }
+            if media_files and all(p.stat().st_size > 0 for p in media_files):
+                return {"score": 1.0, "breakdown": {"valid_artifact": 1.0}}
+            raise ValueError("Search trial produced no verifiable media output")
+
+        if mode == "sequential_best_of_n":
+            result = sequential_best_of_n(
+                _run_trial,
+                _verify_trial,
+                seed=base_seed,
+                search_candidates=search_candidates,
+                baseline_steps=baseline_steps,
+                baseline_candidates=baseline_candidates,
+                total_nfe_budget=total_nfe_budget,
+                verifier_fallback=verifier_fallback,
+                on_discard=_discard_trial,
+                should_stop=managed.stop_event.is_set,
+            )
+        elif mode == "zero_order":
+            def _latent_trial(proposal_latent: Any, step_budget: int) -> dict[str, Any]:
+                arr = proposal_latent.detach().cpu().contiguous().numpy()
+                digest = hashlib.blake2b(arr.tobytes(), digest_size=8).digest()
+                derived_seed = int.from_bytes(digest, "little") & 0x7FFF_FFFF
+                return _run_trial(derived_seed, step_budget)
+
+            result = zero_order_search(
+                _latent_trial,
+                _verify_trial,
+                noise_shape=(64,),
+                seed=base_seed,
+                search_candidates=search_candidates,
+                baseline_steps=baseline_steps,
+                baseline_candidates=baseline_candidates,
+                total_nfe_budget=total_nfe_budget,
+                step_scale=float(config.eval.search_step_scale),
+                proposal_mode=str(config.eval.search_proposal_mode),
+                verifier_fallback=verifier_fallback,
+                on_discard=_discard_trial,
+                should_stop=managed.stop_event.is_set,
+            )
+        else:
+            raise ConfigError(f"Unsupported eval.search_mode: {mode}")
+
+        winner = result.best_candidate
+        if isinstance(winner, dict):
+            orig_audio_output = winner["orig_audio_output"]
+            primary_box: Path = winner["primary_box"]
+            if orig_audio_output is not None and primary_box.is_dir():
+                dest_audio = (
+                    effective_run_dir / orig_audio_output
+                    if not orig_audio_output.is_absolute() and backend == "acestep"
+                    else orig_audio_output
+                )
+                for item in sorted(primary_box.rglob("*")):
+                    if item.is_file():
+                        rel = item.relative_to(primary_box)
+                        target_file = dest_audio.parent / rel
+                        target_file.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(item, target_file)
+            for b_box, orig_b_path in winner["backend_targets"].values():
+                if b_box.is_dir():
+                    for item in sorted(b_box.rglob("*")):
+                        if item.is_file():
+                            rel = item.relative_to(b_box)
+                            target_file = orig_b_path.parent / rel
+                            target_file.parent.mkdir(parents=True, exist_ok=True)
+                            shutil.copy2(item, target_file)
+            trial_run_dir: Path = winner["trial_run_dir"]
+            if trial_run_dir.is_dir():
+                for item in sorted(trial_run_dir.rglob("*")):
+                    if item.is_file():
+                        rel = item.relative_to(trial_run_dir)
+                        target_file = effective_run_dir / rel
+                        target_file.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(item, target_file)
+            _discard_trial(winner)
+
+    effective_run_dir.mkdir(parents=True, exist_ok=True)
+    receipt_path = effective_run_dir / "inference_search_receipt.json"
+    receipt_payload = result.as_dict()
+    receipt_payload["backend"] = backend
+    receipt_payload["proposal_mode"] = (
+        str(config.eval.search_proposal_mode) if mode == "zero_order" else "independent"
+    )
+    receipt_payload["step_scale"] = (
+        float(config.eval.search_step_scale) if mode == "zero_order" else None
+    )
+    if receipt_path.is_file():
+        try:
+            prior = json.loads(receipt_path.read_text(encoding="utf-8"))
+            if isinstance(prior, dict):
+                prev_list = list(prior.get("previous_runs", []))
+                prev_list.append({k: v for k, v in prior.items() if k != "previous_runs"})
+                receipt_payload["previous_runs"] = prev_list
+        except (OSError, ValueError):
+            pass
+
+    tmp_receipt: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=effective_run_dir,
+            prefix=".search-receipt-",
+            delete=False,
+        ) as handle:
+            tmp_receipt = Path(handle.name)
+            json.dump(receipt_payload, handle, indent=2, allow_nan=False)
+            handle.write("\n")
+        os.replace(tmp_receipt, receipt_path)
+    finally:
+        if tmp_receipt is not None:
+            tmp_receipt.unlink(missing_ok=True)
+
+    emit_run_event(
+        managed,
+        level="info",
+        kind="inference_search",
+        message=f"Completed {mode} inference search (best_index={result.best_index}, nfe={result.consumed_nfe}/{result.target_nfe_budget}).",
+        payload={
+            "mode": result.mode,
+            "status": result.status,
+            "best_index": result.best_index,
+            "best_score": result.best_score,
+            "consumed_nfe": result.consumed_nfe,
+            "target_nfe_budget": result.target_nfe_budget,
+            "nfe_parity": result.nfe_parity,
+            "receipt_path": str(receipt_path),
+        },
+    )

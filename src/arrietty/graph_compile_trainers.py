@@ -677,6 +677,9 @@ def _compile_trainer_graph(
     from arrietty.graph_optimization import optimization_skip_diagnostics, validate_optimization_requests
 
     payload.update(connected_music_policies(optional_inputs, payload))
+    pref_payload = payload.get("preference_rl")
+    if isinstance(pref_payload, dict) and pref_payload.get("iterative_dpo_enabled"):
+        payload["trainer"].setdefault("iterative_dpo_phase_isolation", True)
     requested_trainer = dict(payload["trainer"])
     validate_optimization_requests(backend, "train", optimization_params, payload)
     try:

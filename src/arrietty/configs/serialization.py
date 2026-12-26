@@ -25,9 +25,20 @@ def run_config_to_dict(config: Any) -> dict[str, Any]:
     if not data["diffrhythm2"]["music_vae_encoder_path"]:
         del data["diffrhythm2"]["music_vae_encoder_path"]
     for key, default in (("precompute_multi_crop_k", 1), ("precompute_allow_static_cache_with_aug", False),
-                         ("precompute_verify_vram_budget_gb", 0)):
+                         ("precompute_verify_vram_budget_gb", 0), ("iterative_dpo_cache_dir", None),
+                         ("iterative_dpo_phase_isolation", True)):
         if data["trainer"].get(key) == default:
             data["trainer"].pop(key, None)
+    for key, default in (
+        ("audio_verifiable_mir_enabled", False),
+        ("audio_target_lufs", -14.0),
+        ("audio_max_true_peak_dbtp", -1.0),
+        ("audio_min_phase_corr", 0.0),
+        ("audio_max_vocal_per", 1.0),
+        ("audio_vocal_per_provenance", "asr_transcript"),
+    ):
+        if data["quality"].get(key) == default:
+            data["quality"].pop(key, None)
     # Omit inactive policies so old configs retain their compact serialized shape.
     for name in MUSIC_POLICIES:
         section = data[name]
@@ -95,6 +106,16 @@ def run_config_to_dict(config: Any) -> dict[str, Any]:
     data["source_path"] = str(config.source_path) if config.source_path else None
     data["eval"].pop("_output_bound", None)
     data["eval"].pop("_requested_audio_output", None)
+    for key, default in (
+        ("search_mode", "none"),
+        ("search_candidates", 1),
+        ("search_total_nfe_budget", 0),
+        ("search_step_scale", 0.35),
+        ("search_proposal_mode", "variance_preserving"),
+        ("search_verifier_fallback", True),
+    ):
+        if data["eval"].get(key) == default:
+            data["eval"].pop(key, None)
     if config.eval.prompt_suite is None:
         data["eval"].pop("prompt_suite", None)
         data["eval"].pop("prompt_suite_base_dir", None)
@@ -111,7 +132,9 @@ def run_config_to_dict(config: Any) -> dict[str, Any]:
     for key in ("manifest_csv", "dataset_json", "yue_jsonl", "tensor_dir", "audio_dir"):
         value = getattr(config.dataset, key)
         data["dataset"][key] = str(value) if value else None
-    for key in ("vendor_repo", "checkpoints_dir", "resume_from", "precompute_cache_dir"):
+    for key in ("vendor_repo", "checkpoints_dir", "resume_from", "precompute_cache_dir", "iterative_dpo_cache_dir"):
+        if key not in data["trainer"] and getattr(config.trainer, key) is None:
+            continue
         value = getattr(config.trainer, key)
         data["trainer"][key] = str(value) if value else None
     path_fields = {

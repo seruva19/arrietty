@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from arrietty.config import ConfigError, RunConfig
+from arrietty.training import encoder_cache
 from arrietty.training.model_optimization import freeze_loaded_model, optimize_loaded_model
 from arrietty.configs.anyaccomp import MAX_SECONDS, MIN_SECONDS, SAMPLE_RATE
 from arrietty.assets.anyaccomp import REPO, TERMS
@@ -68,7 +69,27 @@ def train_anyaccomp(config: RunConfig, *, run_dir: Path, log_event: LogFn, updat
     rng = _seed(config.eval.seed)
     runtime = build_runtime(config, device, vocoder=False)
     section = config.anyaccomp
-    clips = prepare_pairs(runtime, read_pairs(config), section.clip_seconds)
+    pairs = read_pairs(config)
+    cache = None
+    if encoder_cache.enabled(config):
+        def _anyaccomp_key(pair: dict[str, Any]) -> Any:
+            return encoder_cache.identity((pair["condition"], pair["accompaniment"], float(section.clip_seconds)))
+
+        def _anyaccomp_encode(pair: dict[str, Any]) -> list[dict[str, Any]]:
+            return prepare_pairs(runtime, [pair], section.clip_seconds)
+
+        def _anyaccomp_release() -> None:
+            if config.trainer.offload_after_precompute and hasattr(runtime, "vq") and hasattr(runtime.vq, "to"):
+                runtime.vq.to("cpu")
+
+        cache = encoder_cache.EncoderCache(
+            config, pairs, _anyaccomp_encode, _anyaccomp_release, log_event,
+            device=device, section=float(section.clip_seconds), rate=SAMPLE_RATE,
+            duration=float(section.clip_seconds), key=_anyaccomp_key,
+        )
+        clips = [clip for i in range(len(pairs)) for clip in cache.get(i, 0)]
+    else:
+        clips = prepare_pairs(runtime, pairs, section.clip_seconds)
     flow = runtime.flow
     flow.train()
     # repa_proj only serves the REPA term, which is not restated; it keeps its released weights
@@ -89,12 +110,17 @@ def train_anyaccomp(config: RunConfig, *, run_dir: Path, log_event: LogFn, updat
 
         step = 0
         for epoch in range(1, config.trainer.epochs + 1):
-            order = list(range(len(clips)))
+            epoch_clips = (
+                [clip for i in range(len(pairs)) for clip in cache.get(i, epoch - 1)]
+                if cache is not None
+                else clips
+            )
+            order = list(range(len(epoch_clips)))
             rng.shuffle(order)
             epoch_losses: list[float] = []
             optimizer.zero_grad(set_to_none=True)
             for index, start in enumerate(range(0, len(order), batch_size), start=1):
-                batch = collate([clips[i] for i in order[start:start + batch_size]], device)
+                batch = collate([epoch_clips[i] for i in order[start:start + batch_size]], device)
                 with _autocast(config, device):
                     loss = flow_loss(runtime, batch["mel"], batch["mask"], batch["codes"], section.loss)
                 if not torch.isfinite(loss):
@@ -110,6 +136,8 @@ def train_anyaccomp(config: RunConfig, *, run_dir: Path, log_event: LogFn, updat
                     update_metrics(step, steps, {"loss": epoch_losses[-1], "epoch": float(epoch), "lr": scheduler.get_last_lr()[0]})
             mean = sum(epoch_losses) / len(epoch_losses)
             log_event("info", "epoch", f"AnyAccomp epoch {epoch}/{config.trainer.epochs}: loss={mean:.6f}", {"loss": mean})
+        if cache is not None:
+            cache.finish()
 
     final = run_dir / "final_adapter"
     final.mkdir(parents=True, exist_ok=True)

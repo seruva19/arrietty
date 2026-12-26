@@ -22,6 +22,7 @@ from typing import Any, Callable
 from arrietty.config import ConfigError, RunConfig
 from arrietty.configs.songecho import SAMPLE_RATE, WINDOW_SECONDS
 from arrietty.assets.songecho import RELEASE, base_dir, release_dir, verify_base
+from arrietty.training import encoder_cache
 from arrietty.training.model_optimization import optimize_loaded_model
 from arrietty.training.songecho_data import drop_conditions, melody_indices, prepare_clip, read_rows
 from arrietty.training.songecho_runtime import (
@@ -136,9 +137,41 @@ def train_songecho(config: RunConfig, *, run_dir: Path, log_event: LogFn, update
     else:
         loaded = 0
 
-    corpus = prepare_corpus(upstream, pipe, rows, run_dir / "songecho_clips", device, rng)
-    pipe.vae.to("cpu")
-    torch.cuda.empty_cache() if device.type == "cuda" else None
+    cache = None
+    if encoder_cache.enabled(config):
+        def _songecho_key(row: dict[str, Any]) -> Any:
+            return encoder_cache.identity((row["audio"], row["caption"]))
+
+        def _songecho_encode(row: dict[str, Any], *, crop_index: int, seed: int) -> dict[str, Any]:
+            clip_rng = random.Random(seed) if crop_index else rng
+            if crop_index:
+                torch.manual_seed(seed)
+            clip_path = run_dir / "songecho_clips" / f"cache_{crop_index}_{seed}.wav"
+            audio = prepare_clip(row["audio"], clip_path, rng=clip_rng)
+            with torch.no_grad():
+                latents = pipe.vae.encode(audio.unsqueeze(0).to(device=device, dtype=pipe.vae.dtype)).latent_dist.sample()
+            return {
+                "latents": latents[0].float().cpu(),
+                "melody": torch.from_numpy(melody_indices(upstream, clip_path)),
+                "caption": row["caption"],
+            }
+
+        def _songecho_release() -> None:
+            pipe.vae.to("cpu")
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
+
+        with torch.random.fork_rng(devices=encoder_cache.rng_devices(device)):
+            cache = encoder_cache.EncoderCache(
+                config, rows, _songecho_encode, _songecho_release, log_event,
+                device=device, section=(section.init, variant), rate=SAMPLE_RATE,
+                duration=WINDOW_SECONDS, key=_songecho_key,
+            )
+        corpus = [cache.get(i, 0) for i in range(len(rows))]
+    else:
+        corpus = prepare_corpus(upstream, pipe, rows, run_dir / "songecho_clips", device, rng)
+        pipe.vae.to("cpu")
+        torch.cuda.empty_cache() if device.type == "cuda" else None
     trainable = [p for processor in film.values() for p in processor.parameters()] + list(encoder.parameters())
     for parameter in trainable:
         parameter.requires_grad_(True)
@@ -169,7 +202,10 @@ def train_songecho(config: RunConfig, *, run_dir: Path, log_event: LogFn, update
             losses: list[float] = []
             optimizer.zero_grad(set_to_none=True)
             for position in range(batches_per_epoch):
-                chosen = [corpus[i] for i in order[position * batch_size:(position + 1) * batch_size]]
+                chosen = [
+                    (cache.get(i, epoch - 1, position) if cache is not None else corpus[i])
+                    for i in order[position * batch_size:(position + 1) * batch_size]
+                ]
                 latents = torch.stack([item["latents"] for item in chosen]).to(device)
                 features = encode_melody(encoder, torch.stack([item["melody"] for item in chosen]).to(device))
                 captions = [item["caption"] for item in chosen]
@@ -192,6 +228,8 @@ def train_songecho(config: RunConfig, *, run_dir: Path, log_event: LogFn, update
             if config.trainer.save_every > 0 and epoch % config.trainer.save_every == 0:
                 save_adapter(run_dir / "checkpoints" / f"epoch-{epoch:04d}", film, encoder, metadata)
 
+        if cache is not None:
+            cache.finish()
         final = run_dir / "final_adapter"
         save_adapter(final, film, encoder, metadata)
         log_event("info", "complete", "SongEcho adapters trained.", {"adapter": str(final)})

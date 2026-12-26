@@ -284,6 +284,8 @@ def inference_node_spec(
             *([] if symbolic_output or no_generation_prompt else [
                 {"key": "sweep", "label": "parameter sweep", "kind": "sample_plan", "required": False,
                  "allowed_source_types": ["parameter_sweep"]},
+                {"key": "search", "label": "inference search", "kind": "inference_search_policy", "required": False,
+                 "allowed_source_roles": ["inference_search_policy"]},
             ]),
             *([{"key": "audio", "label": "audio input", "kind": "audio", "required": False}]
               if backend in AUDIO_INPUT_BACKENDS else []),

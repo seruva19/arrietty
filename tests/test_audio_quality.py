@@ -193,3 +193,48 @@ def test_inspect_audio_paths_keep_any_valid_file_semantics(tmp_path: Path) -> No
     assert by_name["valid.wav"]["ok"] is True
     assert by_name["valid.wav"]["rms"] > 0
     json.dumps(report, allow_nan=False)
+
+
+def test_inspect_audio_verifiable_mir_and_vocal_per_gates(tmp_path: Path) -> None:
+    np = pytest.importorskip("numpy")
+    soundfile = pytest.importorskip("soundfile")
+
+    sr = 24000
+    t = np.arange(sr, dtype=np.float64) / sr
+    clean_l = (0.20 * np.sin(2 * math.pi * 220.0 * t)).astype(np.float32)
+    clean_r = (0.20 * np.sin(2 * math.pi * 277.18 * t)).astype(np.float32)
+    clean_wav = tmp_path / "clean_stereo.wav"
+    soundfile.write(str(clean_wav), np.stack([clean_l, clean_r], axis=1), sr, subtype="FLOAT")
+
+    ok_report = audio_quality.inspect_audio(
+        clean_wav,
+        verifiable_mir_enabled=True,
+        max_true_peak_dbtp=-1.0,
+        min_phase_corr=-0.2,
+        target_lufs=-14.0,
+        max_vocal_per=0.25,
+        vocal_per_provenance="asr_transcript",
+        lyrics="shine bright",
+        vocal_transcript="shine bright",
+    )
+    assert ok_report["ok"] is True
+    assert ok_report["verifiable_mir"]["deterministic_signal"]["tier"] == "deterministic_dsp"
+    assert ok_report["vocal_per"]["per"] == 0.0
+
+    # Anti-phase + bad transcript trips both stereo phase correlation and vocal PER gates.
+    antiphase_wav = tmp_path / "antiphase.wav"
+    soundfile.write(str(antiphase_wav), np.stack([clean_l, -clean_l], axis=1), sr, subtype="FLOAT")
+    bad_report = audio_quality.inspect_audio_paths(
+        [antiphase_wav],
+        verifiable_mir_enabled=True,
+        max_true_peak_dbtp=-1.0,
+        min_phase_corr=0.0,
+        max_vocal_per=0.10,
+        vocal_per_provenance="asr_transcript",
+        lyrics="shine bright tonight",
+        vocal_transcript="completely wrong words",
+    )
+    assert bad_report["ok"] is False
+    issues = bad_report["audio"][0]["issues"]
+    assert any("stereo phase correlation" in msg for msg in issues)
+    assert any("vocal PER" in msg for msg in issues)

@@ -497,6 +497,8 @@ def map_grid_render_config(
     evaluation.prompt_id = case.id
     evaluation.prompt_suite = None
     evaluation.compare_base = False
+    if evaluation.search_mode != 'none' and evaluation.search_total_nfe_budget <= 0:
+        evaluation.search_total_nfe_budget = int(evaluation.steps) * int(config.eval.candidate_count)
     evaluation.candidate_count = 1
     evaluation.evaluate_saved_checkpoints = False
 

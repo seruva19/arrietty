@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from arrietty.config_base import ConfigError
+from arrietty.training import encoder_cache
 from arrietty.training.model_optimization import freeze_loaded_model, optimize_loaded_model, tensor_bytes_for_audit
 from arrietty.file_hashing import sha256_stream
 from arrietty.configs.tria import DAC_SHA256, DISTILLED_VARIANT, RELEASES, SOURCE_COMMIT, VARIANT
@@ -279,16 +280,42 @@ def train_tria(config: Any, *, run_dir: Path, log_event: Any, update_metrics: An
     with optimize_loaded_model(model, config, device=device, log_event=log_event, blocks=lambda: tuple(model.backbone.layers)):
         rows = _paired_rows(Path(config.dataset.manifest_csv), section)
         trainable_before, frozen_before = _training_state_audit(model, tokenizer)
+        cache = None
+        if encoder_cache.enabled(config):
+            def _tria_encode(row: tuple[Path, Path]) -> tuple[Any, Any]:
+                rhythm_path, target_path = row
+                rhythm = _read_wav(rhythm_path).to(device)
+                target = _read_wav(target_path).to(device)
+                encoded_tokens = tokenizer.encode(target).tokens
+                encoded_feats = torch.nn.functional.interpolate(
+                    _features(rhythm, features), size=encoded_tokens.shape[-1], mode="nearest"
+                )
+                return encoded_tokens.detach().cpu(), encoded_feats.detach().cpu()
+
+            def _tria_release() -> None:
+                if config.trainer.offload_after_precompute:
+                    tokenizer.to("cpu")
+
+            cache = encoder_cache.EncoderCache(
+                config, rows, _tria_encode, _tria_release, log_event,
+                device=device, section=(section.variant, MAX_SAMPLES), rate=SAMPLE_RATE, duration=6.0,
+            )
         optimizer_steps = 0
         last_loss = last_grad_norm = last_learning_rate = None
         for step in range(section.max_steps):
-            rhythm_path, target_path = rows[step % len(rows)]
-            rhythm = _read_wav(rhythm_path).to(device)
-            target = _read_wav(target_path).to(device)
-            with torch.no_grad():
-                tokens = tokenizer.encode(target).tokens
+            row_idx = step % len(rows)
+            if cache is not None:
+                tokens, feats = cache.get(row_idx, step // len(rows), step)
                 n_frames = tokens.shape[-1]
-                feats = torch.nn.functional.interpolate(_features(rhythm, features), size=n_frames, mode="nearest")
+            else:
+                rhythm_path, target_path = rows[row_idx]
+                rhythm = _read_wav(rhythm_path).to(device)
+                target = _read_wav(target_path).to(device)
+                with torch.no_grad():
+                    tokens = tokenizer.encode(target).tokens
+                    n_frames = tokens.shape[-1]
+                    feats = torch.nn.functional.interpolate(_features(rhythm, features), size=n_frames, mode="nearest")
+            with torch.no_grad():
                 rng = mask.format_seed(section.seed + step)[0]
                 proportion = mask.cosine_schedule(torch.tensor([rng.uniform(0, 1)], device=device, dtype=torch.float32))
                 selected = torch.tensor([rng.randint(0, 9)], device=device, dtype=torch.long)
@@ -319,6 +346,8 @@ def train_tria(config: Any, *, run_dir: Path, log_event: Any, update_metrics: An
             update_metrics(step + 1, section.max_steps, {"loss": last_loss,
                            "grad_norm": last_grad_norm, "learning_rate": active_lr,
                            "optimizer_steps": optimizer_steps})
+        if cache is not None:
+            cache.finish()
     trainable_after, frozen_after = _training_state_audit(model, tokenizer)
     if frozen_before != frozen_after:
         raise ConfigError("Frozen TRIA model or DAC state changed during training")

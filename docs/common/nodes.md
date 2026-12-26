@@ -67,6 +67,7 @@ An em dash (—) marks a missing or empty value; it does not assert whether runt
   - [Parameter Sweep (<code>parameter&#95;sweep</code>)](#node-parameter-sweep-7aa00b5c607c)
   - [Prompt Suite (<code>prompt&#95;suite</code>)](#node-prompt-suite-ca28d1985fe8)
   - [Sample Plan (<code>sample&#95;plan</code>)](#node-sample-plan-1c66a1264b7e)
+  - [Sequential Inference Search (<code>sequential&#95;inference&#95;search</code>)](#node-sequential-inference-search-3a54559b6898)
   - [Training Preflight (<code>training&#95;preflight</code>)](#node-training-preflight-17f5f43425d4)
 - [runtime](#category-runtime-d92c6a81b2ff)
   - [Artifact Output (<code>output&#95;target</code>)](#node-output-target-e9b20c0b9068)
@@ -549,7 +550,7 @@ Plan reproducible regions and coverage without cutting audio&#46; Observer mode 
 <a id="node-best-of-n-select-036cc2947d8e"></a>
 ### Best&#45;of&#45;N Select (<code>best&#95;of&#95;n&#95;select</code>)
 
-Rank multiple audio candidates via Reward Judge&#44; forward the winning track and optionally emit ranked preference JSONL pairs&#46;
+Rank multiple audio candidates via Reward Judge &#40;batch or equal&#45;NFE sequential verifier search&#41;&#44; forward the winning track and optionally emit ranked preference JSONL pairs&#46;
 
 **Type:** <code>best&#95;of&#95;n&#95;select</code><br>
 **Category:** <code>data</code><br>
@@ -560,19 +561,23 @@ Rank multiple audio candidates via Reward Judge&#44; forward the winning track a
 
 **Fields**
 
-| Key | Label | Kind | Default | Help | Additional metadata |
-| --- | --- | --- | --- | --- | --- |
-| <code>path</code> | <code>Audio file</code> | <code>path</code> | — | Supply a local file or connect an audio input&#46; | — |
-| <code>prompt</code> | <code>Prompt &#47; style caption</code> | <code>string</code> | — | — | — |
-| <code>lyrics</code> | <code>Lyrics &#40;optional&#41;</code> | <code>string</code> | — | — | — |
-| <code>reward&#95;components</code> | <code>Reward components &#40;comma&#45;separated&#41;</code> | <code>string</code> | <code>&#34;dsp&#95;loudness&#44;dsp&#95;stereo&#44;dsp&#95;structure&#34;</code> | — | — |
-| <code>audiobox&#95;chunk&#95;seconds</code> | <code>Audiobox chunk seconds &#40;0 disables&#41;</code> | <code>number</code> | <code>30&#46;0</code> | — | — |
-| <code>eval&#95;reward&#95;components</code> | <code>Evaluation rewards &#40;comma&#45;separated&#41;</code> | <code>string</code> | — | — | — |
-| <code>allow&#95;circular&#95;eval</code> | <code>Allow circular evaluation</code> | <code>boolean</code> | <code>false</code> | — | — |
-| <code>allow&#95;non&#95;commercial&#95;rewards</code> | <code>Allow non&#45;commercial rewards &#40;CC&#45;BY&#45;NC&#41;</code> | <code>boolean</code> | <code>false</code> | — | — |
-| <code>emit&#95;preference&#95;pairs</code> | <code>Export auto preference JSONL</code> | <code>boolean</code> | <code>true</code> | — | — |
-| <code>ranked&#95;pairs</code> | <code>Emit all ranked pairs</code> | <code>boolean</code> | <code>false</code> | — | — |
-| <code>preference&#95;min&#95;margin</code> | <code>Min preference margin</code> | <code>number</code> | <code>0&#46;05</code> | — | <code>&#123;&#34;max&#34;&#58; 2&#46;0&#44;&#34;min&#34;&#58; 0&#46;0&#125;</code> |
+| Key | Label | Kind | Default | Options | Help | Additional metadata |
+| --- | --- | --- | --- | --- | --- | --- |
+| <code>path</code> | <code>Audio file</code> | <code>path</code> | — | — | Supply a local file or connect an audio input&#46; | — |
+| <code>prompt</code> | <code>Prompt &#47; style caption</code> | <code>string</code> | — | — | — | — |
+| <code>lyrics</code> | <code>Lyrics &#40;optional&#41;</code> | <code>string</code> | — | — | — | — |
+| <code>reward&#95;components</code> | <code>Reward components &#40;comma&#45;separated&#41;</code> | <code>string</code> | <code>&#34;dsp&#95;loudness&#44;dsp&#95;stereo&#44;dsp&#95;structure&#34;</code> | — | — | — |
+| <code>audiobox&#95;chunk&#95;seconds</code> | <code>Audiobox chunk seconds &#40;0 disables&#41;</code> | <code>number</code> | <code>30&#46;0</code> | — | — | <code>&#123;&#34;max&#34;&#58; 3600&#46;0&#44;&#34;min&#34;&#58; 0&#46;0&#125;</code> |
+| <code>eval&#95;reward&#95;components</code> | <code>Evaluation rewards &#40;comma&#45;separated&#41;</code> | <code>string</code> | — | — | — | — |
+| <code>allow&#95;circular&#95;eval</code> | <code>Allow circular evaluation</code> | <code>boolean</code> | <code>false</code> | — | — | — |
+| <code>allow&#95;non&#95;commercial&#95;rewards</code> | <code>Allow non&#45;commercial rewards &#40;CC&#45;BY&#45;NC&#41;</code> | <code>boolean</code> | <code>false</code> | — | — | — |
+| <code>selection&#95;strategy</code> | <code>Selection strategy</code> | <code>select</code> | <code>&#34;batch&#95;rank&#34;</code> | <code>&#91;&#34;batch&#95;rank&#34;&#44;&#34;sequential&#95;best&#95;of&#95;n&#34;&#93;</code> | Batch&#45;rank all candidates together or run sequential Best&#45;of&#45;N search with O&#40;1&#41; retention and equal&#45;NFE accounting&#46; | — |
+| <code>nfe&#95;per&#95;candidate</code> | <code>NFE steps per candidate</code> | <code>integer</code> | <code>16</code> | — | Sampling NFEs accounted per evaluated candidate in sequential search mode&#46; | <code>&#123;&#34;max&#34;&#58; 4096&#44;&#34;min&#34;&#58; 1&#125;</code> |
+| <code>total&#95;nfe&#95;budget</code> | <code>Total NFE budget &#40;0 &#61; auto&#41;</code> | <code>integer</code> | <code>0</code> | — | Total NFE cap across sequential evaluations&#59; 0 budgets all supplied candidates&#46; | <code>&#123;&#34;max&#34;&#58; 65536&#44;&#34;min&#34;&#58; 0&#125;</code> |
+| <code>verifier&#95;fallback</code> | <code>Graceful verifier fallback</code> | <code>boolean</code> | <code>true</code> | — | Retain the best verified or initial candidate if a verifier errors during sequential selection&#46; | — |
+| <code>emit&#95;preference&#95;pairs</code> | <code>Export auto preference JSONL</code> | <code>boolean</code> | <code>true</code> | — | — | — |
+| <code>ranked&#95;pairs</code> | <code>Emit all ranked pairs</code> | <code>boolean</code> | <code>false</code> | — | — | — |
+| <code>preference&#95;min&#95;margin</code> | <code>Min preference margin</code> | <code>number</code> | <code>0&#46;05</code> | — | — | <code>&#123;&#34;max&#34;&#58; 2&#46;0&#44;&#34;min&#34;&#58; 0&#46;0&#125;</code> |
 
 **Inputs**
 
@@ -1696,12 +1701,18 @@ Validates generated audio duration&#44; signal level&#44; and normalized peak be
 
 **Fields**
 
-| Key | Label | Kind | Section | Default | Additional metadata |
-| --- | --- | --- | --- | --- | --- |
-| <code>minimum&#95;seconds</code> | <code>Minimum Seconds</code> | <code>number</code> | <code>Duration</code> | <code>0&#46;25</code> | <code>&#123;&#34;min&#34;&#58; 0&#44;&#34;step&#34;&#58; 0&#46;05&#125;</code> |
-| <code>minimum&#95;rms</code> | <code>Minimum RMS</code> | <code>number</code> | <code>Signal</code> | <code>1e&#45;05</code> | <code>&#123;&#34;min&#34;&#58; 0&#44;&#34;step&#34;&#58; 1e&#45;05&#125;</code> |
-| <code>maximum&#95;peak</code> | <code>Maximum Peak</code> | <code>number</code> | <code>Signal</code> | <code>1&#46;0</code> | <code>&#123;&#34;min&#34;&#58; 0&#46;01&#44;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>fail&#95;run</code> | <code>Fail Run</code> | <code>boolean</code> | <code>Policy</code> | <code>true</code> | — |
+| Key | Label | Kind | Section | Default | Options | Help | Additional metadata |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| <code>minimum&#95;seconds</code> | <code>Minimum Seconds</code> | <code>number</code> | <code>Duration</code> | <code>0&#46;25</code> | — | — | <code>&#123;&#34;min&#34;&#58; 0&#44;&#34;step&#34;&#58; 0&#46;05&#125;</code> |
+| <code>minimum&#95;rms</code> | <code>Minimum RMS</code> | <code>number</code> | <code>Signal</code> | <code>1e&#45;05</code> | — | — | <code>&#123;&#34;min&#34;&#58; 0&#44;&#34;step&#34;&#58; 1e&#45;05&#125;</code> |
+| <code>maximum&#95;peak</code> | <code>Maximum Peak</code> | <code>number</code> | <code>Signal</code> | <code>1&#46;0</code> | — | — | <code>&#123;&#34;min&#34;&#58; 0&#46;01&#44;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>verifiable&#95;mir&#95;enabled</code> | <code>Enable Graded MIR &#38; PER Audit</code> | <code>boolean</code> | <code>Verifiable MIR &#38; PER</code> | <code>false</code> | — | Evaluate deterministic BS&#46;1770&#47;phase&#47;clipping metrics separately from estimated BPM&#47;key&#47;chord adherence and Vocal PER&#46; | — |
+| <code>target&#95;lufs</code> | <code>Target Loudness &#40;LUFS&#41;</code> | <code>number</code> | <code>Verifiable MIR &#38; PER</code> | <code>&#45;14&#46;0</code> | — | — | <code>&#123;&#34;max&#34;&#58; 0&#46;0&#44;&#34;min&#34;&#58; &#45;60&#46;0&#44;&#34;step&#34;&#58; 0&#46;5&#125;</code> |
+| <code>max&#95;true&#95;peak&#95;dbtp</code> | <code>True&#45;Peak Ceiling &#40;dBTP&#41;</code> | <code>number</code> | <code>Verifiable MIR &#38; PER</code> | <code>&#45;1&#46;0</code> | — | — | <code>&#123;&#34;max&#34;&#58; 3&#46;0&#44;&#34;min&#34;&#58; &#45;30&#46;0&#44;&#34;step&#34;&#58; 0&#46;5&#125;</code> |
+| <code>min&#95;phase&#95;corr</code> | <code>Minimum Stereo Phase Correlation</code> | <code>number</code> | <code>Verifiable MIR &#38; PER</code> | <code>0&#46;0</code> | — | — | <code>&#123;&#34;max&#34;&#58; 1&#46;0&#44;&#34;min&#34;&#58; &#45;1&#46;0&#44;&#34;step&#34;&#58; 0&#46;05&#125;</code> |
+| <code>max&#95;vocal&#95;per</code> | <code>Maximum Vocal PER</code> | <code>number</code> | <code>Verifiable MIR &#38; PER</code> | <code>1&#46;0</code> | — | — | <code>&#123;&#34;max&#34;&#58; 2&#46;0&#44;&#34;min&#34;&#58; 0&#46;0&#44;&#34;step&#34;&#58; 0&#46;05&#125;</code> |
+| <code>vocal&#95;per&#95;provenance</code> | <code>Vocal PER Provenance</code> | <code>select</code> | <code>Verifiable MIR &#38; PER</code> | <code>&#34;asr&#95;transcript&#34;</code> | <code>&#91;&#34;asr&#95;transcript&#34;&#44;&#34;forced&#95;alignment&#34;&#93;</code> | — | — |
+| <code>fail&#95;run</code> | <code>Fail Run</code> | <code>boolean</code> | <code>Policy</code> | <code>true</code> | — | — | — |
 
 **Inputs**
 
@@ -1897,6 +1908,7 @@ Sink node that drives audio generation from a trained adapter&#46;
 | <code>prompt</code> | <code>prompt</code> | <code>eval&#95;prompt</code> | — | <code>&#91;&#34;eval&#95;prompt&#34;&#93;</code> | — |
 | <code>prompt&#95;suite</code> | <code>prompt suite</code> | <code>sample&#95;plan</code> | <code>false</code> | <code>&#91;&#34;sample&#95;plan&#34;&#93;</code> | <code>&#123;&#34;allowed&#95;source&#95;types&#34;&#58; &#91;&#34;prompt&#95;suite&#34;&#93;&#125;</code> |
 | <code>sweep</code> | <code>parameter sweep</code> | <code>sample&#95;plan</code> | <code>false</code> | — | <code>&#123;&#34;allowed&#95;source&#95;types&#34;&#58; &#91;&#34;parameter&#95;sweep&#34;&#93;&#125;</code> |
+| <code>search</code> | <code>inference search</code> | <code>inference&#95;search&#95;policy</code> | <code>false</code> | <code>&#91;&#34;inference&#95;search&#95;policy&#34;&#93;</code> | — |
 | <code>block&#95;swap</code> | <code>block swap</code> | <code>block&#95;swap&#95;policy</code> | <code>false</code> | <code>&#91;&#34;block&#95;swap&#95;policy&#34;&#93;</code> | — |
 
 **Outputs**
@@ -2088,6 +2100,39 @@ No ports declared.
 | Key | Label | Kind |
 | --- | --- | --- |
 | <code>plan</code> | <code>sample plan</code> | <code>sample&#95;plan</code> |
+
+<a id="node-sequential-inference-search-3a54559b6898"></a>
+### Sequential Inference Search (<code>sequential&#95;inference&#95;search</code>)
+
+Gradient&#45;free sequential Best&#45;of&#45;N and zero&#45;order latent noise search under strict equal&#45;NFE budget accounting&#44; O&#40;1&#41; candidate retention&#44; and graceful verifier fallback&#46;
+
+**Type:** <code>sequential&#95;inference&#95;search</code><br>
+**Category:** <code>evaluation</code><br>
+**Role:** <code>inference&#95;search&#95;policy</code><br>
+**Singleton:** <code>false</code><br>
+**UI hidden:** —<br>
+**Ordered UI catalog:** included
+
+**Fields**
+
+| Key | Label | Kind | Section | Default | Options | Help | Additional metadata |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| <code>search&#95;mode</code> | <code>Search Mode</code> | <code>select</code> | <code>Search</code> | <code>&#34;sequential&#95;best&#95;of&#95;n&#34;</code> | <code>&#91;&#34;none&#34;&#44;&#34;sequential&#95;best&#95;of&#95;n&#34;&#44;&#34;zero&#95;order&#34;&#93;</code> | Select sequential Best&#45;of&#45;N candidate verification or zero&#45;order spherical noise search&#46; | — |
+| <code>search&#95;candidates</code> | <code>Sequential Candidates</code> | <code>integer</code> | <code>Budget</code> | <code>4</code> | — | Number of sequential candidate evaluations sharing the equal&#45;NFE budget with O&#40;1&#41; buffer retention&#46; | <code>&#123;&#34;max&#34;&#58; 64&#44;&#34;min&#34;&#58; 1&#44;&#34;step&#34;&#58; 1&#125;</code> |
+| <code>search&#95;total&#95;nfe&#95;budget</code> | <code>Total NFE Budget &#40;0 &#61; Equal&#45;NFE Auto&#41;</code> | <code>integer</code> | <code>Budget</code> | <code>0</code> | — | Total function evaluation cap across all sequential candidates&#59; 0 matches steps &#42; candidate&#95;count&#46; | <code>&#123;&#34;max&#34;&#58; 65536&#44;&#34;min&#34;&#58; 0&#44;&#34;step&#34;&#58; 1&#125;</code> |
+| <code>search&#95;step&#95;scale</code> | <code>Zero&#45;Order Step Scale</code> | <code>number</code> | <code>Zero&#45;Order</code> | <code>0&#46;35</code> | — | Perturbation radius around the incumbent best latent noise on the Gaussian sphere&#46; | <code>&#123;&#34;max&#34;&#58; 1&#46;0&#44;&#34;min&#34;&#58; 0&#46;01&#44;&#34;step&#34;&#58; 0&#46;05&#125;</code> |
+| <code>search&#95;proposal&#95;mode</code> | <code>Zero&#45;Order Proposal</code> | <code>select</code> | <code>Zero&#45;Order</code> | <code>&#34;variance&#95;preserving&#34;</code> | <code>&#91;&#34;variance&#95;preserving&#34;&#44;&#34;slerp&#34;&#44;&#34;antithetic&#34;&#93;</code> | Latent perturbation geometry used by zero&#45;order search&#46; | — |
+| <code>search&#95;verifier&#95;fallback</code> | <code>Graceful Verifier Fallback</code> | <code>boolean</code> | <code>Safety</code> | <code>true</code> | — | Retain the best verified or initial candidate instead of aborting if a verifier raises an error&#46; | — |
+
+**Inputs**
+
+No ports declared.
+
+**Outputs**
+
+| Key | Label | Kind |
+| --- | --- | --- |
+| <code>search</code> | <code>inference search</code> | <code>inference&#95;search&#95;policy</code> |
 
 <a id="node-training-preflight-17f5f43425d4"></a>
 ### Training Preflight (<code>training&#95;preflight</code>)
@@ -2690,7 +2735,7 @@ Select timestep sampling&#44; loss weights&#44; metrics and projected guidance&#
 | <code>repa&#95;grad&#95;cos&#95;every</code> | <code>Repa grad cos every</code> | <code>number</code> | <code>Music Flow</code> | <code>0</code> | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
 | <code>timestep&#95;sampling</code> | <code>Timestep sampling</code> | <code>select</code> | <code>Music Flow</code> | <code>&#34;uniform&#34;</code> | <code>&#91;&#34;uniform&#34;&#44;&#34;logit&#95;normal&#34;&#44;&#34;mode&#34;&#93;</code> | — |
 | <code>timestep&#95;mode</code> | <code>Timestep mode</code> | <code>select</code> | <code>Music Flow</code> | <code>&#34;continuous&#34;</code> | <code>&#91;&#34;continuous&#34;&#44;&#34;discrete&#34;&#93;</code> | — |
-| <code>num&#95;timestep&#95;buckets</code> | <code>Timestep buckets</code> | <code>number</code> | <code>Music Flow</code> | <code>0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>num&#95;timestep&#95;buckets</code> | <code>Timestep buckets</code> | <code>number</code> | <code>Music Flow</code> | <code>0</code> | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
 | <code>min&#95;snr&#95;gamma</code> | <code>Min&#45;SNR gamma</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
 | <code>flow&#95;shift</code> | <code>Flow shift</code> | <code>number</code> | <code>Music Flow</code> | <code>1&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
 | <code>timestep&#95;metrics</code> | <code>Timestep metrics</code> | <code>boolean</code> | <code>Music Flow</code> | <code>false</code> | — | — |
@@ -2801,17 +2846,25 @@ Configure token and flow objectives for preference training&#46;
 | <code>preference&#95;source</code> | <code>Preference source</code> | <code>select</code> | <code>Preference RL</code> | <code>&#34;hybrid&#34;</code> | <code>&#91;&#34;hybrid&#34;&#44;&#34;auto&#34;&#44;&#34;reviews&#34;&#93;</code> | — |
 | <code>preference&#95;dataset&#95;path</code> | <code>Preference dataset path</code> | <code>path</code> | <code>Preference RL</code> | — | — | — |
 | <code>reviews&#95;dir</code> | <code>Reviews dir</code> | <code>path</code> | <code>Preference RL</code> | — | — | — |
-| <code>lm&#95;preference&#95;algo</code> | <code>LM objective</code> | <code>select</code> | <code>Preference RL</code> | <code>&#34;simpo&#34;</code> | <code>&#91;&#34;none&#34;&#44;&#34;simpo&#34;&#44;&#34;orpo&#34;&#44;&#34;kto&#34;&#44;&#34;tkto&#34;&#93;</code> | — |
-| <code>dit&#95;preference&#95;algo</code> | <code>DiT objective</code> | <code>select</code> | <code>Preference RL</code> | <code>&#34;crpo&#34;</code> | <code>&#91;&#34;none&#34;&#44;&#34;crpo&#34;&#44;&#34;spo&#34;&#44;&#34;flow&#95;grpo&#34;&#93;</code> | — |
+| <code>lm&#95;preference&#95;algo</code> | <code>LM objective</code> | <code>select</code> | <code>Preference RL</code> | <code>&#34;simpo&#34;</code> | <code>&#91;&#34;none&#34;&#44;&#34;dpo&#34;&#44;&#34;simpo&#34;&#44;&#34;orpo&#34;&#44;&#34;kto&#34;&#44;&#34;tkto&#34;&#93;</code> | — |
+| <code>dit&#95;preference&#95;algo</code> | <code>DiT objective</code> | <code>select</code> | <code>Preference RL</code> | <code>&#34;crpo&#34;</code> | <code>&#91;&#34;none&#34;&#44;&#34;flow&#95;dpo&#34;&#44;&#34;mr&#95;flow&#95;dpo&#34;&#44;&#34;crpo&#34;&#44;&#34;spo&#34;&#44;&#34;flow&#95;grpo&#34;&#93;</code> | — |
 | <code>simpo&#95;beta</code> | <code>SimPO beta</code> | <code>number</code> | <code>Preference RL</code> | <code>2&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
 | <code>simpo&#95;gamma</code> | <code>SimPO margin</code> | <code>number</code> | <code>Preference RL</code> | <code>1&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
 | <code>orpo&#95;lambda</code> | <code>ORPO lambda</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;1</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
 | <code>kto&#95;beta</code> | <code>KTO beta</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;1</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
 | <code>crpo&#95;beta</code> | <code>CRPO beta</code> | <code>number</code> | <code>Preference RL</code> | <code>500&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
 | <code>crpo&#95;sft&#95;weight</code> | <code>CRPO supervised loss weight</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;25</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>grpo&#95;group&#95;size</code> | <code>Grpo group size</code> | <code>number</code> | <code>Preference RL</code> | <code>4</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>grpo&#95;group&#95;size</code> | <code>Grpo group size</code> | <code>number</code> | <code>Preference RL</code> | <code>4</code> | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
 | <code>grpo&#95;clip</code> | <code>Grpo clip</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;2</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
 | <code>grpo&#95;kl&#95;weight</code> | <code>Grpo kl weight</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;1</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>iterative&#95;dpo&#95;enabled</code> | <code>Enable Iterative Multi&#45;Reward DPO</code> | <code>boolean</code> | <code>Preference RL</code> | <code>false</code> | — | — |
+| <code>iterative&#95;dpo&#95;rounds</code> | <code>Iterative DPO rounds</code> | <code>number</code> | <code>Preference RL</code> | <code>1</code> | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
+| <code>iterative&#95;dpo&#95;candidates&#95;per&#95;prompt</code> | <code>Iterative DPO candidates per prompt</code> | <code>number</code> | <code>Preference RL</code> | <code>4</code> | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
+| <code>iterative&#95;dpo&#95;min&#95;margin</code> | <code>Iterative DPO minimum margin</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;05</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>dpo&#95;beta</code> | <code>DPO beta</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;1</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>kl&#95;anchor&#95;weight</code> | <code>KL anchor weight</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;1</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>commercial&#95;profile</code> | <code>Commercial license firewall</code> | <code>boolean</code> | <code>Preference RL</code> | <code>true</code> | — | — |
+| <code>cache&#95;reference&#95;predictions</code> | <code>Cache reference predictions</code> | <code>boolean</code> | <code>Preference RL</code> | <code>true</code> | — | — |
 
 **Inputs**
 
@@ -2876,7 +2929,7 @@ Prepare vocal recordings and configure Seed&#45;VC and YingMusic flow losses&#46
 | --- | --- | --- | --- | --- | --- | --- |
 | <code>timestep&#95;sampling</code> | <code>Timestep sampling</code> | <code>select</code> | <code>Vocal Training</code> | <code>&#34;uniform&#34;</code> | <code>&#91;&#34;uniform&#34;&#44;&#34;logit&#95;normal&#34;&#44;&#34;mode&#34;&#93;</code> | — |
 | <code>timestep&#95;mode</code> | <code>Timestep mode</code> | <code>select</code> | <code>Vocal Training</code> | <code>&#34;continuous&#34;</code> | <code>&#91;&#34;continuous&#34;&#44;&#34;discrete&#34;&#93;</code> | — |
-| <code>num&#95;timestep&#95;buckets</code> | <code>Timestep buckets</code> | <code>number</code> | <code>Vocal Training</code> | <code>0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>num&#95;timestep&#95;buckets</code> | <code>Timestep buckets</code> | <code>number</code> | <code>Vocal Training</code> | <code>0</code> | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
 | <code>min&#95;snr&#95;gamma</code> | <code>Min&#45;SNR gamma</code> | <code>number</code> | <code>Vocal Training</code> | <code>0&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
 | <code>flow&#95;shift</code> | <code>Flow shift</code> | <code>number</code> | <code>Vocal Training</code> | <code>1&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
 | <code>timestep&#95;metrics</code> | <code>Timestep metrics</code> | <code>boolean</code> | <code>Vocal Training</code> | <code>false</code> | — | — |

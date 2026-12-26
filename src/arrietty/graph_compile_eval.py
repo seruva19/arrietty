@@ -292,6 +292,8 @@ def _compile_eval_graph(
         raise ConfigError("Run-relative output requires a workflow Output Target.")
     output_dir = selected_target if selected_target is not None else (Path(checkpoints_dir).parent / "eval-output")
 
+    search_node = optional_inputs.get("search")
+    search_params = _params(search_node)
     eval_payload: dict[str, Any] = {
         "adapter_path": adapter_path or None,
         "checkpoint_step": checkpoint_step,
@@ -308,6 +310,15 @@ def _compile_eval_graph(
         "audio_output": audio_output_raw,
         "output_policy": output_policy,
     }
+    if search_node is not None:
+        eval_payload.update({
+            "search_mode": str(search_params.get("search_mode", "sequential_best_of_n") or "none").strip(),
+            "search_candidates": int(search_params.get("search_candidates", 4)),
+            "search_total_nfe_budget": int(search_params.get("search_total_nfe_budget", 0)),
+            "search_step_scale": float(search_params.get("search_step_scale", 0.35)),
+            "search_proposal_mode": str(search_params.get("search_proposal_mode", "variance_preserving") or "variance_preserving").strip(),
+            "search_verifier_fallback": bool(search_params.get("search_verifier_fallback", True)),
+        })
     if suite_compilation is not None:
         eval_payload["prompt_suite"] = suite_compilation.suite.to_dict()
 
@@ -347,6 +358,12 @@ def _compile_eval_graph(
             "audio_minimum_rms": float(quality.get("minimum_rms", 1e-5)),
             "audio_maximum_peak": float(quality.get("maximum_peak", 1.0)),
             "audio_fail_run": bool(quality.get("fail_run", True)),
+            "audio_verifiable_mir_enabled": bool(quality.get("verifiable_mir_enabled", False)),
+            "audio_target_lufs": float(quality.get("target_lufs", -14.0)),
+            "audio_max_true_peak_dbtp": float(quality.get("max_true_peak_dbtp", -1.0)),
+            "audio_min_phase_corr": float(quality.get("min_phase_corr", 0.0)),
+            "audio_max_vocal_per": float(quality.get("max_vocal_per", 1.0)),
+            "audio_vocal_per_provenance": str(quality.get("vocal_per_provenance", "asr_transcript") or "asr_transcript"),
             "adapter_minimum_bytes": int(adapter_quality.get("minimum_bytes", 1024)),
             "adapter_require_tensors": bool(adapter_quality.get("require_tensors", True)),
             "adapter_require_nonzero": bool(adapter_quality.get("require_nonzero", True)),
@@ -471,6 +488,28 @@ def _compile_eval_graph(
             },
         ))
     execution = []
+    if search_node is not None and config.eval.search_mode != "none":
+        from arrietty.training.inference_search import resolve_equal_nfe_budget
+
+        nfe_plan = resolve_equal_nfe_budget(
+            baseline_steps=config.eval.steps,
+            baseline_candidates=config.eval.candidate_count,
+            search_candidates=config.eval.search_candidates,
+            total_nfe_budget=config.eval.search_total_nfe_budget,
+        )
+        diagnostics.append({
+            "kind": "inference_search_preview",
+            "severity": "info",
+            "node_id": search_node["id"],
+            "message": (
+                f"Sequential Inference Search ({config.eval.search_mode}) budgeted "
+                f"{nfe_plan.total_nfe_budget} NFEs across {nfe_plan.search_candidates} candidates."
+            ),
+            "search_mode": config.eval.search_mode,
+            "total_nfe_budget": nfe_plan.total_nfe_budget,
+            "search_candidates": nfe_plan.search_candidates,
+            "candidate_steps": list(nfe_plan.candidate_steps),
+        })
     if sweep_node is not None:
         if output_policy != "run_relative":
             raise ConfigError("Parameter Sweep requires run-relative output and an Output Target.")

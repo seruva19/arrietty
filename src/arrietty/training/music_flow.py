@@ -20,8 +20,10 @@ def pairs_for(config):
         raise ConfigError(
             "Flow-GRPO is on-policy and does not use paired preference datasets; use FlowTraining.grpo_step()."
         )
-    if policy.dit_preference_algo != "crpo":
-        raise ConfigError("Music diffusion preferences require dit_preference_algo=crpo or flow_grpo")
+    if policy.dit_preference_algo not in ("crpo", "flow_dpo", "mr_flow_dpo"):
+        raise ConfigError(
+            "Music diffusion preferences require dit_preference_algo in ('crpo', 'flow_dpo', 'mr_flow_dpo', 'flow_grpo')"
+        )
     reward = getattr(config, "reward_scorer", None)
     pairs = policy.dataset(scorer=reward.scorer() if reward else None)
     if not pairs or not all(isinstance(p, PreferencePair) for p in pairs):
@@ -125,6 +127,10 @@ class FlowTraining:
         self.model = model
         self.options = FlowOptions(**{f.name: getattr(section, f.name, f.default) for f in fields(FlowOptions)})
         self.policy = config.preference_rl if preference_training(config) else None
+        self.allow_non_commercial_rewards = bool(
+            getattr(getattr(config, "reward_scorer", None), "allow_non_commercial_rewards", False)
+            or getattr(self.policy, "allow_non_commercial_rewards", False)
+        )
         lora = getattr(config, "lora", None)
         self.anchor = getattr(lora, "anchor_alpha", 0) or float(getattr(lora, "dop_enabled", False))
         if (self.anchor or self.policy) and lora.bias != "none":
@@ -186,7 +192,7 @@ class FlowTraining:
         return t, noise
 
     def loss(self, predict, target, time, *, weights=None, mask=None, loss_fn=None, noise_to_clean=False,
-             step=None, repa_loss_fn=None):
+             step=None, repa_loss_fn=None, reward_pairs=None):
         """predict() may return (prediction, mask) for stochastic masked denoisers."""
         if self.policy and getattr(self.policy, "dit_preference_algo", None) == "flow_grpo":
             raise ConfigError("Flow-GRPO is on-policy; call FlowTraining.grpo_step() instead of loss().")
@@ -229,12 +235,54 @@ class FlowTraining:
             if len(pred) != 2 * n or len(weights) != n:
                 raise ConfigError("Expected matched preference halves")
             terms = []
+            algo = getattr(self.policy, "dit_preference_algo", "crpo")
             for i, weight in enumerate(weights):
-                args = [valid(value, j).reshape(1, -1) for j in (i, i + n) for value in (pred, reference, truth)]
-                terms.append(float(weight) * preference_losses.crpo_flow_dpo_loss(
-                    *args, beta=self.policy.crpo_beta, sft_weight=self.policy.crpo_sft_weight,
-                    anchor_alpha=self.anchor or 0.1,
-                ))
+                if algo in ("flow_dpo", "mr_flow_dpo"):
+                    from arrietty.training.iterative_dpo import flow_dpo_loss, mr_flow_dpo_loss
+
+                    pw = valid(pred, i).reshape(1, -1)
+                    pl = valid(pred, i + n).reshape(1, -1)
+                    rw = valid(reference, i).reshape(1, -1)
+                    rl = valid(reference, i + n).reshape(1, -1)
+                    tw = valid(truth, i).reshape(1, -1)
+                    tl = valid(truth, i + n).reshape(1, -1)
+                    min_margin = float(getattr(self.policy, "iterative_dpo_min_margin", 0.0) or 0.0)
+                    kl_w = self.anchor or getattr(self.policy, "kl_anchor_weight", 0.1)
+                    if algo == "mr_flow_dpo":
+                        pair_item = reward_pairs[i] if reward_pairs is not None and i < len(reward_pairs) else None
+                        meta = getattr(pair_item, "metadata", None) or (pair_item if isinstance(pair_item, dict) else {})
+                        raw_cw = getattr(pair_item, "chosen_breakdown", None) or meta.get("chosen_rewards")
+                        raw_rw = getattr(pair_item, "rejected_breakdown", None) or meta.get("rejected_rewards")
+                        if isinstance(raw_cw, dict) and isinstance(raw_rw, dict) and raw_cw and raw_cw.keys() == raw_rw.keys():
+                            chosen_rw = {str(k): [float(v)] for k, v in raw_cw.items()}
+                            rejected_rw = {str(k): [float(v)] for k, v in raw_rw.items()}
+                        elif getattr(pair_item, "chosen_score", None) is not None and getattr(pair_item, "rejected_score", None) is not None:
+                            chosen_rw = [float(pair_item.chosen_score)]
+                            rejected_rw = [float(pair_item.rejected_score)]
+                        else:
+                            chosen_rw = None
+                            rejected_rw = None
+                        terms.append(float(weight) * mr_flow_dpo_loss(
+                            pw, pl, tw, tl, v_ref_chosen=rw, v_ref_rejected=rl,
+                            chosen_rewards=chosen_rw, rejected_rewards=rejected_rw,
+                            min_reward_gap=min_margin, margin=min_margin,
+                            commercial_profile=bool(getattr(self.policy, "commercial_profile", True)),
+                            allow_non_commercial_rewards=self.allow_non_commercial_rewards,
+                            beta=self.policy.crpo_beta, sft_weight=self.policy.crpo_sft_weight,
+                            kl_anchor_weight=kl_w,
+                        ))
+                    else:
+                        terms.append(float(weight) * flow_dpo_loss(
+                            pw, pl, tw, tl, v_ref_chosen=rw, v_ref_rejected=rl,
+                            beta=self.policy.crpo_beta, margin=min_margin,
+                            sft_weight=self.policy.crpo_sft_weight, kl_anchor_weight=kl_w,
+                        ))
+                else:
+                    args = [valid(value, j).reshape(1, -1) for j in (i, i + n) for value in (pred, reference, truth)]
+                    terms.append(float(weight) * preference_losses.crpo_flow_dpo_loss(
+                        *args, beta=self.policy.crpo_beta, sft_weight=self.policy.crpo_sft_weight,
+                        anchor_alpha=self.anchor or 0.1,
+                    ))
             loss = torch.stack(terms).mean()
         else:
             if loss_fn:

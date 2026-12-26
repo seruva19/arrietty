@@ -116,6 +116,7 @@ DEFAULT_NODE_POSITIONS = _NodePositions({
     )},
     "adapter_source": {"x": 640, "y": 580},
     "generation_prompt": {"x": 920, "y": 580}, "evaluation_run": {"x": 1240, "y": 430},
+    "sequential_inference_search": {"x": 920, "y": 820},
     "sample_plan": {"x": 2320, "y": 760}, "checkpoint_index": {"x": 2340, "y": 260},
     "metrics_timeline": {"x": 2620, "y": 260}, "cross_run_comparison": {"x": 2900, "y": 260},
     "evaluation_matrix": {"x": 2620, "y": 620},

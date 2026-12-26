@@ -16,6 +16,7 @@ import wave
 
 from arrietty.config_base import ConfigError
 from arrietty.assets.musegran import verify_musegran_converted
+from arrietty.training import encoder_cache
 from arrietty.training.block_swap import find_sequential_blocks
 from arrietty.training.model_optimization import freeze_loaded_model, optimize_loaded_model
 from arrietty.musegran_components import verify_musegran_components
@@ -297,27 +298,53 @@ def train_musegran(config: Any, *, run_dir: Path, log_event: Any, update_metrics
         scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda" and dtype == torch.float16)
         step = 0
         optimizer.zero_grad(set_to_none=True)
+
+        def _encode_musegran_batch(batch: list[tuple[Any, dict[str, Any]]]) -> tuple[Any, dict[str, Any]]:
+            values = torch.stack([item[0] for item in batch]).to(device)
+            with torch.no_grad():
+                if _section(config).data_mode == "latent":
+                    batch_latents = values
+                else:
+                    batch_latents = model.pretransform.encode(values)
+                    expected_frames = values.shape[-1] // model.pretransform.downsampling_ratio
+                    if (batch_latents.ndim != 3 or batch_latents.shape[1] != int(model.io_channels)
+                            or batch_latents.shape[-1] != expected_frames):
+                        raise ConfigError(
+                            "MuseGran VAE returned an incompatible latent shape: "
+                            f"expected [batch, {model.io_channels}, {expected_frames}], got {tuple(batch_latents.shape)}"
+                        )
+                conditioning, _ = model.conditioner([item[1] for item in batch], device)
+                batch_inputs = model.get_conditioning_inputs(conditioning)
+            return batch_latents, batch_inputs
+
+        cache = None
+        if encoder_cache.enabled(config):
+            groups = [examples[i * batch_size:(i + 1) * batch_size] for i in range(batches)]
+
+            def _musegran_encode(group: list[tuple[Any, dict[str, Any]]]) -> tuple[Any, dict[str, Any]]:
+                return encoder_cache.move(_encode_musegran_batch(group), "cpu")
+
+            def _musegran_release() -> None:
+                if config.trainer.offload_after_precompute:
+                    model.pretransform.cpu()
+                    model.conditioner.cpu()
+
+            cache = encoder_cache.EncoderCache(
+                config, groups, _musegran_encode, _musegran_release, log_event,
+                device=device, section=(_section(config).data_mode, float(_section(config).duration_seconds)),
+                rate=int(getattr(model, "sample_rate", 44100)), duration=float(_section(config).duration_seconds),
+            )
+
         log_event("info", "launch", "MuseGran LoRA training started.",
                   {"variant": _variant(config), "examples": len(examples), "optimizer_steps": total_steps})
         for epoch in range(1, int(config.trainer.epochs) + 1):
             losses = []
             for batch_index in range(batches):
                 batch = examples[batch_index * batch_size:(batch_index + 1) * batch_size]
-                values = torch.stack([item[0] for item in batch]).to(device)
-                with torch.no_grad():
-                    if _section(config).data_mode == "latent":
-                        latents = values
-                    else:
-                        latents = model.pretransform.encode(values)
-                        expected_frames = values.shape[-1] // model.pretransform.downsampling_ratio
-                        if (latents.ndim != 3 or latents.shape[1] != int(model.io_channels)
-                                or latents.shape[-1] != expected_frames):
-                            raise ConfigError(
-                                "MuseGran VAE returned an incompatible latent shape: "
-                                f"expected [batch, {model.io_channels}, {expected_frames}], got {tuple(latents.shape)}"
-                            )
-                    conditioning, _ = model.conditioner([item[1] for item in batch], device)
-                    inputs = model.get_conditioning_inputs(conditioning)
+                if cache is not None:
+                    latents, inputs = cache.get(batch_index, epoch - 1, batch_index)
+                else:
+                    latents, inputs = _encode_musegran_batch(batch)
                 noise = torch.randn_like(latents)
                 timestep = torch.rand(len(batch), device=device)
                 alpha = torch.cos(timestep * math.pi / 2).view(-1, 1, 1)
@@ -349,6 +376,8 @@ def train_musegran(config: Any, *, run_dir: Path, log_event: Any, update_metrics
                 _save_adapter(peft, Path(run_dir) / f"checkpoint-epoch-{epoch:04d}")
             log_event("info", "epoch", f"MuseGran epoch {epoch}/{config.trainer.epochs} completed.",
                       {"mean_loss": sum(losses) / len(losses), "optimizer_steps": step})
+        if cache is not None:
+            cache.finish()
         destination = _save_adapter(peft, Path(run_dir) / "final_adapter")
         log_event("info", "complete", "MuseGran LoRA training completed.", {"adapter": str(destination), "optimizer_steps": step})
 

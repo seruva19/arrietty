@@ -71,6 +71,7 @@ For backend context, see the [model summary](#backend-model-summary).
 | <code>runtime</code> | <code>runtime</code> | <code>runtime</code> | <code>false</code> | <code>&#91;&#34;runtime&#95;policy&#34;&#44;&#34;runtime&#95;modifier&#34;&#93;</code> | <code>&#91;&#34;midi&#95;ddsp&#34;&#93;</code> | — |
 | <code>block&#95;swap</code> | <code>block swap</code> | <code>block&#95;swap&#95;policy</code> | <code>false</code> | <code>&#91;&#34;block&#95;swap&#95;policy&#34;&#93;</code> | — | — |
 | <code>sweep</code> | <code>parameter sweep</code> | <code>sample&#95;plan</code> | <code>false</code> | — | — | <code>&#123;&#34;allowed&#95;source&#95;types&#34;&#58; &#91;&#34;parameter&#95;sweep&#34;&#93;&#125;</code> |
+| <code>search</code> | <code>inference search</code> | <code>inference&#95;search&#95;policy</code> | <code>false</code> | <code>&#91;&#34;inference&#95;search&#95;policy&#34;&#93;</code> | — | — |
 | <code>annotation</code> | <code>caption&#44; lyrics and manifest</code> | <code>music&#95;annotation</code> | <code>false</code> | <code>&#91;&#34;inference&#95;sink&#34;&#93;</code> | — | — |
 | <code>quantization</code> | <code>frozen quantization</code> | <code>quantization</code> | <code>false</code> | <code>&#91;&#34;quantization&#95;policy&#34;&#93;</code> | — | — |
 | <code>optimization</code> | <code>model optimization</code> | <code>optimization</code> | <code>false</code> | <code>&#91;&#34;optimization&#95;policy&#34;&#93;</code> | — | — |

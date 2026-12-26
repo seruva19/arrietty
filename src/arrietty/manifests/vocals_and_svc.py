@@ -1773,7 +1773,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('torch', 'torchaudio', 'safetensors', 'peft', 'transformers', 'tokenizers', 'huggingface_hub', 'librosa', 'soundfile', 'einops', 'einops_exts', 'x_transformers', 'ema_pytorch', 'hydra', 'omegaconf', 'torchdiffeq', 'alias_free_torch', 'dac', 'vector_quantize_pytorch', 'jieba', 'pypinyin', 'cn2an', 'inflect', 'unidecode', 'phonemizer', 'py3langid', 'onnxruntime', 'packaging'), 'full', 'conditional', ('CC BY 4.0 code and weights; the Stable Audio 2 VAE stays under the Stability AI Community License.', 'Training rows are solo vocals with lyric lines and onsets; the lyric front end needs the espeak-ng system library.')),
         vendor_contract=VendorContract('YingMusicSinger', ('src/YingMusicSinger/models/model.py', 'src/YingMusicSinger/infer/YingMusicSinger.py', 'src/YingMusicSinger/config/YingMusic_Singer.yaml')),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
+        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate'), precompute_vae_latents=True, precompute_conditioning_embeddings=True),
         config_spec=ConfigSpec(section='yingmusic_singer'),
     ),
     BackendManifest(
@@ -1848,7 +1848,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('torch', 'torchaudio', 'safetensors', 'peft', 'transformers', 'huggingface_hub', 'librosa', 'soundfile', 'einops', 'hydra', 'omegaconf', 'pretty_midi', 'dac', 'vector_quantize_pytorch', 'jieba', 'pypinyin', 'cn2an', 'inflect', 'phonemizer', 'py3langid', 'pyopenjtalk', 'pykakasi', 'onnxruntime', 'pyworld'), 'full', 'restricted', ("CC BY-NC 4.0 weights; the VAE is SongBloom's, whose licence allows academic use only.", 'Training rows are solo vocals with their lyrics; the lyric front end needs the espeak-ng system library.')),
         vendor_contract=VendorContract('YingMusicSingerV1', ('src/singer/model.py', 'src/singer/decoder/dit.py', 'src/singer/config/singer.yaml', 'src/singer/rmvpe/spec.py')),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
+        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate'), precompute_vae_latents=True, precompute_conditioning_embeddings=True),
         config_spec=ConfigSpec(section='yingmusic_singer_v1'),
     ),
     BackendManifest(

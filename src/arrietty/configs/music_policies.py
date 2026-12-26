@@ -10,8 +10,10 @@ from arrietty.configs.reward_validation import (
     AUDIOBOX_AXIS_REWARDS as AUDIOBOX_AXIS_REWARDS,
     AUDIOBOX_REWARDS as AUDIOBOX_REWARDS,
     DEFAULT_REWARDS as DEFAULT_REWARDS,
+    GRADED_MIR_REWARDS as GRADED_MIR_REWARDS,
     NEURAL_REWARDS as NEURAL_REWARDS,
     NON_COMMERCIAL as NON_COMMERCIAL,
+    VERIFIABLE_REWARDS as VERIFIABLE_REWARDS,
     VOCAL_REWARDS as VOCAL_REWARDS,
     reward_family as reward_family,
     validate_rewards as validate_rewards,
@@ -178,21 +180,49 @@ class PreferencePolicy:
     grpo_group_size: int = 4
     grpo_clip: float = 0.2
     grpo_kl_weight: float = 0.1
+    iterative_dpo_enabled: bool = False
+    iterative_dpo_rounds: int = 1
+    iterative_dpo_candidates_per_prompt: int = 4
+    iterative_dpo_min_margin: float = 0.05
+    dpo_beta: float = 0.1
+    kl_anchor_weight: float = 0.1
+    commercial_profile: bool = True
+    cache_reference_predictions: bool = True
 
     def __post_init__(self):
+        for flag_name in (
+            "preference_rl_enabled",
+            "iterative_dpo_enabled",
+            "commercial_profile",
+            "cache_reference_predictions",
+        ):
+            if type(getattr(self, flag_name)) is not bool:
+                raise ConfigError(f"{flag_name} must be a boolean")
         if (self.preference_source not in ("hybrid", "reviews", "auto")
-                or self.lm_preference_algo not in ("none", "simpo", "orpo", "kto", "tkto")
-                or self.dit_preference_algo not in ("none", "crpo", "spo", "flow_grpo")):
+                or self.lm_preference_algo not in ("none", "dpo", "simpo", "orpo", "kto", "tkto")
+                or self.dit_preference_algo not in ("none", "flow_dpo", "mr_flow_dpo", "crpo", "spo", "flow_grpo")):
             raise ConfigError("Invalid preference source or objective")
+        if self.iterative_dpo_enabled and not self.preference_rl_enabled:
+            raise ConfigError("iterative_dpo_enabled requires preference_rl_enabled=True")
         if self.preference_rl_enabled and self.lm_preference_algo == self.dit_preference_algo == "none":
             raise ConfigError("Select a preference objective")
-        if any(not math.isfinite(x) or x <= 0 for x in (
-            self.simpo_beta, self.kto_beta, self.crpo_beta, self.crpo_sft_weight, self.orpo_lambda
-        )) or not 0 <= self.simpo_gamma < math.inf:
+        if any(type(x) not in (int, float) or not math.isfinite(x) or x <= 0 for x in (
+            self.simpo_beta, self.kto_beta, self.crpo_beta, self.crpo_sft_weight, self.orpo_lambda, self.dpo_beta
+        )) or type(self.simpo_gamma) not in (int, float) or not 0 <= self.simpo_gamma < math.inf:
             raise ConfigError("Invalid preference loss weights")
+        if (type(self.kl_anchor_weight) not in (int, float) or not math.isfinite(self.kl_anchor_weight)
+                or self.kl_anchor_weight < 0
+                or type(self.iterative_dpo_min_margin) not in (int, float)
+                or not math.isfinite(self.iterative_dpo_min_margin) or self.iterative_dpo_min_margin < 0):
+            raise ConfigError("Invalid Iterative DPO margin or KL anchor weight")
+        if (type(self.iterative_dpo_rounds) is not int or self.iterative_dpo_rounds < 1
+                or type(self.iterative_dpo_candidates_per_prompt) is not int
+                or self.iterative_dpo_candidates_per_prompt < 2):
+            raise ConfigError("Invalid Iterative DPO round or candidate count")
         if (type(self.grpo_group_size) is not int or self.grpo_group_size < 2
-                or not math.isfinite(self.grpo_clip) or self.grpo_clip <= 0
-                or not math.isfinite(self.grpo_kl_weight) or self.grpo_kl_weight < 0):
+                or type(self.grpo_clip) not in (int, float) or not math.isfinite(self.grpo_clip) or self.grpo_clip <= 0
+                or type(self.grpo_kl_weight) not in (int, float) or not math.isfinite(self.grpo_kl_weight)
+                or self.grpo_kl_weight < 0):
             raise ConfigError("Invalid Flow-GRPO hyperparameters")
 
     def dataset(self, *, scorer=None, project_root=None, require_prompt=True):
@@ -207,7 +237,7 @@ class PreferencePolicy:
 
     def objective(self, target):
         from functools import partial
-        from arrietty.training import preference_losses as losses
+        from arrietty.training import iterative_dpo, preference_losses as losses
 
         if not self.preference_rl_enabled:
             return None
@@ -223,12 +253,35 @@ class PreferencePolicy:
                 clip=self.grpo_clip,
                 kl_weight=self.grpo_kl_weight,
             )
+        if name == "dpo":
+            return partial(
+                iterative_dpo.ar_preference_loss,
+                algo="dpo",
+                beta=self.dpo_beta,
+                kl_anchor_weight=self.kl_anchor_weight,
+            )
         if name == "simpo":
             return partial(losses.simpo_loss, beta=self.simpo_beta, gamma=self.simpo_gamma)
         if name == "orpo":
             return partial(losses.orpo_loss, lam=self.orpo_lambda)
         if name in ("kto", "tkto"):
             return partial(losses.kto_loss, beta=self.kto_beta)
+        if name == "flow_dpo":
+            return partial(
+                iterative_dpo.flow_dpo_loss,
+                beta=self.crpo_beta,
+                sft_weight=self.crpo_sft_weight,
+                kl_anchor_weight=self.kl_anchor_weight,
+            )
+        if name == "mr_flow_dpo":
+            return partial(
+                iterative_dpo.mr_flow_dpo_loss,
+                beta=self.crpo_beta,
+                sft_weight=self.crpo_sft_weight,
+                kl_anchor_weight=self.kl_anchor_weight,
+                min_reward_gap=self.iterative_dpo_min_margin,
+                commercial_profile=self.commercial_profile,
+            )
         function = losses.crpo_flow_dpo_loss if name == "crpo" else losses.spo_flow_loss
         return partial(function, beta=self.crpo_beta, sft_weight=self.crpo_sft_weight)
 

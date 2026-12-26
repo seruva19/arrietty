@@ -51,6 +51,7 @@ SHARED_NODE_TYPE_ORDER = [
     "sample_plan",
     "prompt_suite",
     "parameter_sweep",
+    "sequential_inference_search",
     "checkpoint_index",
     "metrics_timeline",
     "cross_run_comparison",

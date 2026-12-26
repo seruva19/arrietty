@@ -16,6 +16,7 @@ import torch
 import torch.nn.functional as F
 import torchaudio
 
+from arrietty.training import encoder_cache
 from arrietty.training.model_optimization import optimize_loaded_model
 from arrietty.config import ConfigError, RunConfig
 from arrietty.assets.musicon_gen import INFERENCE_REVISION, verify_musicon_gen_checkpoints
@@ -228,6 +229,29 @@ def train_musicon_gen_lora(
         global_step = 0
         sample_rate = int(musicgen.sample_rate)
         seconds = float(config.dataset.max_duration)
+        frame_rate = float(musicgen.compression_model.frame_rate)
+        cache = None
+        if encoder_cache.enabled(config):
+            def _mg_key(row: dict[str, str]) -> Any:
+                return encoder_cache.identity((Path(row["audio_path"]), sample_rate, seconds))
+
+            def _mg_encode(row: dict[str, str]) -> tuple[torch.Tensor, int]:
+                waveform, valid_samples = _load_audio(Path(row["audio_path"]), sample_rate=sample_rate, seconds=seconds)
+                with torch.no_grad():
+                    row_codes, scale = musicgen.compression_model.encode(waveform.unsqueeze(0).to(device))
+                    if scale is not None:
+                        raise ConfigError("MusiConGen does not support scaled EnCodec tokens")
+                return row_codes[0].detach().cpu(), int(valid_samples)
+
+            def _mg_release() -> None:
+                if config.trainer.offload_after_precompute and hasattr(musicgen.compression_model, "to"):
+                    musicgen.compression_model.to("cpu")
+
+            cache = encoder_cache.EncoderCache(
+                config, rows, _mg_encode, _mg_release, log_event,
+                device=device, section=(sample_rate, seconds), rate=sample_rate,
+                duration=seconds, key=_mg_key,
+            )
         log_event(
             "info",
             "model",
@@ -243,20 +267,28 @@ def train_musicon_gen_lora(
                 for start in range(0, len(rows), config.trainer.batch_size)
             ]
             for batch_index, batch in enumerate(batches):
-                loaded_audio = [
-                    _load_audio(Path(row["audio_path"]), sample_rate=sample_rate, seconds=seconds) for row in batch
-                ]
-                audio = torch.stack([waveform for waveform, _valid_samples in loaded_audio]).to(device)
-                with torch.no_grad():
-                    codes, scale = musicgen.compression_model.encode(audio)
-                    if scale is not None:
-                        raise ConfigError("MusiConGen does not support scaled EnCodec tokens")
-                    attrs = _attributes(config, batch, conditioners, seconds=seconds)
-                frame_rate = float(musicgen.compression_model.frame_rate)
+                if cache is not None:
+                    batch_start = batch_index * config.trainer.batch_size
+                    cached_items = [cache.get(batch_start + offset, epoch, batch_index) for offset in range(len(batch))]
+                    codes = torch.stack([item[0] for item in cached_items]).to(device)
+                    sample_counts = [int(item[1]) for item in cached_items]
+                    with torch.no_grad():
+                        attrs = _attributes(config, batch, conditioners, seconds=seconds)
+                else:
+                    loaded_audio = [
+                        _load_audio(Path(row["audio_path"]), sample_rate=sample_rate, seconds=seconds) for row in batch
+                    ]
+                    audio = torch.stack([waveform for waveform, _valid_samples in loaded_audio]).to(device)
+                    with torch.no_grad():
+                        codes, scale = musicgen.compression_model.encode(audio)
+                        if scale is not None:
+                            raise ConfigError("MusiConGen does not support scaled EnCodec tokens")
+                        attrs = _attributes(config, batch, conditioners, seconds=seconds)
+                    sample_counts = [samples for _, samples in loaded_audio]
                 valid_frames = torch.tensor(
                     [
                         max(1, min(codes.shape[-1], math.ceil(samples / sample_rate * frame_rate)))
-                        for _, samples in loaded_audio
+                        for samples in sample_counts
                     ],
                     device=codes.device,
                 )
@@ -300,6 +332,8 @@ def train_musicon_gen_lora(
                     alpha=config.lora.alpha,
                     base_revision=INFERENCE_REVISION,
                 )
+        if cache is not None:
+            cache.finish()
         final_dir = save_musicon_gen_adapter(
             lm,
             run_dir / "final_adapter",

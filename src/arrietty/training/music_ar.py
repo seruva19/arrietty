@@ -149,11 +149,23 @@ def records(config):
     if config.lora.bias != "none":
         raise ConfigError("LM preferences require a frozen base with lora.bias=none")
     scorer = (getattr(config, "reward_scorer", None) or RewardPolicy()).scorer()
-    reviews = policy.dataset(scorer=scorer)
+    try:
+        reviews = policy.dataset(scorer=scorer)
+    finally:
+        del scorer
+        if getattr(getattr(config, "trainer", None), "iterative_dpo_phase_isolation", True):
+            import gc
+            gc.collect()
+            try:
+                import torch
+                if torch.cuda.is_initialized():
+                    torch.cuda.empty_cache()
+            except ImportError:
+                pass
     if not reviews:
         raise ConfigError("No matching LM preference records")
-    if policy.lm_preference_algo in ("simpo", "orpo") and any(hasattr(r, "audio") for r in reviews):
-        raise ConfigError("SimPO and ORPO require chosen and rejected audio")
+    if policy.lm_preference_algo in ("dpo", "simpo", "orpo") and any(hasattr(r, "audio") for r in reviews):
+        raise ConfigError("DPO, SimPO and ORPO require chosen and rejected audio")
     return reviews
 
 
@@ -234,6 +246,14 @@ class Preferences:
     def __init__(self, config, model):
         self.model = model
         self.policy = config.preference_rl if preference_training(config) else None
+        self._ref_cache: dict[str, object] = {}
+        self._cache_enabled = bool(self.policy and getattr(self.policy, "cache_reference_predictions", False))
+        self._cache_dir = getattr(getattr(config, "trainer", None), "iterative_dpo_cache_dir", None)
+        if self._cache_enabled and self._cache_dir is not None:
+            import torch
+            cache_file = Path(self._cache_dir) / "ar_reference_logps.pt"
+            if cache_file.is_file():
+                self._ref_cache = dict(torch.load(cache_file, map_location="cpu", weights_only=True))
         if self.policy:
             from arrietty.training.preference_losses import _KTOBaseline
 
@@ -241,17 +261,44 @@ class Preferences:
             if self.policy.lm_preference_algo in ("kto", "tkto"):
                 self.baseline = _KTOBaseline()
 
+    def _row_cache_key(self, record, slot_idx: int) -> str:
+        rec_key = (
+            str(getattr(record, "audio", ""))
+            or f"{getattr(record, 'chosen_audio', '')}|{getattr(record, 'rejected_audio', '')}"
+            or repr(id(record))
+        )
+        return f"{rec_key}#{slot_idx}"
+
+    def _persist_ref_cache(self) -> None:
+        if self._cache_enabled and self._cache_dir is not None:
+            import torch
+            cache_dir = Path(self._cache_dir)
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            torch.save(self._ref_cache, cache_dir / "ar_reference_logps.pt")
+
     def example(self, item, predict):
         if not self.policy:
             return predict(item)
         record, rows = item
-        if self.policy.lm_preference_algo in ("kto", "tkto"):
+        if self.policy.lm_preference_algo in ("dpo", "kto", "tkto"):
             # Replay a single candidate at a time. Adapter dropout changes the next RNG position.
             reference, scores = [], []
-            for row in rows:
-                with _reference(self.model):
-                    reference.append(predict(row).detach().flatten())
-                scores.append(predict(row))
+            cache_dirty = False
+            for slot_idx, row in enumerate(rows):
+                key = self._row_cache_key(record, slot_idx)
+                if self._cache_enabled and key in self._ref_cache:
+                    cached_ref = self._ref_cache[key]
+                else:
+                    with _reference(self.model):
+                        cached_ref = predict(row).detach().flatten()
+                    if self._cache_enabled:
+                        self._ref_cache[key] = cached_ref.cpu()
+                        cache_dirty = True
+                scores_val = predict(row)
+                reference.append(cached_ref.to(scores_val.device))
+                scores.append(scores_val)
+            if cache_dirty:
+                self._persist_ref_cache()
             return self.batch([record], lambda: scores, reference=reference)
         return self.batch([record], lambda: [predict(row) for row in rows])
 
@@ -260,18 +307,21 @@ class Preferences:
 
         algo = self.policy.lm_preference_algo
         binary = algo in ("kto", "tkto")
-        if binary and reference is None:
+        needs_ref = binary or algo == "dpo"
+        if needs_ref and reference is None:
             with _reference(self.model):
                 reference = [x.detach().flatten() for x in predict()]
         scores = [x.float().flatten() for x in predict()]
         if any(not x.numel() for x in scores):
             raise ConfigError("No supervised completion tokens")
-        if binary:
+        if needs_ref:
             if [x.shape for x in scores] != [x.shape for x in reference]:
                 raise ConfigError("Frozen reference token counts differ")
+        if binary:
             scores = [x - y for x, y in zip(scores, reference)]
         terms = []
-        for record, values in grouped(reviews, scores):
+        ref_groups = grouped(reviews, reference) if algo == "dpo" else None
+        for idx, (record, values) in enumerate(grouped(reviews, scores)):
             if binary:
                 flags = [record.is_desirable] if hasattr(record, "audio") else [True, False]
                 lengths = [x.numel() for x in values]
@@ -286,6 +336,18 @@ class Preferences:
                     ], batch_first=True)
                 loss = self.objective(torch.nn.utils.rnn.pad_sequence(values, batch_first=True),
                                       lengths, flags, token_mask=mask, running_baseline=self.baseline)
+            elif algo == "dpo":
+                assert ref_groups is not None
+                win, lose = values
+                ref_win, ref_lose = ref_groups[idx][1]
+                loss = self.objective(
+                    win.sum(),
+                    lose.sum(),
+                    ref_chosen_logps=ref_win.sum(),
+                    ref_rejected_logps=ref_lose.sum(),
+                    chosen_lengths=win.numel(),
+                    rejected_lengths=lose.numel(),
+                )
             else:
                 win, lose = values
                 loss = self.objective(win.sum(), lose.sum(), win.numel(), lose.numel())

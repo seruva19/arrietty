@@ -149,6 +149,15 @@ def load_predictor(name, package, device, *, allow_non_commercial=False):
             return _wer(lyrics, " ".join(s.text for s in segments))
 
         return transcribe
+    if name == "vocal_per":
+        model = module.WhisperModel("small", device=device, compute_type="int8")
+
+        def transcribe_for_per(x, _lyrics=""):
+            mono = F.avg_pool1d(x.mean(0)[None, None], 3).flatten().numpy()
+            segments, _ = model.transcribe(mono)
+            return " ".join(s.text for s in segments)
+
+        return transcribe_for_per
     if name == "muq_mulan":
         model = module.MuQMuLan.from_pretrained("OpenMuQ/MuQ-MuLan-large").float().eval().to(device)
 

@@ -41,8 +41,8 @@ _OPTIONS = {
     "multilora_merge_method": ["linear", "slerp", "ties", "dare", "svd_orthogonal"],
     "multilora_export_format": ["arrietty", "comfyui_acestep", "kohya_lora"],
     "preference_source": ["hybrid", "auto", "reviews"],
-    "lm_preference_algo": ["none", "simpo", "orpo", "kto", "tkto"],
-    "dit_preference_algo": ["none", "crpo", "spo", "flow_grpo"],
+    "lm_preference_algo": ["none", "dpo", "simpo", "orpo", "kto", "tkto"],
+    "dit_preference_algo": ["none", "flow_dpo", "mr_flow_dpo", "crpo", "spo", "flow_grpo"],
 }
 _MUSIC_NODES = {
     "music_flow": ("Music Flow", "Select timestep sampling, loss weights, metrics and projected guidance."),
@@ -76,6 +76,14 @@ _LABELS = {
     "kto_beta": "KTO beta",
     "crpo_beta": "CRPO beta",
     "crpo_sft_weight": "CRPO supervised loss weight",
+    "iterative_dpo_enabled": "Enable Iterative Multi-Reward DPO",
+    "iterative_dpo_rounds": "Iterative DPO rounds",
+    "iterative_dpo_candidates_per_prompt": "Iterative DPO candidates per prompt",
+    "iterative_dpo_min_margin": "Iterative DPO minimum margin",
+    "dpo_beta": "DPO beta",
+    "kl_anchor_weight": "KL anchor weight",
+    "commercial_profile": "Commercial license firewall",
+    "cache_reference_predictions": "Cache reference predictions",
     "use_rslora": "Use rank-stabilized LoRA",
     "init_mode": "Initialization",
     "block_scope": "B-LoRA block scope",
@@ -97,7 +105,14 @@ def _field(key, label, default, section):
     elif isinstance(default, bool):
         field.update(kind="boolean")
     else:
-        field.update(kind="number", step=1 if key == "repa_grad_cos_every" else 0.01)
+        int_keys = {
+            "repa_grad_cos_every",
+            "num_timestep_buckets",
+            "grpo_group_size",
+            "iterative_dpo_rounds",
+            "iterative_dpo_candidates_per_prompt",
+        }
+        field.update(kind="number", step=1 if key in int_keys else 0.01)
     if key == "audiobox_chunk_seconds":
         field["min"] = 0
     return field

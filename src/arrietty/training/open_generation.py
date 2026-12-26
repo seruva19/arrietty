@@ -204,7 +204,7 @@ def _render_cache(config, manifest, scratch, log_event, pairs=None):
         with manifest.open(encoding="utf-8-sig", newline="") as stream:
             for row in csv.DictReader(stream):
                 source = settings.source_audio
-                if config.trainer.backend == "melodyflow" and (name := (row.get("source_audio_path") or "").strip()):
+                if config.trainer.backend in {"melodyflow", "audio_omni", "open_qwen_music", "musicgen_stem", "stage"} and (name := (row.get("source_audio_path") or "").strip()):
                     source = manifest.parent / name
                 current = replace(settings, source_audio=source,
                                   prompt=(row.get("caption") or "").strip() or settings.prompt,
@@ -247,7 +247,10 @@ def train_open_generation(config, *, run_dir, log_event, update_metrics):
 
         return train(config, run_dir, log_event, update_metrics)
     manifest = _input(config.dataset.manifest_csv, "training CSV")
-    if config.trainer.backend in {"auffusion", "stable_audio_open_small", "melodyflow"} and encoder_cache.enabled(config):
+    if config.trainer.backend in {
+        "auffusion", "stable_audio_open_small", "melodyflow",
+        "open_qwen_music", "openbeats1", "musicgen_stem", "stage",
+    } and encoder_cache.enabled(config):
         cache = _render_cache(config, manifest, run_dir, log_event)
 
         def variants(epoch):

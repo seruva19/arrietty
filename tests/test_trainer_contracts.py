@@ -258,7 +258,7 @@ def test_precompute_cohort():
     cohort = [m for m in BACKEND_MANIFESTS.values()
               if m.card["task"]["group"] in {"Music & Song Generation", "Sound Effects & Foley"}]
     assert len(cohort) == 69
-    assert sum(any(_flags(m)) for m in cohort) == 38
+    assert sum(any(_flags(m)) for m in cohort) == 48
 
 
 def test_cache_config(tmp_path):

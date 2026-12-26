@@ -1734,12 +1734,26 @@ class TrainerManager:
                             audio_roots.append(config.deepafx_st.output_path)
                         if config.trainer.backend == "tria" and config.tria.output_wav is not None:
                             audio_roots.append(config.tria.output_wav)
+                    mir_gate_kwargs = (
+                        {
+                            "verifiable_mir_enabled": True,
+                            "max_true_peak_dbtp": config.quality.audio_max_true_peak_dbtp,
+                            "min_phase_corr": config.quality.audio_min_phase_corr,
+                            "target_lufs": config.quality.audio_target_lufs,
+                            "max_vocal_per": config.quality.audio_max_vocal_per,
+                            "vocal_per_provenance": config.quality.audio_vocal_per_provenance,
+                            "lyrics": getattr(config.eval, "lyrics", ""),
+                        }
+                        if getattr(config.quality, "audio_verifiable_mir_enabled", False)
+                        else {}
+                    )
                     audio_report = inspect_audio_paths(
                         audio_roots,
                         minimum_seconds=config.quality.audio_minimum_seconds,
                         minimum_rms=config.quality.audio_minimum_rms,
                         maximum_peak=config.quality.audio_maximum_peak,
                         run_root=record.output_dir if config.trainer.backend == "lada_band" else None,
+                        **mir_gate_kwargs,
                     )
                     write_json(record.output_dir / "audio.validation.json", audio_report)
                     if config.quality.audio_fail_run and not audio_report["ok"]:

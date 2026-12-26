@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import math
 from pathlib import Path
 from typing import Any
 
@@ -458,6 +459,7 @@ class RunConfig:
             self._validate_generate(deferred_audio_input=deferred_audio_input)
             return
         self._validate_train()
+        self._validate_inference_search()
 
     def _skip_unsupported_optimizations(self) -> None:
         """Resolve explicitly non-strict optional controls before backend checks.
@@ -525,14 +527,26 @@ class RunConfig:
                     if base is None:
                         raise ConfigError("Relative PromptSuite reference_audio requires prompt_suite_base_dir")
                     reference = base / reference
+            case_steps = case.steps if case.steps is not None else self.eval.steps
+            effective_search_budget = (
+                self.eval.search_total_nfe_budget
+                if self.eval.search_total_nfe_budget > 0 or self.eval.search_mode == "none"
+                else case_steps * self.eval.candidate_count
+            )
             checked_eval = replace(
                 self.eval, prompt_suite=None, prompt_suite_base_dir=None,
                 prompt_id=case.case_id, style_prompt=case.style_prompt, lyrics=case.lyrics,
                 reference_audio=reference, seed=case.seed,
                 duration_seconds=case.duration_seconds if case.duration_seconds is not None else self.eval.duration_seconds,
-                steps=case.steps if case.steps is not None else self.eval.steps,
+                steps=case_steps,
                 cfg_strength=case.cfg_strength if case.cfg_strength is not None else self.eval.cfg_strength,
                 candidate_count=1, seeds_per_prompt=1,
+                search_mode=self.eval.search_mode,
+                search_candidates=self.eval.search_candidates,
+                search_total_nfe_budget=effective_search_budget,
+                search_step_scale=self.eval.search_step_scale,
+                search_proposal_mode=self.eval.search_proposal_mode,
+                search_verifier_fallback=self.eval.search_verifier_fallback,
             )
             replace(self, eval=checked_eval).validate()
 
@@ -591,6 +605,39 @@ class RunConfig:
             raise ConfigError("eval.candidate_count must be between 1 and 16")
         if not 1 <= self.eval.seeds_per_prompt <= 16:
             raise ConfigError("eval.seeds_per_prompt must be between 1 and 16")
+        self._validate_inference_search()
+
+    def _validate_inference_search(self) -> None:
+        if self.eval.search_mode not in {"none", "sequential_best_of_n", "zero_order"}:
+            raise ConfigError(f"Unsupported eval.search_mode: {self.eval.search_mode}")
+        if self.eval.search_proposal_mode not in {"variance_preserving", "slerp", "antithetic"}:
+            raise ConfigError(f"Unsupported eval.search_proposal_mode: {self.eval.search_proposal_mode}")
+        if type(self.eval.search_candidates) is not int or not 1 <= self.eval.search_candidates <= 64:
+            raise ConfigError("eval.search_candidates must be between 1 and 64")
+        if type(self.eval.search_total_nfe_budget) is not int or self.eval.search_total_nfe_budget < 0:
+            raise ConfigError("eval.search_total_nfe_budget must be >= 0")
+        raw_scale = self.eval.search_step_scale
+        if type(raw_scale) is bool or not isinstance(raw_scale, (int, float)):
+            raise ConfigError("eval.search_step_scale must be in (0.0, 1.0]")
+        try:
+            scale_val = float(raw_scale)
+        except OverflowError as exc:
+            raise ConfigError("eval.search_step_scale must be in (0.0, 1.0]") from exc
+        if not math.isfinite(scale_val) or not (0.0 < scale_val <= 1.0):
+            raise ConfigError("eval.search_step_scale must be in (0.0, 1.0]")
+        if type(self.eval.search_verifier_fallback) is not bool:
+            raise ConfigError("eval.search_verifier_fallback must be a boolean")
+        if self.eval.search_mode != "none":
+            effective_budget = (
+                self.eval.search_total_nfe_budget
+                if self.eval.search_total_nfe_budget > 0
+                else self.eval.steps * self.eval.candidate_count
+            )
+            if effective_budget < self.eval.search_candidates:
+                raise ConfigError(
+                    f"eval.search_total_nfe_budget ({effective_budget}) must be >= "
+                    f"eval.search_candidates ({self.eval.search_candidates})"
+                )
 
     def _validate_generation_adapter_policy(self, adapter_policy: str) -> None:
         """Validate only the adapter/base choice; backend input checks follow it."""
@@ -632,6 +679,21 @@ class RunConfig:
         if (self.preference_rl and self.preference_rl.preference_rl_enabled
                 and backend not in AR_BACKENDS | flow | VENDOR_BRIDGES | {"acemusic_flash"}):
             raise ConfigError(f"{backend} does not support preference_rl")
+        if self.preference_rl is not None and (
+            self.preference_rl.preference_rl_enabled or self.preference_rl.iterative_dpo_enabled
+        ):
+            from arrietty.configs.reward_validation import validate_iterative_dpo_policy_pair
+
+            validate_iterative_dpo_policy_pair(self.preference_rl, self.reward_scorer)
+            if (
+                self.preference_rl.iterative_dpo_enabled
+                and self.preference_rl.iterative_dpo_rounds > 1
+                and backend != "acemusic_flash"
+            ):
+                raise ConfigError(
+                    f"{backend} offline preference trainer supports iterative_dpo_rounds=1; "
+                    "multi-round online rollouts require acemusic_flash or IterativeDpoEngine.run_round"
+                )
         if backend == "tango2" and self.audio_diffusion.objective == "dpo" and preference_training(self):
             raise ConfigError("Tango2 legacy dpo conflicts with shared preference training")
         if (backend in VOCAL_BACKENDS and self.multilora_stack and self.multilora_stack.multilora_export_path

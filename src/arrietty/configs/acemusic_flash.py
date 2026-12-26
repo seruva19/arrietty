@@ -223,14 +223,22 @@ class AceMusicFlashConfig:
     preference_source: str = _option("hybrid", "Preferences", "Preference source", choices=["auto", "reviews", "hybrid"])
     preference_dataset_path: Path | None = _option(None, "Preferences", "Preference JSONL path")
     reviews_dir: Path | None = _option(None, "Preferences", "Studio review directory")
-    lm_preference_algo: str = _option("simpo", "Preferences", "LM preference loss", choices=["none", "simpo", "orpo", "kto", "tkto"])
-    dit_preference_algo: str = _option("crpo", "Preferences", "DiT preference loss", choices=["none", "crpo", "spo", "flow_grpo"])
+    lm_preference_algo: str = _option("simpo", "Preferences", "LM preference loss", choices=["none", "dpo", "simpo", "orpo", "kto", "tkto"])
+    dit_preference_algo: str = _option("crpo", "Preferences", "DiT preference loss", choices=["none", "flow_dpo", "mr_flow_dpo", "crpo", "spo", "flow_grpo"])
     simpo_beta: float = _option(2.0, "Preferences", "SimPO beta", minimum=1e-8)
     simpo_gamma: float = _option(1.0, "Preferences", "SimPO margin", minimum=0)
     orpo_lambda: float = _option(0.1, "Preferences", "ORPO weight", minimum=0)
     kto_beta: float = _option(0.1, "Preferences", "KTO beta", minimum=1e-8)
     crpo_beta: float = _option(500.0, "Preferences", "Flow preference beta", minimum=1e-8)
     crpo_sft_weight: float = _option(0.25, "Preferences", "Chosen flow matching weight", minimum=1e-8)
+    dpo_beta: float = _option(0.1, "Preferences", "DPO beta", minimum=1e-8)
+    kl_anchor_weight: float = _option(0.1, "Preferences", "KL anchor weight", minimum=0)
+    iterative_dpo_enabled: bool = _option(False, "Preferences", "Enable Iterative DPO")
+    iterative_dpo_rounds: int = _option(1, "Preferences", "Iterative DPO rounds", minimum=1)
+    iterative_dpo_candidates_per_prompt: int = _option(4, "Preferences", "Iterative DPO candidates per prompt", minimum=2)
+    iterative_dpo_min_margin: float = _option(0.05, "Preferences", "Iterative DPO minimum margin", minimum=0)
+    commercial_profile: bool = _option(True, "Preferences", "Commercial license firewall")
+    cache_reference_predictions: bool = _option(True, "Preferences", "Cache reference predictions")
     human_pair_weight: float = _option(2.0, "Preferences", "Human pair weight", minimum=1e-8)
     preference_min_margin: float = _option(0.05, "Preferences", "Minimum reward gap", minimum=0)
     auto_candidates_per_prompt: int = _option(4, "Preferences", "Candidates per prompt", minimum=2)
@@ -370,7 +378,12 @@ def _validate_options(section):
         if getattr(section, name) <= 0:
             raise ConfigError(f"acemusic_flash.{name} must be positive")
     validate_rewards(section)
+    if section.iterative_dpo_enabled and not section.preference_rl_enabled:
+        raise ConfigError("acemusic_flash.iterative_dpo_enabled requires preference_rl_enabled=True")
     if section.preference_rl_enabled:
+        from arrietty.training.iterative_dpo import validate_iterative_dpo_policy_pair
+
+        validate_iterative_dpo_policy_pair(section, section)
         if section.dataset_prep_enabled and (section.preference_dataset_path or section.reviews_dir):
             raise ConfigError(
                 "dataset_prep_enabled cannot be combined with preference_dataset_path or reviews_dir. "

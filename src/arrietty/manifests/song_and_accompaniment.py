@@ -401,7 +401,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('torch', 'torchaudio', 'safetensors', 'librosa', 'pyworld', 'einops', 'scipy', 'soundfile'), 'full', 'eligible', ('CC BY 4.0 weights and MIT code; attribute the AnyAccomp authors.', 'Training needs time-aligned stem pairs: a vocal or solo-instrument stem and its accompaniment.')),
         vendor_contract=VendorContract('AnyAccomp', ('anyaccomp/fmt_model.py', 'models/codec/coco/rep_coco_model.py', 'config/flow_matching.json')),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('generate',), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
+        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('generate',), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate'), precompute_vae_latents=True, precompute_conditioning_embeddings=True),
         config_spec=ConfigSpec(section='anyaccomp'),
     ),
     BackendManifest(
@@ -945,7 +945,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('torch', 'torchaudio', 'transformers', 'peft', 'encodec', 'vector_quantize_pytorch', 'scikit-learn', 'joblib', 'torchlibrosa'), 'full', 'restricted', ('Code and weights are Apache-2.0, but MERT-v0 (CC-BY-NC-4.0) is required at inference and training.', 'The k-means pickle is opened once, after digest verification, and kept as a centroid tensor.', 'Vendored code imports generic top-level names (models, utils, hook, clap_module); they are isolated per run.')),
         vendor_contract=VendorContract('Llambada', ('models/Llambada/builder.py', 'models/base/tokenizers/laion_clap/clap_module/__init__.py')),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
+        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate'), precompute_vae_latents=True, precompute_conditioning_embeddings=True),
         config_spec=ConfigSpec(section='llambada'),
     ),
     BackendManifest(
@@ -2123,7 +2123,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('numpy', 'soundfile', 'mido', 'torch'), 'full-if-assets', 'restricted', ('Requires OpenModel-Labs/OpenBeats-1 local weights and checkout.',)),
         vendor_contract=VendorContract('OpenBeats-1'),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_fp8_scaled=True, frozen_quantization_modes=('generate',), phase_cpu_offload_modes=('generate',)),
+        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_fp8_scaled=True, frozen_quantization_modes=('generate',), phase_cpu_offload_modes=('generate',), precompute_conditioning_embeddings=True),
         config_spec=ConfigSpec(section='audio_midi'),
     ),
 )

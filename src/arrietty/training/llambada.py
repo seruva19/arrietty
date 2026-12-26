@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from arrietty.config import ConfigError, RunConfig
+from arrietty.training import encoder_cache
 from arrietty.training.model_optimization import freeze_loaded_model, optimize_loaded_model
 from arrietty.configs.llambada import COARSE_HZ, ENCODEC_SAMPLE_RATE, NUM_COARSE_QUANTIZERS, SEMANTIC_HZ
 from arrietty.assets.llambada import roberta_dir
@@ -97,11 +98,37 @@ def train_llambada_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, u
 
     with vendor_context(vendor_root(config), roberta_dir(config.trainer.checkpoints_dir)) as upstream:
         tokenizers = build_tokenizers(upstream, config, device)
-        corpus = [tokenize_pair(tokenizers, pair, section.clap_source, section.window_seconds, device) for pair in pairs]
-        for module in (tokenizers.wav2vec, tokenizers.codec):
-            module.to("cpu")
-        if device.type == "cuda":
-            torch.cuda.empty_cache()
+        cache = None
+        if encoder_cache.enabled(config):
+            def _llambada_key(pair: dict[str, Any]) -> Any:
+                return encoder_cache.identity((
+                    pair["vocal"], pair["accompaniment"], pair.get("caption", ""),
+                    section.clap_source, section.window_seconds,
+                ))
+
+            def _llambada_encode(pair: dict[str, Any]) -> dict[str, Any]:
+                return tokenize_pair(tokenizers, pair, section.clap_source, section.window_seconds, device)
+
+            def _llambada_release() -> None:
+                for module in (tokenizers.wav2vec, tokenizers.codec):
+                    module.to("cpu")
+                if hasattr(tokenizers.clap, "to"):
+                    tokenizers.clap.to("cpu")
+                if device.type == "cuda":
+                    torch.cuda.empty_cache()
+
+            cache = encoder_cache.EncoderCache(
+                config, pairs, _llambada_encode, _llambada_release, log_event,
+                device=device, section=(section.clap_source, float(section.window_seconds)),
+                rate=ENCODEC_SAMPLE_RATE, duration=float(section.window_seconds), key=_llambada_key,
+            )
+            corpus = [cache.get(i, 0) for i in range(len(pairs))]
+        else:
+            corpus = [tokenize_pair(tokenizers, pair, section.clap_source, section.window_seconds, device) for pair in pairs]
+            for module in (tokenizers.wav2vec, tokenizers.codec):
+                module.to("cpu")
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
 
         transformer = build_transformer(upstream, config, section.stage)
         lora = inject_lora(config, transformer)
@@ -133,8 +160,9 @@ def train_llambada_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, u
                 losses: list[float] = []
                 optimizer.zero_grad(set_to_none=True)
                 for position, index in enumerate(order):
+                    item = cache.get(index, epoch - 1, position) if cache is not None else corpus[index]
                     with autocast:
-                        loss, _, _ = stage.base_transformer(all_token_ids=stage_sequences(section.stage, corpus[index], device), return_loss=True)
+                        loss, _, _ = stage.base_transformer(all_token_ids=stage_sequences(section.stage, item, device), return_loss=True)
                     if not torch.isfinite(loss):
                         raise ConfigError(f"Llambada loss is not finite at epoch {epoch}")
                     (loss / accumulation).backward()
@@ -147,6 +175,8 @@ def train_llambada_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, u
                         update_metrics(step, total, {"loss": losses[-1], "epoch": float(epoch)})
                 mean = sum(losses) / len(losses)
                 log_event("info", "epoch", f"Llambada epoch {epoch}/{config.trainer.epochs}: loss={mean:.6f}", {"loss": mean})
+            if cache is not None:
+                cache.finish()
 
         final = run_dir / "final_adapter"
         save_adapter(transformer, lora, final, {

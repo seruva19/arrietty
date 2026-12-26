@@ -125,9 +125,15 @@ def _token_logps(model, tokenizer, sequence, device):
 class _PreferenceBatches:
     """Keep the offsets of each decision intact through tokenization, caching and shuffling."""
 
-    def __init__(self, records, manifest, scorer, *, grpo=False):
+    def __init__(self, records, manifest, scorer, *, grpo=False, cache_dir=None):
         self.records, self.scorer = records, scorer
         self.kto_baseline = _KTOBaseline()
+        self._lm_ref_cache: dict[str, torch.Tensor] = {}
+        self._cache_dir = Path(cache_dir) if cache_dir is not None else None
+        if self._cache_dir is not None and (self._cache_dir / "acemusic_lm_ref.pt").is_file():
+            self._lm_ref_cache = dict(
+                torch.load(self._cache_dir / "acemusic_lm_ref.pt", map_location="cpu", weights_only=True)
+            )
         by_path = {r.audio_path: r for r in manifest}
         self.rows, self.spans = [], []
         for record in records:
@@ -149,10 +155,45 @@ class _PreferenceBatches:
             raise ConfigError("Preference encoding dropped a candidate")
         return [(record, encoded[span]) for record, span in zip(self.records, self.spans)]
 
+    def _cached_token_logps(self, model, tokenizer, seq, device, section, key: str):
+        use_cache = bool(getattr(section, "cache_reference_predictions", False))
+        if use_cache and key in self._lm_ref_cache:
+            return self._lm_ref_cache[key].to(device)
+        with torch.no_grad(), adapters_disabled(model):
+            ref = _token_logps(model, tokenizer, seq, device).detach()
+        if use_cache:
+            self._lm_ref_cache[key] = ref.cpu()
+            if self._cache_dir is not None:
+                self._cache_dir.mkdir(parents=True, exist_ok=True)
+                torch.save(self._lm_ref_cache, self._cache_dir / "acemusic_lm_ref.pt")
+        return ref
+
     def lm_loss(self, model, tokenizer, batch, device, section):
         algo = section.lm_preference_algo
         terms, ratios, lengths, desirable, weights = [], [], [], [], []
-        for record, sequences in batch:
+        for rec_idx, (record, sequences) in enumerate(batch):
+            rec_tag = f"{getattr(record, 'chosen_audio', '')}|{getattr(record, 'rejected_audio', '')}|{getattr(record, 'audio', '')}|{rec_idx}"
+            if algo == "dpo":
+                from arrietty.training.iterative_dpo import ar_preference_loss
+
+                rw, rl = [
+                    self._cached_token_logps(model, tokenizer, seq, device, section, f"{rec_tag}#{slot}")
+                    for slot, seq in enumerate(sequences)
+                ]
+                w, l = [_token_logps(model, tokenizer, seq, device) for seq in sequences]
+                loss = ar_preference_loss(
+                    w.sum(),
+                    l.sum(),
+                    ref_chosen_logps=rw.sum(),
+                    ref_rejected_logps=rl.sum(),
+                    chosen_lengths=len(w),
+                    rejected_lengths=len(l),
+                    algo="dpo",
+                    beta=section.dpo_beta,
+                    kl_anchor_weight=section.kl_anchor_weight,
+                )
+                terms.append(record.weight * loss)
+                continue
             if algo in ("simpo", "orpo"):
                 w, l = [_token_logps(model, tokenizer, seq, device) for seq in sequences]
                 args = w.sum(), l.sum(), len(w), len(l)
@@ -164,8 +205,7 @@ class _PreferenceBatches:
                 terms.append(record.weight * loss)
                 continue
             for i, seq in enumerate(sequences):
-                with torch.no_grad(), adapters_disabled(model):
-                    base = _token_logps(model, tokenizer, seq, device).detach()
+                base = self._cached_token_logps(model, tokenizer, seq, device, section, f"{rec_tag}#kto{i}")
                 ratio = _token_logps(model, tokenizer, seq, device) - base
                 if algo == "tkto" and record.token_mask is not None:
                     with _record_errors(record.source_location or "TKTO record"):
@@ -252,6 +292,58 @@ class _PreferenceBatches:
             mask_w=masks[0],
             mask_l=masks[1],
         )
+        if section.dit_preference_algo in ("flow_dpo", "mr_flow_dpo"):
+            from arrietty.training.iterative_dpo import flow_dpo_loss, mr_flow_dpo_loss
+
+            pred_w, ref_w, targ_w, pred_l, ref_l, targ_l = args
+            kl_w = section.kl_anchor_weight if section.kl_anchor_weight else section.anchor_alpha
+            min_margin = float(getattr(section, "iterative_dpo_min_margin", 0.0) or 0.0)
+            if section.dit_preference_algo == "mr_flow_dpo":
+                meta = getattr(record, "metadata", None) or {}
+                raw_cw = meta.get("chosen_rewards")
+                raw_rw = meta.get("rejected_rewards")
+                if isinstance(raw_cw, dict) and isinstance(raw_rw, dict) and raw_cw and raw_cw.keys() == raw_rw.keys():
+                    chosen_rw = {str(k): [float(v)] for k, v in raw_cw.items()}
+                    rejected_rw = {str(k): [float(v)] for k, v in raw_rw.items()}
+                elif getattr(record, "chosen_score", None) is not None and getattr(record, "rejected_score", None) is not None:
+                    chosen_rw = [float(record.chosen_score)]
+                    rejected_rw = [float(record.rejected_score)]
+                else:
+                    chosen_rw = None
+                    rejected_rw = None
+                return record.weight * mr_flow_dpo_loss(
+                    pred_w,
+                    pred_l,
+                    targ_w,
+                    targ_l,
+                    v_ref_chosen=ref_w,
+                    v_ref_rejected=ref_l,
+                    chosen_rewards=chosen_rw,
+                    rejected_rewards=rejected_rw,
+                    min_reward_gap=min_margin,
+                    margin=min_margin,
+                    commercial_profile=bool(getattr(section, "commercial_profile", True)),
+                    allow_non_commercial_rewards=bool(getattr(section, "allow_non_commercial_rewards", False)),
+                    mask_chosen=masks[0],
+                    mask_rejected=masks[1],
+                    beta=section.crpo_beta,
+                    sft_weight=section.crpo_sft_weight,
+                    kl_anchor_weight=kl_w,
+                )
+            return record.weight * flow_dpo_loss(
+                pred_w,
+                pred_l,
+                targ_w,
+                targ_l,
+                v_ref_chosen=ref_w,
+                v_ref_rejected=ref_l,
+                mask_chosen=masks[0],
+                mask_rejected=masks[1],
+                beta=section.crpo_beta,
+                margin=min_margin,
+                sft_weight=section.crpo_sft_weight,
+                kl_anchor_weight=kl_w,
+            )
         if section.dit_preference_algo == "spo":
             return record.weight * spo_flow_loss(*args, t=t, **options)
         return record.weight * crpo_flow_dpo_loss(*args, **options)
@@ -310,16 +402,180 @@ def _dataset(config, hooks=None):
 
 
 def train_acemusic_flash_preference_lm(config, *, dataset=None, **kwargs):
-    return flash._train_lm(config, preference=_PreferenceBatches(*(dataset or _dataset(config))), **kwargs)
+    cache_dir = getattr(getattr(config, "trainer", None), "iterative_dpo_cache_dir", None)
+    return flash._train_lm(
+        config,
+        preference=_PreferenceBatches(*(dataset or _dataset(config)), cache_dir=cache_dir),
+        **kwargs,
+    )
 
 
 def train_acemusic_flash_preference_dit(config, *, dataset=None, **kwargs):
     from arrietty.training.acemusic_flash_dit import train_acemusic_flash_dit
 
+    cache_dir = getattr(getattr(config, "trainer", None), "iterative_dpo_cache_dir", None)
     batches = _PreferenceBatches(
-        *(dataset or _dataset(config)), grpo=config.acemusic_flash.dit_preference_algo == "flow_grpo"
+        *(dataset or _dataset(config)),
+        grpo=config.acemusic_flash.dit_preference_algo == "flow_grpo",
+        cache_dir=cache_dir,
     )
     return train_acemusic_flash_dit(config, preference=batches, **kwargs)
+
+
+def _run_iterative_acemusic_flash_rounds(
+    config,
+    *,
+    run_dir: Path,
+    log_event,
+    update_metrics,
+    sample_callback,
+    teacher_callback,
+    decoder,
+    hooks,
+    rollout_callback=None,
+):
+    import json
+    from functools import partial
+    from arrietty.training.iterative_dpo import IterativeDpoConfig, IterativeDpoEngine
+
+    section = config.acemusic_flash
+    phase_isolation = bool(getattr(getattr(config, "trainer", None), "iterative_dpo_phase_isolation", True))
+    manifest = (
+        flash.read_acemusic_flash_rows(config)
+        if config.dataset.manifest_csv and config.dataset.manifest_csv.is_file()
+        else []
+    )
+    engine_cfg = IterativeDpoConfig(
+        train_scorers=tuple(section.reward_components),
+        eval_scorers=tuple(getattr(section, "eval_reward_components", ()) or ()),
+        candidates_per_prompt=int(section.iterative_dpo_candidates_per_prompt),
+        min_margin=float(section.iterative_dpo_min_margin),
+        commercial_profile=bool(getattr(section, "commercial_profile", True)),
+        allow_non_commercial_rewards=bool(getattr(section, "allow_non_commercial_rewards", False)),
+        allow_circular_eval=bool(getattr(section, "allow_circular_eval", False)),
+        strict_phase_isolation=phase_isolation,
+        cache_reference_predictions=bool(getattr(section, "cache_reference_predictions", True)),
+        reward_clip_value=float(getattr(section, "reward_clip_value", 3.0)),
+    )
+    engine = IterativeDpoEngine(engine_cfg)
+
+    groups: dict[tuple[str, str], list[Path]] = {}
+    for row in manifest:
+        if row.audio_path:
+            groups.setdefault((row.caption, row.lyrics), []).append(row.audio_path)
+
+    if rollout_callback is None and not groups:
+        # Fallback when pre-built preference JSONL/reviews are supplied with rounds == 1:
+        if int(section.iterative_dpo_rounds) > 1:
+            raise ConfigError(
+                "acemusic_flash iterative_dpo_rounds > 1 requires candidate groups in dataset.manifest_csv "
+                "or an explicit rollout_callback"
+            )
+        records, manifest_rows, scorer = _dataset(config, hooks)
+        if phase_isolation and section.dit_preference_algo != "flow_grpo":
+            del scorer
+            scorer = None
+        data = (records, manifest_rows, scorer)
+        return flash._train_targets(
+            config,
+            run_dir,
+            log_event,
+            update_metrics,
+            sample_callback,
+            teacher_callback,
+            decoder,
+            partial(train_acemusic_flash_preference_lm, dataset=data),
+            partial(train_acemusic_flash_preference_dit, dataset=data),
+        )
+
+    prompts = [
+        {"prompt_id": f"prompt_{idx}", "prompt": caption, "lyrics": lyrics}
+        for idx, (caption, lyrics) in enumerate(groups.keys())
+    ] or [{"prompt_id": "prompt_0", "prompt": "", "lyrics": ""}]
+
+    total_rounds = int(section.iterative_dpo_rounds)
+    round_summaries = []
+    last_result = None
+
+    for round_idx in range(total_rounds):
+        def _rollout(prompt_text: str, lyrics_text: str, k: int, _r: int = round_idx):
+            if rollout_callback is not None:
+                return rollout_callback(prompt_text, lyrics_text, k, _r)
+            pool = groups.get((prompt_text, lyrics_text), [])
+            if len(pool) < 2:
+                raise ConfigError(
+                    f"Prompt {prompt_text!r} has fewer than 2 candidate audio files for iterative DPO rollout"
+                )
+            start = (_r * k) % len(pool)
+            ordered = (pool[start:] + pool[:start])
+            chosen_pool = [ordered[i % len(ordered)] for i in range(k)]
+            return [{"audio": path, "audio_path": str(path)} for path in chosen_pool]
+
+        def _make_scorer():
+            return CompositeRewardScorer(section, hooks=hooks)
+
+        def _dpo_update(scored_pairs):
+            pref_records = [
+                PreferencePair(
+                    prompt=sp.prompt,
+                    lyrics=sp.lyrics,
+                    chosen_audio=Path(sp.chosen.payload["audio"]),
+                    rejected_audio=Path(sp.rejected.payload["audio"]),
+                    weight=1.0,
+                    source=f"iterative_dpo_r{round_idx + 1}",
+                    chosen_score=sp.chosen_score,
+                    rejected_score=sp.rejected_score,
+                    metadata={
+                        "chosen_rewards": dict(sp.chosen_breakdown),
+                        "rejected_rewards": dict(sp.rejected_breakdown),
+                        "reward_gap": sp.reward_gap,
+                    },
+                )
+                for sp in scored_pairs
+            ]
+            # Phase 3 runs with scorer=None so no reward model shares VRAM with generator update.
+            round_data = (pref_records, manifest, None)
+            round_dir = run_dir if total_rounds == 1 else (run_dir / f"round_{round_idx + 1}")
+            round_dir.mkdir(parents=True, exist_ok=True)
+            return flash._train_targets(
+                config,
+                round_dir,
+                log_event,
+                update_metrics,
+                sample_callback if round_idx == total_rounds - 1 else None,
+                teacher_callback,
+                decoder,
+                partial(train_acemusic_flash_preference_lm, dataset=round_data),
+                partial(train_acemusic_flash_preference_dit, dataset=round_data),
+            )
+
+        pairs, last_result = engine.run_round(
+            prompts,
+            rollout_fn=_rollout,
+            scorer_factory=_make_scorer,
+            update_fn=_dpo_update,
+        )
+        round_summaries.append({"round": round_idx + 1, "pairs": len(pairs)})
+        log_event(
+            "info",
+            "iterative_dpo",
+            f"Completed iterative DPO round {round_idx + 1}/{total_rounds}.",
+            {"round": round_idx + 1, "pairs": len(pairs)},
+        )
+
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "iterative_dpo_rounds.json").write_text(
+        json.dumps(
+            {
+                "rounds_completed": engine.round_index,
+                "phase_trace": list(engine.phase_trace),
+                "rounds": round_summaries,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    return last_result
 
 
 def train_acemusic_flash_preference(
@@ -332,6 +588,7 @@ def train_acemusic_flash_preference(
     teacher_callback=None,
     decoder=None,
     hooks=None,
+    rollout_callback=None,
 ):
     from copy import deepcopy
     from functools import partial
@@ -345,6 +602,18 @@ def train_acemusic_flash_preference(
             section.training_target = "dit"
         elif section.dit_preference_algo == "none":
             section.training_target = "lm"
+    if getattr(section, "iterative_dpo_enabled", False) and section.dit_preference_algo != "flow_grpo":
+        return _run_iterative_acemusic_flash_rounds(
+            config,
+            run_dir=Path(run_dir),
+            log_event=log_event,
+            update_metrics=update_metrics,
+            sample_callback=sample_callback,
+            teacher_callback=teacher_callback,
+            decoder=decoder,
+            hooks=hooks,
+            rollout_callback=rollout_callback,
+        )
     data = _dataset(config, hooks)
     log_event("info", "preferences", "Loaded preference dataset.", {"records": len(data[0])})
     return flash._train_targets(

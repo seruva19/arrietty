@@ -304,6 +304,8 @@ class TrainerConfig:
     offload_after_precompute: bool = True
     precompute_fail_if_unsupported: bool = True
     offload_encoder_fail_if_unsupported: bool = True
+    iterative_dpo_cache_dir: Path | None = None
+    iterative_dpo_phase_isolation: bool = True
 
     def __post_init__(self) -> None:
         if type(self.precompute_multi_crop_k) is not int or self.precompute_multi_crop_k < 1:
@@ -313,6 +315,10 @@ class TrainerConfig:
         budget = self.precompute_verify_vram_budget_gb
         if type(budget) is not int or budget not in (0, 16, 24):
             raise ConfigError("precompute_verify_vram_budget_gb must be 0, 16 or 24")
+        if self.iterative_dpo_cache_dir is not None and not isinstance(self.iterative_dpo_cache_dir, Path):
+            raise ConfigError("iterative_dpo_cache_dir must be a Path or None")
+        if type(self.iterative_dpo_phase_isolation) is not bool:
+            raise ConfigError("iterative_dpo_phase_isolation must be boolean")
         validate_resume_mode(self)
 
     @classmethod
@@ -386,4 +392,6 @@ class TrainerConfig:
             offload_after_precompute=bool(data.get("offload_after_precompute", True)),
             precompute_fail_if_unsupported=bool(data.get("precompute_fail_if_unsupported", True)),
             offload_encoder_fail_if_unsupported=bool(data.get("offload_encoder_fail_if_unsupported", True)),
+            iterative_dpo_cache_dir=_coerce_path(data.get("iterative_dpo_cache_dir"), base_dir=base_dir),
+            iterative_dpo_phase_isolation=data.get("iterative_dpo_phase_isolation", True),
         )

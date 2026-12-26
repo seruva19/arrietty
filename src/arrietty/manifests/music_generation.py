@@ -1201,7 +1201,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('torch', 'torchaudio', 'transformers', 'peft', 'einops', 'alias_free_torch', 'dac', 'muq', 'pretty_midi', 'sentencepiece', 'x_transformers', 'safetensors', 'soundfile', 'yaml'), 'full-if-assets', 'conditional', ('Upstream source and checkpoint terms must be reviewed before use.', 'Qo and Co use caller-provided, verified converted weights and component assets.')),
         vendor_contract=VendorContract('MuseGran Qo/Co', ('musegran/models/builder.py', 'musegran/inference/generation.py', 'configs/model/musegran_qo.yaml', 'configs/model/musegran_co.yaml', 'LICENSE')),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
+        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate'), precompute_vae_latents=True, precompute_conditioning_embeddings=True),
         config_spec=ConfigSpec(section='musegran'),
     ),
     BackendManifest(
@@ -1584,7 +1584,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10', ('torch', 'torchaudio', 'huggingface_hub', 'flashy', 'dora', 'hydra', 'omegaconf', 'julius', 'num2words', 'spacy', 'av', 'xformers'), 'full-if-assets', 'restricted', ('MusiConGen source code is MIT at pinned revision dee7536a5eb7f4a60e2d302dfc8c481ad4b5bdf0; its MusicGen-derived weights are CC-BY-NC-4.0.', 'The native rank-8 jump-layer LoRA and generation path target the pinned release.')),
         vendor_contract=VendorContract('MusiConGen', ('audiocraft/audiocraft/models/musicgen.py', 'audiocraft/audiocraft/modules/conditioners.py', 'audiocraft/audiocraft/modules/transformer.py', 'LICENSE')),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(gradient_checkpointing=True, transformer_block_swap_modes=('train',)),
+        optimization_capabilities=OptimizationCapabilities(gradient_checkpointing=True, transformer_block_swap_modes=('train',), precompute_vae_latents=True),
         config_spec=ConfigSpec(section='musicon_gen'),
         platform=PlatformConstraintSpec(triton_lock_version='3.3.1'),
     ),
@@ -2008,7 +2008,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('torch', 'torchaudio', 'diffusers', 'transformers', 'librosa', 'soundfile', 'matplotlib', 'safetensors'), 'full-if-assets', 'conditional', ('SongEcho release is MIT; it adapts the gated Stable Audio Open 1.0 base, which stays under the Stability AI Community License.', 'The base is fetched only from Stability AI or placed locally, and is checked against digests corroborated by two unrelated mirrors.')),
         vendor_contract=VendorContract('SongEcho', ('MuseControlLite_attn_processor.py', 'melody_processing.py', 'stable_audio_multi_cfg_pipe.py')),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
+        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate'), precompute_vae_latents=True),
         config_spec=ConfigSpec(section='songecho'),
     ),
     BackendManifest(
@@ -2078,7 +2078,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('torch', 'torchaudio', 'safetensors', 'einops', 'librosa', 'audiotools'), 'full-if-assets', 'restricted', ('TRIA source and DAC are MIT; selected model weights are CC BY-NC-SA 4.0.', 'Pinned model and codec assets must be provisioned locally.')),
         vendor_contract=VendorContract('TRIA', ('tria/__init__.py', 'tria/model/tria.py')),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
+        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate'), precompute_vae_latents=True, precompute_conditioning_embeddings=True),
         config_spec=ConfigSpec(section='tria'),
     ),
     BackendManifest(
@@ -2232,7 +2232,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('numpy', 'soundfile', 'mido', 'torch'), 'full-if-assets', 'restricted', ('Requires oqmtest1451/open-qwen-music-weights locally.',)),
         vendor_contract=VendorContract('Open-Qwen-Music'),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_convrot8=True, frozen_fp8_scaled=True, frozen_quantization_modes=('generate',), phase_cpu_offload_modes=('generate',)),
+        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_convrot8=True, frozen_fp8_scaled=True, frozen_quantization_modes=('generate',), phase_cpu_offload_modes=('generate',), precompute_conditioning_embeddings=True),
         config_spec=ConfigSpec(section='audio_midi'),
     ),
     BackendManifest(
@@ -2312,7 +2312,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('numpy', 'soundfile', 'mido', 'torch'), 'full-if-assets', 'restricted', ('Requires facebook/musicgen-stem-6cb or -7cb weights locally.',)),
         vendor_contract=VendorContract('MusicGen-Stem'),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('generate',), transformer_block_swap_modes=('generate',)),
+        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('generate',), transformer_block_swap_modes=('generate',), precompute_conditioning_embeddings=True),
         config_spec=ConfigSpec(section='audio_midi'),
     ),
     BackendManifest(
@@ -2381,7 +2381,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('numpy', 'soundfile', 'mido', 'torch'), 'full-if-assets', 'restricted', ('Requires giorgioskij/stage local weights and checkout.',)),
         vendor_contract=VendorContract('STAGE'),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('generate',), transformer_block_swap_modes=('generate',)),
+        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('generate',), transformer_block_swap_modes=('generate',), precompute_conditioning_embeddings=True),
         config_spec=ConfigSpec(section='audio_midi'),
     ),
 )

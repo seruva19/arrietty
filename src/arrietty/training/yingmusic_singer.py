@@ -22,7 +22,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable
 
-from arrietty.training import music_ar, music_vocal as vocal
+from arrietty.training import encoder_cache, music_ar, music_vocal as vocal
 from arrietty.config import ConfigError, RunConfig
 from arrietty.configs.yingmusic_singer import SAMPLE_RATE, validate_yingmusic_singer_optimization
 from arrietty.assets.yingmusic_singer import REPO
@@ -79,7 +79,34 @@ def train_yingmusic_singer(config: RunConfig, *, run_dir: Path, log_event: LogFn
         runtime.vocal_flow = flow
         if flow.options.audio_loss_weight:
             flow.decoder = runtime.wrapper.vae.model.requires_grad_(False).eval().decode
-    prepared = [prepare_clip(runtime, item) for item in read_items(config)]
+    items = read_items(config)
+    cache = None
+    if encoder_cache.enabled(config):
+        def _yms_key(item: dict[str, Any]) -> Any:
+            return encoder_cache.identity((item["path"], item["lines"], item["starts"]))
+
+        def _yms_encode(item: dict[str, Any], *, crop_index: int, seed: int) -> dict[str, Any]:
+            if crop_index:
+                torch.manual_seed(seed)
+            return prepare_clip(runtime, item)
+
+        def _yms_release() -> None:
+            if config.trainer.offload_after_precompute:
+                keep_vae = vocal.flow_enabled(config) and bool(flow.options.audio_loss_weight)
+                if not keep_vae and hasattr(runtime, "wrapper") and hasattr(runtime.wrapper, "vae"):
+                    runtime.wrapper.vae.to("cpu")
+                if hasattr(runtime, "some") and hasattr(runtime.some, "to"):
+                    runtime.some.to("cpu")
+
+        with torch.random.fork_rng(devices=encoder_cache.rng_devices(device)):
+            cache = encoder_cache.EncoderCache(
+                config, items, _yms_encode, _yms_release, log_event,
+                device=device, section=(section.lrc_align_mode, SAMPLE_RATE),
+                rate=SAMPLE_RATE, key=_yms_key,
+            )
+        prepared = [cache.get(i, 0) for i in range(len(items))]
+    else:
+        prepared = [prepare_clip(runtime, item) for item in items]
     peft = music_ar.inject(runtime.singer.transformer, config) if vocal.enabled(config) else inject_lora(runtime, config.lora)
     transformer = runtime.singer.transformer
     transformer.to(device).train()
@@ -108,10 +135,11 @@ def train_yingmusic_singer(config: RunConfig, *, run_dir: Path, log_event: LogFn
                 optimizer.zero_grad(set_to_none=True)
                 sums = {"loss": 0.0, "mse": 0.0}
                 for index in chunk:
-                    terms = flow_matching_terms(runtime, prepared[index], dropout=section.condition_dropout, cka_weight=section.cka_weight,
+                    clip_item = cache.get(index, epoch - 1, step) if cache is not None else prepared[index]
+                    terms = flow_matching_terms(runtime, clip_item, dropout=section.condition_dropout, cka_weight=section.cka_weight,
                                                 rng=rng, autocast_dtype=autocast_dtype)
                     if not torch.isfinite(terms["loss"]):
-                        raise ConfigError(f"YingMusic-Singer loss is not finite on {prepared[index]['where']} at epoch {epoch}")
+                        raise ConfigError(f"YingMusic-Singer loss is not finite on {clip_item['where']} at epoch {epoch}")
                     (terms["loss"] / len(chunk)).backward()
                     sums["loss"] += float(terms["loss"].detach()) / len(chunk)
                     sums["mse"] += float(terms["mse"].detach()) / len(chunk)
@@ -122,6 +150,9 @@ def train_yingmusic_singer(config: RunConfig, *, run_dir: Path, log_event: LogFn
                 update_metrics(step, steps, {**flow.values(), "epoch": float(epoch), **sums})
             mean = sum(epoch_losses) / len(epoch_losses)
             log_event("info", "epoch", f"YingMusic-Singer epoch {epoch}/{config.trainer.epochs}: loss={mean:.6f}", {"loss": mean})
+
+        if cache is not None:
+            cache.finish()
 
         final = run_dir / "final_adapter"
         tensors = vocal.save(runtime.singer.transformer, config, final, average, lambda: save_adapter(runtime, peft, final, {

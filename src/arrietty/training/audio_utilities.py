@@ -194,11 +194,70 @@ def execute_audio_utility(
             allow_non_commercial_rewards=params.get("allow_non_commercial_rewards", False),
         )
         scorer = rewards_mod.CompositeRewardScorer(rcfg)
-        results = scorer.score(candidates, prompt=prompt, lyrics=lyrics)
-        evaluation, independence = rewards_mod.score_eval_audio_candidates(
-            candidates, rcfg, prompt=prompt, lyrics=lyrics,
-        )
-        order = sorted(range(len(results)), key=lambda i: results[i].score, reverse=True)
+        selection_strategy = str(params.get("selection_strategy") or "batch_rank").strip()
+        search_receipt: dict[str, Any] | None = None
+        if kind == "best_of_n_select" and selection_strategy == "sequential_best_of_n":
+            from arrietty.training.inference_search import sequential_best_of_n
+
+            nfe_per_cand = max(1, int(params.get("nfe_per_candidate", 16)))
+            raw_budget = int(params.get("total_nfe_budget", 0))
+            max_eval = len(candidates) if raw_budget <= 0 else max(1, min(len(candidates), raw_budget // nfe_per_cand))
+            effective_budget = raw_budget if raw_budget > 0 else (max_eval * nfe_per_cand)
+            scored_map: dict[int, Any] = {}
+            cursor = 0
+
+            def _gen_cand(_seed: int, _step_nfe: int) -> tuple[int, Path]:
+                nonlocal cursor
+                idx_now = cursor
+                cursor += 1
+                return idx_now, candidates[idx_now]
+
+            def _verify_cand(item: tuple[int, Path]):
+                idx_now, cand_path = item
+                res_one = scorer.score([cand_path], prompt=prompt, lyrics=lyrics)[0]
+                if res_one.breakdown:
+                    w_list = [float(scorer.config.weights.get(k, 1.0)) for k in res_one.breakdown]
+                    v_list = [float(res_one.breakdown[k]) for k in res_one.breakdown]
+                    w_sum = sum(w_list)
+                    raw_score = sum(v * w for v, w in zip(v_list, w_list)) / w_sum if w_sum > 0 else float(res_one.score)
+                    res_one = rewards_mod.RewardResult(
+                        score=raw_score,
+                        breakdown=dict(res_one.breakdown),
+                        normalized=dict(res_one.normalized),
+                        diagnostics=dict(res_one.diagnostics),
+                    )
+                scored_map[idx_now] = res_one
+                return res_one
+
+            seq_res = sequential_best_of_n(
+                _gen_cand,
+                _verify_cand,
+                seed=0,
+                search_candidates=max_eval,
+                baseline_steps=nfe_per_cand,
+                baseline_candidates=max_eval,
+                total_nfe_budget=effective_budget,
+                verifier_fallback=bool(params.get("verifier_fallback", True)),
+            )
+            search_receipt = seq_res.as_dict()
+            evaluated_indices = list(range(cursor))
+            candidates = [candidates[i] for i in evaluated_indices]
+            results = [
+                scored_map.get(i)
+                or rewards_mod.RewardResult(score=float("-inf"), breakdown={}, normalized={}, diagnostics={"fallback": True})
+                for i in evaluated_indices
+            ]
+            evaluation, independence = rewards_mod.score_eval_audio_candidates(
+                candidates, rcfg, prompt=prompt, lyrics=lyrics,
+            )
+            winner_local = seq_res.best_index if 0 <= seq_res.best_index < len(candidates) else 0
+            order = [winner_local, *[i for i in sorted(range(len(results)), key=lambda i: results[i].score, reverse=True) if i != winner_local]]
+        else:
+            results = scorer.score(candidates, prompt=prompt, lyrics=lyrics)
+            evaluation, independence = rewards_mod.score_eval_audio_candidates(
+                candidates, rcfg, prompt=prompt, lyrics=lyrics,
+            )
+            order = sorted(range(len(results)), key=lambda i: results[i].score, reverse=True)
 
         ranked_rows = []
         details = []
@@ -275,6 +334,7 @@ def execute_audio_utility(
             "selected_file": str(selected_path),
             "preference_pairs": pref_pairs_count,
             "distribution_metrics": dist_metrics,
+            **({"inference_search": search_receipt} if search_receipt is not None else {}),
             "candidates": details,
         })
         generated.append(report_path)

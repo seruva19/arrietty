@@ -2163,11 +2163,25 @@ def generate_acemusic_flash(config: Any, *, run_dir: Path, log_event: LogFn, upd
     else:
         import soundfile as sf
         sf.write(output, audio, 48000, subtype="FLOAT")
+    mir_gate_kwargs = (
+        {
+            "verifiable_mir_enabled": True,
+            "max_true_peak_dbtp": config.quality.audio_max_true_peak_dbtp,
+            "min_phase_corr": config.quality.audio_min_phase_corr,
+            "target_lufs": config.quality.audio_target_lufs,
+            "max_vocal_per": config.quality.audio_max_vocal_per,
+            "vocal_per_provenance": config.quality.audio_vocal_per_provenance,
+            "lyrics": getattr(config.eval, "lyrics", ""),
+        }
+        if getattr(config.quality, "audio_verifiable_mir_enabled", False)
+        else {}
+    )
     report = inspect_audio(
         output,
         minimum_seconds=config.quality.audio_minimum_seconds,
         minimum_rms=config.quality.audio_minimum_rms,
         maximum_peak=config.quality.audio_maximum_peak,
+        **mir_gate_kwargs,
     )
     if report["sample_rate"] != 48000 or report["channels"] != 2:
         raise ConfigError(

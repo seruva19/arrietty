@@ -15,6 +15,13 @@ import soundfile as sf
 
 from arrietty.config_base import ConfigError
 from arrietty.training.audio_metrics import audible_delta_report, lufs_match_audio
+from arrietty.training.verifiable_rewards import (
+    PROVENANCE_ASR_TRANSCRIPT,
+    MirTargetConstraints,
+    compute_vocal_per,
+    parse_mir_constraints_from_prompt,
+    score_graded_mir,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +32,10 @@ class ABSamplePair:
     candidate_audio: Path
     label: str = ""
     metrics: Mapping[str, float] = field(default_factory=dict)
+    lyrics: str = ""
+    candidate_transcript: str | None = None
+    transcript_provenance: str = PROVENANCE_ASR_TRANSCRIPT
+    alignment_confidence: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -243,6 +254,7 @@ def generate_base_vs_best_report(
     metrics_summary: Mapping[str, Any] | None = None,
     embed_audio: bool = True,
     eval_independence: Mapping[str, Any] | None = None,
+    mir_constraints: MirTargetConstraints | None = None,
 ) -> ABReportResult:
     """Generate a 100%-offline self-contained Base vs Best Epoch LUFS HTML & JSON report."""
     if not pairs:
@@ -296,6 +308,24 @@ def generate_base_vs_best_report(
         if peak_db > float(peak_ceiling_db) + 0.1:
             all_peaks_ok = False
 
+        active_mir = mir_constraints or parse_mir_constraints_from_prompt(pair.prompt)
+        base_mir = score_graded_mir(base_audio, sample_rate=sr_base, constraints=active_mir)
+        cand_mir = score_graded_mir(cand_audio, sample_rate=sr_cand, constraints=active_mir)
+        verifiable_mir_payload = {
+            "base": base_mir.to_dict(),
+            "candidate": cand_mir.to_dict(),
+            "delta_total_score": float(round(cand_mir.total_score - base_mir.total_score, 6)),
+        }
+        vocal_per_payload: dict[str, Any] | None = None
+        if pair.candidate_transcript is not None and pair.lyrics.strip():
+            per_res = compute_vocal_per(
+                pair.lyrics,
+                pair.candidate_transcript,
+                provenance=pair.transcript_provenance,
+                alignment_confidence=pair.alignment_confidence,
+            )
+            vocal_per_payload = per_res.to_dict()
+
         pair_entry = {
             "index": idx,
             "label": pair.label or f"Pair {idx}",
@@ -309,7 +339,10 @@ def generate_base_vs_best_report(
             "cand_peak_after_db": peak_db,
             "audible_pass": bool(report["audible_pass"]),
             "metrics": {str(k): float(v) for k, v in pair.metrics.items()},
+            "verifiable_mir": verifiable_mir_payload,
         }
+        if vocal_per_payload is not None:
+            pair_entry["vocal_per"] = vocal_per_payload
         pair_reports.append(pair_entry)
 
         esc_label = html.escape(pair_entry["label"], quote=True)
@@ -321,6 +354,14 @@ def generate_base_vs_best_report(
             f'<span class="pill">{html.escape(str(k), quote=True)}: {float(v):.3f}</span>'
             for k, v in pair.metrics.items()
         )
+        verifiable_pills = (
+            f'<span class="pill">MIR DSP: {cand_mir.deterministic_score:.3f}</span>'
+            f'<span class="pill">MIR Est: {cand_mir.estimated_score:.3f}</span>'
+        )
+        if vocal_per_payload is not None:
+            prov_lbl = html.escape(str(vocal_per_payload["provenance"]), quote=True)
+            verifiable_pills += f'<span class="pill">PER ({prov_lbl}): {float(vocal_per_payload["per"]):.3f}</span>'
+        extra_metrics_html += verifiable_pills
         card_fragments.append(
             f"""
             <section class="pair-card" data-pair="{idx}">
