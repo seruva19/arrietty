@@ -63,8 +63,11 @@ def test_catalog_contains_eval_node_types(project_root: Path) -> None:
     }
 
     eval_inputs = {p["key"] for p in eval_def.get("inputs", [])}
-    assert eval_inputs == {"model", "adapter", "prompt", "prompt_suite", "sweep", "block_swap"}
+    assert eval_inputs == {"model", "adapter", "prompt", "prompt_suite", "sweep", "search", "block_swap"}
     assert next(p for p in eval_def["inputs"] if p["key"] == "sweep")["required"] is False
+    search_input = next(p for p in eval_def["inputs"] if p["key"] == "search")
+    assert search_input["kind"] == "inference_search_policy"
+    assert search_input["required"] is False
     prompt_suite_input = next(p for p in eval_def["inputs"] if p["key"] == "prompt_suite")
     assert prompt_suite_input["kind"] == "sample_plan"
     assert prompt_suite_input["required"] is False

@@ -247,7 +247,15 @@ class Preferences:
         self.model = model
         self.policy = config.preference_rl if preference_training(config) else None
         self._ref_cache: dict[str, object] = {}
-        self._cache_enabled = bool(self.policy and getattr(self.policy, "cache_reference_predictions", False))
+        scheduled_sampling_active = (
+            getattr(getattr(config, "trainer", None), "backend", None) == "heartlib"
+            and float(getattr(getattr(config, "heartlib", None), "scheduled_sampling_max_probability", 0.0) or 0.0) > 0.0
+        )
+        self._cache_enabled = bool(
+            self.policy
+            and getattr(self.policy, "cache_reference_predictions", False)
+            and not scheduled_sampling_active
+        )
         self._cache_dir = getattr(getattr(config, "trainer", None), "iterative_dpo_cache_dir", None)
         if self._cache_enabled and self._cache_dir is not None:
             import torch
