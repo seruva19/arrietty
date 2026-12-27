@@ -242,6 +242,7 @@ def train_open_generation(config, *, run_dir, log_event, update_metrics):
         or config.audio_diffusion.contrastive_fm_weight or config.audio_diffusion.repa_weight
         or config.audio_diffusion.timestep_mode != "continuous" or config.audio_diffusion.num_timestep_buckets > 0
         or config.audio_diffusion.min_snr_gamma
+        or config.audio_diffusion.midi_repa_weight or config.audio_diffusion.self_flow_weight
     ):
         from arrietty.training.auffusion_flow import train
 

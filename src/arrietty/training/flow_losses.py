@@ -8,6 +8,7 @@ import torch
 from torch.nn import functional as F
 
 from arrietty.config_base import ConfigError
+from arrietty.configs.music_policies import SELF_FLOW_MIN_T
 from arrietty.training.peft_native import adapter_parts, ADAPTER_TYPES
 
 
@@ -467,3 +468,136 @@ def teacher_features(sample, section, callback=None):
 def ag_repa_loss(projector, hidden, features):
     aligned = F.interpolate(features.T[None].float(), size=len(hidden), mode="linear", align_corners=False)[0].T
     return 1 - F.cosine_similarity(projector(hidden.float()), aligned.to(hidden.device), dim=-1).mean()
+
+
+class MidiRepaProjector(AGProjector):
+    def __init__(self, hidden_dim: int, target_dim: int = 384):
+        if any(type(dim) is not int or dim <= 0 for dim in (hidden_dim, target_dim)):
+            raise ConfigError("MIDI projector dimensions must be positive integers")
+        super().__init__(hidden_dim, target_dim)
+
+
+def _require_finite(**tensors):
+    for name, value in tensors.items():
+        if not isinstance(value, torch.Tensor) or not value.numel() or value.is_complex() or not torch.isfinite(value).all():
+            raise ConfigError(f"{name} must be a nonempty finite real tensor")
+
+
+def _project(projector, value, shape):
+    if not callable(projector):
+        raise ConfigError("Expected a callable projector")
+    try:
+        projected = projector(value)
+    except (RuntimeError, ValueError) as exc:
+        raise ConfigError("Incompatible projector input") from exc
+    _require_finite(projected=projected)
+    if projected.shape != shape:
+        raise ConfigError("Projected features must match target dimensions")
+    return projected.float()
+
+
+def _frame_mask(mask, shape, device):
+    _require_finite(mask=mask)
+    if mask.shape == (*shape, 1):
+        mask = mask.squeeze(-1)
+    if mask.shape != shape:
+        raise ConfigError("Expected one mask value per frame")
+    return mask.to(device=device, dtype=torch.bool)
+
+
+def midi_repa_loss(projector, hidden, midi_targets, *, mask=None, schedule: RepaSchedule | None = None,
+                   step: int = 0) -> torch.Tensor:
+    _require_finite(hidden=hidden, midi_targets=midi_targets)
+    if hidden.ndim not in (2, 3):
+        raise ConfigError("Expected hidden [T,H] or [B,T,H]")
+    if midi_targets.ndim == hidden.ndim + 1 and midi_targets.shape[-2:] == (3, 128):
+        midi_targets = midi_targets.flatten(-2)
+    if (midi_targets.ndim != hidden.ndim or midi_targets.shape[:-2] != hidden.shape[:-2]
+            or midi_targets.size(-1) != 384):
+        raise ConfigError("Expected matching MIDI batches with 384 features or a 3 by 128 roll")
+    frames = hidden.size(-2)
+    if mask is not None:
+        mask = _frame_mask(mask, midi_targets.shape[:-1], hidden.device)
+    weight = schedule.weight_at(step) if schedule is not None else 1.0
+    if weight == 0 or (mask is not None and not mask.any()):
+        return (hidden.float() * 0.0).sum()
+    target = midi_targets.detach().to(device=hidden.device, dtype=torch.float32)
+    if target.size(-2) != frames:
+        channels = target.reshape(-1, target.size(-2), 384).transpose(1, 2)
+        if frames < target.size(-2):
+            if mask is None:
+                aligned = F.interpolate(channels, size=frames, mode="area")
+            else:
+                valid = mask.reshape(-1, 1, mask.size(-1)).float()
+                pooled = F.interpolate(valid, size=frames, mode="area")
+                aligned = F.interpolate(channels * valid, size=frames, mode="area")
+                aligned = aligned / pooled.masked_fill(pooled == 0, 1)
+                mask = pooled.reshape(hidden.shape[:-1]) > 0
+        else:
+            aligned = F.interpolate(channels, size=frames, mode="linear", align_corners=False)
+            if mask is not None:
+                valid = mask.reshape(-1, 1, mask.size(-1)).float()
+                mask = F.interpolate(valid, size=frames, mode="nearest").reshape(hidden.shape[:-1]).bool()
+        target = aligned.transpose(1, 2).reshape(*hidden.shape[:-1], 384)
+    nonzero = target.square().sum(dim=-1) > 0
+    mask = nonzero if mask is None else mask & nonzero
+    if not mask.any():
+        return (hidden.float() * 0.0).sum()
+    projected = _project(projector, hidden.float(), target.shape)
+    error = 1 - F.cosine_similarity(projected, target, dim=-1)
+    return weight * error[mask].mean()
+
+
+def sample_self_flow_timestep_pair(t_high: torch.Tensor, *, t_gap: float = 0.15,
+                                   min_t: float = SELF_FLOW_MIN_T) -> tuple[torch.Tensor, torch.Tensor]:
+    if (type(min_t) not in (int, float) or not 0 < min_t < 0.5
+            or type(t_gap) not in (int, float) or not 0 < t_gap < 1 - 2 * min_t):
+        raise ConfigError("Self-Flow requires 0 < min_t < 0.5 and 0 < t_gap < 1 - 2 * min_t")
+    _require_finite(t_high=t_high)
+    # Half precision can round the upper endpoint to 1.
+    times = t_high if t_high.dtype == torch.float64 else t_high.float()
+    high = times.clamp(min_t + t_gap, 1 - min_t)
+    low = (high - t_gap).clamp_min(min_t)
+    if not ((low > 0) & (low < high) & (high < 1)).all():
+        raise ConfigError("Self-Flow timestep bounds cannot be represented at this precision")
+    return high, low
+
+
+def self_flow_consistency_loss(pred_high, pred_low, t_high, t_low, *, mask=None, mode="cosine",
+                               projector=None, return_metrics=False):
+    _require_finite(pred_high=pred_high, pred_low=pred_low, t_high=t_high, t_low=t_low)
+    if mode not in ("cosine", "mse"):
+        raise ConfigError("Self-Flow requires cosine or mse")
+    if pred_high.ndim < 2 or pred_high.shape != pred_low.shape or pred_high.device != pred_low.device:
+        raise ConfigError("Self-Flow predictions must have matching shapes and devices")
+    if (t_high.shape != t_low.shape or t_high.device != t_low.device or t_high.numel() != len(pred_high)
+            or not ((t_high > t_low) & (t_low > 0) & (t_high < 1)).all()):
+        raise ConfigError("Expected one pair 0 < t_low < t_high < 1 per sample")
+    target = pred_low.detach().float()
+    student = pred_high.float()
+    if projector is not None:
+        student = _project(projector, student, target.shape)
+    if mask is not None:
+        _require_finite(mask=mask)
+        if mask.shape == student.shape[:-1]:
+            mask = mask.unsqueeze(-1)
+        try:
+            active = mask.to(device=student.device, dtype=torch.bool).expand_as(student)
+        except RuntimeError as exc:
+            raise ConfigError("Mask must broadcast to Self-Flow predictions") from exc
+    if mode == "cosine":
+        if mask is not None:
+            student = student.masked_fill(~active, 0)
+            target = target.masked_fill(~active, 0)
+        error = 1 - F.cosine_similarity(student, target, dim=-1)
+        if mask is not None:
+            error = error[active.any(dim=-1)]
+    else:
+        error = (student - target).square()
+        if mask is not None:
+            error = error[active]
+    loss = error.mean() if error.numel() else (student * 0.0).sum()
+    if return_metrics:
+        return loss, dict(self_flow_loss=loss.detach().item(), t_gap_mean=(t_high - t_low).mean().item(),
+                          extra_forward_pass=True, mode=mode)
+    return loss

@@ -465,6 +465,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
     ),
     BackendManifest(
         id='controlfoley',
+        precompute_exclusion='output_projection_only',
         card={'display_name': 'ControlFoley',
              'task': {'group': 'Sound Effects & Foley',
                       'subtask': 'Video-to-Audio & Foley',
@@ -537,6 +538,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
     ),
     BackendManifest(
         id='dance_diffusion',
+        precompute_exclusion='audio_only_unconditional',
         card={'display_name': 'Dance Diffusion',
              'task': {'group': 'Music & Song Generation',
                       'subtask': 'Instrumental & Text-to-Music',
@@ -740,6 +742,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
     ),
     BackendManifest(
         id='foleyworld',
+        precompute_exclusion='external_subprocess_or_jax',
         card={'display_name': 'FoleyWorld',
              'task': {'group': 'Sound Effects & Foley',
                       'subtask': 'Video-to-Audio & Foley',
@@ -810,6 +813,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
     ),
     BackendManifest(
         id='gansynth',
+        precompute_exclusion='audio_only_unconditional',
         card={'display_name': 'GANSynth',
              'task': {'group': 'Music & Song Generation',
                       'subtask': 'Instrumental & Text-to-Music',
@@ -874,6 +878,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
     ),
     BackendManifest(
         id='hunyuanvideo_foley',
+        precompute_exclusion='output_projection_only',
         card={'display_name': 'HunyuanVideo-Foley',
              'task': {'group': 'Sound Effects & Foley',
                       'subtask': 'Video-to-Audio & Foley',
@@ -1020,11 +1025,12 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('torch', 'numpy', 'safetensors', 'soundfile', 'librosa', 'tqdm', 'unidecode'), 'coarse-preview', 'restricted', ("OpenAI's Noncommercial Use License covers source, weights, and generated output.", 'The integration supports LoRA on the released 1b_lyrics top prior and a direct level-2 VQ preview. Final hierarchical audio requires the two 5B upsamplers, which are outside the supported generation path.')),
         vendor_contract=VendorContract('OpenAI Jukebox', ('jukebox/make_models.py', 'jukebox/hparams.py', 'jukebox/prior/prior.py', 'jukebox/transformer/ops.py', 'jukebox/vqvae/vqvae.py', 'LICENSE')),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(transformer_block_swap_modes=('train',)),
+        optimization_capabilities=OptimizationCapabilities(precompute_vae_latents=True, transformer_block_swap_modes=('train',)),
         config_spec=ConfigSpec(section='jukebox'),
     ),
     BackendManifest(
         id='make_an_audio_2',
+        precompute_exclusion='external_subprocess_or_jax',
         card={'display_name': 'Make-An-Audio 2',
              'task': {'group': 'Sound Effects & Foley',
                       'subtask': 'Text-to-SFX & Audio',
@@ -1175,11 +1181,12 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('torch', 'torchaudio', 'transformers', 'huggingface_hub', 'peft', 'diffusers', 'x_transformers', 'safetensors', 'soundfile', 'numpy'), 'full', 'eligible', ('Apache-2.0 weights (Ming-omni-tts-0.5B model card; the Qwen2.5-0.5B base is Apache-2.0) and MIT code (inclusionAI/Ming-omni-tts). The voice-cloning speaker network campplus.onnx is not fetched.', 'Instrumental text-to-music and text-to-audio only; upstream publishes no trainer, so the objective restates its released flow-matching loss and adds stop-head cross-entropy.')),
         vendor_contract=VendorContract('MingOmniTTS', ('fm/flowloss.py', 'fm/CFM.py', 'fm/dit.py', 'audio_tokenizer/modeling_audio_vae.py', 'audio_tokenizer/vae_modules.py', 'modeling_bailingmm.py')),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
+        optimization_capabilities=OptimizationCapabilities(precompute_vae_latents=True, frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
         config_spec=ConfigSpec(section='ming_omni_tts'),
     ),
     BackendManifest(
         id='mmaudio',
+        precompute_exclusion='external_subprocess_or_jax',
         card={'display_name': 'MMAudio',
              'task': {'group': 'Sound Effects & Foley',
                       'subtask': 'Video-to-Audio & Foley',
@@ -1254,6 +1261,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
     ),
     BackendManifest(
         id='moss_soundeffect_v2',
+        precompute_exclusion='output_projection_only',
         card={'display_name': 'MOSS-SoundEffect v2.0',
              'task': {'group': 'Sound Effects & Foley',
                       'subtask': 'Text-to-SFX & Audio',
@@ -1375,6 +1383,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
     ),
     BackendManifest(
         id='musika',
+        precompute_exclusion='audio_only_unconditional',
         card={'display_name': 'Musika',
              'task': {'group': 'Music & Song Generation',
                       'subtask': 'Instrumental & Text-to-Music',
@@ -1458,6 +1467,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
     ),
     BackendManifest(
         id='omniaudio_360',
+        precompute_exclusion='external_subprocess_or_jax',
         card={'display_name': 'OmniAudio 360V2SA',
              'task': {'group': 'Sound Effects & Foley',
                       'subtask': 'Video-to-Audio & Foley',
@@ -2088,6 +2098,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
     ),
     BackendManifest(
         id='thinksound',
+        precompute_exclusion='external_subprocess_or_jax',
         card={'display_name': 'ThinkSound',
              'task': {'group': 'Sound Effects & Foley',
                       'subtask': 'Video-to-Audio & Foley',
@@ -2163,6 +2174,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
     ),
     BackendManifest(
         id='prismaudio',
+        precompute_exclusion='external_subprocess_or_jax',
         card={'display_name': 'PrismAudio',
              'task': {'group': 'Sound Effects & Foley',
                       'subtask': 'Video-to-Audio & Foley',

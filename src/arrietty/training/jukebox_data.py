@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import io
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -64,7 +65,10 @@ def validate_cached_tensors(codes: torch.Tensor, conditioning: torch.Tensor) -> 
 def load_level2_cache(path: Path) -> dict[str, Any]:
     if not path.is_file():
         raise ConfigError(f"Jukebox cache file is missing: {path}")
-    payload = torch.load(path, map_location="cpu", weights_only=True)
+    return _validate_level2_payload(path, torch.load(path, map_location="cpu", weights_only=True))
+
+
+def _validate_level2_payload(path: Path, payload: Any) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ConfigError(f"Invalid Jukebox cache payload: {path}")
     exact = {
@@ -119,6 +123,20 @@ class JukeboxCodeDataset(Dataset):
 
     def __getitem__(self, index: int) -> dict[str, Any]:
         return load_level2_cache(self.rows[index].path)
+
+    def verified_rows(self):
+        """Read provenance before lookup, including the optional original recording."""
+        for row in self.rows:
+            try:
+                raw = row.path.read_bytes()
+            except OSError as exc:
+                raise ConfigError(f"Cannot read Jukebox cache: {row.path}") from exc
+            payload = _validate_level2_payload(row.path, torch.load(io.BytesIO(raw), map_location="cpu", weights_only=True))
+            cache_id = ("jukebox-cache-bytes", str(row.path), len(raw), hashlib.sha256(raw).hexdigest())
+            source = Path(payload.get("source_audio") or "")
+            if not source.is_absolute() and not source.is_file():
+                source = row.path.parent / source
+            yield (cache_id, source if source.is_file() else None), payload
 
     def cache_path(self, index: int) -> Path:
         return self.rows[index].path

@@ -102,14 +102,24 @@ def train_ming_omni_tts(config: RunConfig, *, run_dir: Path, log_event: LogFn, u
     import torch
     from safetensors.torch import save_file
 
-    from arrietty.training.ming_omni_tts_data import prepare_clips
+    from arrietty.training.encoder_cache import EncoderCache
+    from arrietty.training.ming_omni_tts_data import SAMPLE_RATE, clip_key, prepare_clip, prepare_clips, read_rows
     from arrietty.training.ming_omni_tts_runtime import adapter_state, sample_latent, sequence_loss
 
     section = config.ming_omni_tts
     device = torch.device(config.trainer.device)
     rng = _seed(config.eval.seed)
     model, tokenizer, trainable = load_ming(config, device)
-    clips = prepare_clips(model, tokenizer, config, device)
+    cache = None
+    if config.trainer.precompute_vae_latents:
+        cache = EncoderCache(
+            config, read_rows(config), lambda row: prepare_clip(model, tokenizer, config, device, row),
+            lambda: setattr(model, "audio", None), log_event, device=device, section=section,
+            rate=SAMPLE_RATE, duration=section.max_seconds, stochastic=False, key=lambda row: clip_key(row, section),
+        )
+        clips = [cache.get(i, 0) for i in range(len(cache.items))]
+    else:
+        clips = prepare_clips(model, tokenizer, config, device)
     with optimize_loaded_model(model.model, config, device=device, log_event=log_event):
         from arrietty.training.lora_utils import configured_optimizer
 
@@ -160,6 +170,8 @@ def train_ming_omni_tts(config: RunConfig, *, run_dir: Path, log_event: LogFn, u
 
         train_seconds = round(time.time() - started, 1)
         after = fixed_loss(model, clips, section.stop_loss_weight)
+        if cache:
+            cache.finish()
         final = run_dir / "final_adapter"
         final.mkdir(parents=True, exist_ok=True)
         state = adapter_state(model)

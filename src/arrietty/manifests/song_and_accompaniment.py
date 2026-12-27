@@ -856,7 +856,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('torch', 'transformers', 'peft', 'safetensors', 'huggingface_hub', 'numpy', 'soundfile'), 'full', 'restricted', ('Gated non-commercial weights; the first-party source has no redistribution licence, so Arrietty uses a clean-room predictor and does not vendor it.', 'Training accepts precomputed MuCodec/CLaMP3 inputs or raw stems through a separately attached MuCodec companion; generation can emit tokens or use the companion to decode WAV audio.')),
         vendor_contract=VendorContract('LaDA-Band clean-room runtime'),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
+        optimization_capabilities=OptimizationCapabilities(precompute_conditioning_embeddings=True, frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
         config_spec=ConfigSpec(section='lada_band'),
         platform=PlatformConstraintSpec(windows_note='Raw audio and WAV output require a separately provisioned MuCodec component; attachment does not prove codec compatibility.', evidence=('src/arrietty/lada_band_codec_component.py', 'src/arrietty/lada_band_codec.py'), linux_note='Raw audio and WAV output require a separately provisioned MuCodec component; POSIX capture also requires readable /proc. Attachment does not prove codec compatibility.'),
     ),
@@ -950,6 +950,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
     ),
     BackendManifest(
         id='magenta_rt',
+        precompute_exclusion='external_subprocess_or_jax',
         card={'display_name': 'Magenta RealTime',
              'task': {'group': 'Music & Song Generation',
                       'subtask': 'Accompaniment & Stems',
@@ -1632,6 +1633,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
     ),
     BackendManifest(
         id='versband',
+        precompute_exclusion='audio_only_unconditional',
         card={'display_name': 'VersBand',
              'task': {'group': 'Music & Song Generation',
                       'subtask': 'Accompaniment & Stems',

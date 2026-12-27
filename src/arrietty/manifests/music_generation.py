@@ -126,6 +126,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
     ),
     BackendManifest(
         id='funmusic',
+        precompute_exclusion='external_subprocess_or_jax',
         card={'display_name': 'FunMusic',
              'task': {'group': 'Music & Song Generation',
                       'subtask': 'Instrumental & Text-to-Music',
@@ -217,6 +218,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
     ),
     BackendManifest(
         id='jam_0_5',
+        precompute_exclusion='external_subprocess_or_jax',
         card={'display_name': 'JAM-0.5',
              'task': {'group': 'Music & Song Generation',
                       'subtask': 'Songs & Lyrics',
@@ -603,7 +605,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('torch', 'safetensors', 'peft', 'sentencepiece', 'transformers', 'huggingface_hub', 'numpy', 'soundfile'), 'full', 'restricted', ("Non-commercial: the checkpoint (card tag MIT) contains LLaMA-2 7B under the Llama 2 Community License and AUP, and MusicGen-medium and MERT under CC BY-NC 4.0. Upstream's GPL-3-headed LLaMA files are restated, not vendored.", "Text only: the release's music / image / video inputs pass through attention gates that are exactly zero.")),
         vendor_contract=VendorContract('M2UGen'),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
+        optimization_capabilities=OptimizationCapabilities(precompute_conditioning_embeddings=True, frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
         config_spec=ConfigSpec(section='m2ugen'),
     ),
     BackendManifest(
@@ -1856,7 +1858,7 @@ MANIFESTS: tuple[BackendManifest, ...] = (
         production_spec=BackendProductionSpec('3.10-3.11', ('torch', 'torchaudio', 'diffusers', 'transformers', 'peft', 'PIL'), 'full', 'eligible', ("Riffusion code is MIT; the weights are CreativeML OpenRAIL-M, which permits commercial use subject to the licence's use restrictions.", 'The images are mel spectrograms: an adapter is only valid for the STFT geometry it was trained on.')),
         vendor_contract=VendorContract('Riffusion'),
         generation_capabilities='optional-base',
-        optimization_capabilities=OptimizationCapabilities(frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
+        optimization_capabilities=OptimizationCapabilities(precompute_vae_latents=True, precompute_conditioning_embeddings=True, frozen_int8=True, frozen_nf4=True, frozen_quantization_modes=('train', 'generate'), gradient_checkpointing=True, transformer_block_swap_modes=('train', 'generate')),
         config_spec=ConfigSpec(section='riffusion'),
     ),
     BackendManifest(

@@ -254,6 +254,8 @@ class AceMusicFlashConfig:
     reward_components: tuple[str, ...] = _option(DEFAULT_REWARDS, "Preferences", "Reward components",
         help="Comma-separated DSP, audiobox, clap or whisper_wer scores. songeval and muq_mulan require non-commercial opt-in.")
 
+    grpo_mode: str = "legacy_single_step"
+
     @property
     def peft_enabled(self):
         return self._peft_explicit or self.has_peft_overrides
@@ -309,6 +311,7 @@ class AceMusicFlashConfig:
             multilora_slots=slots, **inference,
             **options,
             training_target=data.get("training_target", "lm"),
+            grpo_mode=data.get("grpo_mode", "legacy_single_step"),
             spec_encoder_path=_coerce_path(data.get("spec_encoder_path"), base_dir=base_dir),
             use_closed_loop_encoder=flag("use_closed_loop_encoder"),
             audio_tokenizer_path=_coerce_path(data.get("audio_tokenizer_path"), base_dir=base_dir),
@@ -351,9 +354,15 @@ PEFT_FIELDS = {k: f for k, f in OPTIONS.items() if k not in (INFERENCE_FIELDS | 
 OPTIONAL_FIELDS = list(OPTIONS)[list(OPTIONS).index("loop_pass_aware"):]
 
 
-def _validate_options(section):
+def _validate_options(section, preference_rl=None):
     from arrietty.configs.music_policies import validate_repa_schedule_fields
 
+    if section.grpo_mode not in ("legacy_single_step", "mix_grpo", "tempflow_grpo"):
+        raise ConfigError("Invalid acemusic_flash.grpo_mode")
+    if (section.preference_rl_enabled and section.training_target in ("dit", "both")
+            and section.dit_preference_algo == "flow_grpo"
+            and "tempflow_grpo" in (section.grpo_mode, getattr(preference_rl, "grpo_mode", "legacy_single_step"))):
+        raise ConfigError("ACEMusic Flash does not support tempflow_grpo")
     validate_repa_schedule_fields(section.ag_repa_schedule, section.ag_repa_weight, section.ag_repa_stop_fraction,
                                   section.ag_repa_min_weight, section.ag_repa_grad_cos_every)
     for name, spec in OPTIONS.items():
@@ -449,6 +458,8 @@ def validate_acemusic_flash_config(config: Any) -> None:
             "trainer.model_variant must be one of " + "/".join(ACEMUSIC_FLASH_VARIANTS)
         )
     section = config.acemusic_flash
+    if getattr(config.lora, "lora_pro_enabled", False):
+        raise ConfigError("ACEMusic Flash does not support lora_pro_enabled")
     if config.lora.ema_mode == "exp" and section.edm2_ema_sigma:
         raise ConfigError("lora.ema_mode=exp conflicts with acemusic_flash.edm2_ema_sigma")
     if (
@@ -460,7 +471,7 @@ def validate_acemusic_flash_config(config: Any) -> None:
             "trainer.quantization_mode=fp8_scaled is not supported for acemusic_flash.training_target=lm "
             "(use int8, convrot8, or nf4 for LM, or target DiT)"
         )
-    _validate_options(section)
+    _validate_options(section, getattr(config, "preference_rl", None))
     if section.training_target not in ACEMUSIC_FLASH_TRAINING_TARGETS:
         raise ConfigError("acemusic_flash.training_target must be dit, lm, or both")
     if section.dit_timestep_sampling not in ACEMUSIC_FLASH_DIT_TIMESTEP_SAMPLINGS:

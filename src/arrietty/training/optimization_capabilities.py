@@ -5,6 +5,10 @@ from typing import Any
 from arrietty.backend_manifest import BACKEND_MANIFESTS, OptimizationCapabilities
 
 __all__ = [
+    "PRECOMPUTE_COHORT_GROUPS",
+    "BACKEND_PRECOMPUTE_EXCLUSIONS",
+    "precompute_exclusion_reason",
+    "audit_precompute_cohort",
     "BACKEND_OPTIMIZATIONS",
     "BACKEND_OPTIMIZATION_EXCLUSIONS",
     "OptimizationCapabilities",
@@ -330,6 +334,35 @@ def supports_encoder_offload(backend: str, run_mode: str) -> bool:
 
 def supports_transformer_block_swap(backend: str, run_mode: str) -> bool:
     return run_mode in optimization_capabilities(backend).transformer_block_swap_modes
+
+
+PRECOMPUTE_COHORT_GROUPS = ("Music & Song Generation", "Sound Effects & Foley")
+BACKEND_PRECOMPUTE_EXCLUSIONS: dict[str, str] = {
+    backend: manifest.precompute_exclusion
+    for backend, manifest in BACKEND_MANIFESTS.items()
+    if manifest.precompute_exclusion is not None
+}
+
+
+def precompute_exclusion_reason(backend: str) -> str | None:
+    return BACKEND_PRECOMPUTE_EXCLUSIONS.get(backend)
+
+
+def audit_precompute_cohort() -> dict[str, Any]:
+    cohort = {
+        backend for backend, manifest in BACKEND_MANIFESTS.items()
+        if manifest.card["task"]["group"] in PRECOMPUTE_COHORT_GROUPS
+    }
+    supported = {backend for backend in BACKEND_MANIFESTS if supports_precompute(backend)}
+    excluded = {k: v for k, v in BACKEND_PRECOMPUTE_EXCLUSIONS.items() if k in cohort}
+    return {
+        "cohort_total": len(cohort),
+        "supported": sorted(cohort & supported),
+        "excluded": excluded,
+        "unaccounted": sorted(cohort - supported - excluded.keys()),
+        "overlap": sorted(supported & excluded.keys()),
+        "total_precompute_all_groups": len(supported),
+    }
 
 
 def precompute_hidden_fields(backend: str) -> list[str]:

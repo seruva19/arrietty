@@ -328,6 +328,7 @@ No fields declared.
 | <code>multilora&#95;stack</code> | <code>Multi&#45;LoRA Stack</code> | <code>multilora&#95;stack</code> | <code>false</code> | <code>&#91;&#34;conditioning&#95;policy&#34;&#93;</code> | — |
 | <code>reward&#95;scorer</code> | <code>Reward Scorer</code> | <code>reward&#95;scorer</code> | <code>false</code> | <code>&#91;&#34;conditioning&#95;policy&#34;&#93;</code> | — |
 | <code>preference&#95;rl</code> | <code>Preference RL</code> | <code>preference&#95;rl</code> | <code>false</code> | <code>&#91;&#34;conditioning&#95;policy&#34;&#93;</code> | — |
+| <code>few&#95;shot</code> | <code>Few&#45;Shot</code> | <code>few&#95;shot</code> | <code>false</code> | <code>&#91;&#34;conditioning&#95;policy&#34;&#93;</code> | — |
 
 **Outputs**
 

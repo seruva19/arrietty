@@ -95,12 +95,38 @@ def train_lada_band_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, 
                          cancel_requested: Callable[[], bool] | None = None) -> None:
     import torch
 
-    rows = [prepare_row(row) for row in prepare_training_rows(config, read_rows(config), run_dir=run_dir,
-                                                            cancel_requested=cancel_requested)]
-    check_cancelled(cancel_requested)
+    from functools import cache as memoize
+
+    from arrietty.training.encoder_cache import EncoderCache, file_identity
+    from arrietty.training.lada_band_audio import preflight_pairs
+
     device = torch.device(config.trainer.device)
-    model = load_predictor(config).to(device)
     section = config.lada_band
+    sources = read_rows(config)
+    cache = None
+
+    @memoize
+    def preflight():
+        return preflight_pairs(config, sources, cancel_requested)
+
+    def prepare(items):
+        return prepare_training_rows(config, items, run_dir=run_dir, cancel_requested=cancel_requested,
+                                     preflight=preflight)
+
+    def source_key(row):
+        check_cancelled(cancel_requested)
+        return {k: file_identity(v) if k.endswith("_path") and v else v for k, v in row.items()}
+
+    if config.trainer.precompute_conditioning_embeddings:
+        cache = EncoderCache(
+            config, sources, lambda row: prepare_row(prepare([row])[0]), lambda: None, log_event,
+            device=device, section=section, rate=48000, duration=section.duration_seconds, key=source_key,
+        )
+        rows = cache.cpu_rows()
+    else:
+        rows = [prepare_row(row) for row in prepare(sources)]
+    check_cancelled(cancel_requested)
+    model = load_predictor(config).to(device)
     if section.adapter_kind == "moa":
         if section.objective_preset != "official":
             raise ConfigError("LaDA-Band MoA training requires objective_preset=official")
@@ -165,6 +191,8 @@ def train_lada_band_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, 
             log_event("info", "epoch", f"LaDA-Band epoch {epoch}/{config.trainer.epochs}: loss={sum(losses) / len(losses):.6f}", None)
             if config.trainer.save_every > 0 and epoch % config.trainer.save_every == 0:
                 _save_training_adapter(model, peft, run_dir / "checkpoints" / f"epoch-{epoch:04d}", section, resolved_modules)
+    if cache:
+        cache.finish()
     _save_training_adapter(model, peft, run_dir / "final_adapter", section, resolved_modules)
 
 

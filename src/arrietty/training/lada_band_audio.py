@@ -66,28 +66,34 @@ def codec_call(config: Any, operation: str, fields: dict[str, Any], directory: P
                                cancel_requested=cancel_requested)
 
 
-def prepare_training_rows(config: Any, rows: list[dict[str, Any]], *, run_dir: Path,
-                          cancel_requested: Callable[[], bool] | None = None) -> list[dict[str, Any]]:
-    """Always prepare fresh; never trust a filename/mtime cache as codec evidence.
-
-    Each pair uses a separate sequential codec child and loads its weights.
-    All raw pairs are checked before the first child, and no predictor is live.
-    """
-    raw = [row for row in rows if row["vocal_tokens_path"] is None]
-    if not raw:
-        return rows
+def preflight_pairs(config, rows, cancel_requested):
+    """Check all raw sources together before the first codec child."""
     require_lada_codec(config.lada_band)
     preset = config.lada_band.preprocess_preset
     required_duration = {"s1": 102.4, "s2": 163.84}.get(preset)
     if required_duration is not None and not math.isclose(config.lada_band.duration_seconds, required_duration, abs_tol=1e-6):
         raise ConfigError(f"Raw preprocessing {preset} requires duration_seconds={required_duration}")
-    evidence = []
-    for row in raw:
+    evidence = {}
+    for row in rows:
+        if row["vocal_tokens_path"] is not None:
+            continue
         vocal = audio_preflight(row["vocal_path"], cancel_requested)
         accompaniment = audio_preflight(row["accompaniment_path"], cancel_requested)
         if vocal["samples_48000"] != accompaniment["samples_48000"]:
             raise ConfigError(f"{row['where']}: raw stems differ in resampled sample count")
-        evidence.append({"where": row["where"], "vocal": vocal, "accompaniment": accompaniment})
+        evidence[row["where"]] = {"where": row["where"], "vocal": vocal, "accompaniment": accompaniment}
+    return evidence
+
+
+def prepare_training_rows(config: Any, rows: list[dict[str, Any]], *, run_dir: Path,
+                          cancel_requested: Callable[[], bool] | None = None,
+                          preflight: Callable[[], dict] | None = None) -> list[dict[str, Any]]:
+    """Encode raw pairs sequentially, with fresh codec receipts for each miss."""
+    raw = [row for row in rows if row["vocal_tokens_path"] is None]
+    if not raw:
+        return rows
+    checked = preflight() if preflight else preflight_pairs(config, raw, cancel_requested)
+    evidence = [checked[row["where"]] for row in raw]
     root = run_dir.resolve() / "audio-preparation" / uuid.uuid4().hex
     root.mkdir(parents=True, exist_ok=False)
     (root / "inputs.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")

@@ -19,6 +19,12 @@ def enabled(config):
     return getattr(t, "precompute_vae_latents", False) or getattr(t, "precompute_conditioning_embeddings", False)
 
 
+def file_identity(path: str | Path):
+    """Fingerprint a resolved source, keeping optional absent paths distinct from files."""
+    source = Path(path)
+    return file_fingerprint(source) if source.is_file() else str(source)
+
+
 def identity(value):
     if isinstance(value, Path):
         return file_fingerprint(value)
@@ -70,6 +76,12 @@ class EncoderCache:
         self._report()
         if self.receipt.pass1_peak_vram_mb is not None:
             torch.cuda.reset_peak_memory_stats(device)
+
+    def cpu_rows(self, epoch=0):
+        """Keep full rows on the host for trainers that collate or window before transfer."""
+        if self.spec.multi_crop_k == 1:
+            return list(self.items)
+        return [select_crop_variant(item, epoch=epoch, step=0) for item in self.items]
 
     def get(self, index, epoch, step=0):
         item = self.items[index]

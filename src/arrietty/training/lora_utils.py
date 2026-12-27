@@ -314,13 +314,21 @@ def configured_optimizer(model, config, *, role_overrides=None, loraplus_scope=N
         loraplus_lr_embedding = getattr(lora, "loraplus_lr_embedding", 0) or None
     if loraplus_fail_if_unsupported is None:
         loraplus_fail_if_unsupported = getattr(lora, "loraplus_fail_if_unsupported", True)
-    return build_sota_optimizer(
+    pro = getattr(lora, "lora_pro_enabled", False)
+    if pro and ratio != 1 and not getattr(lora, "lora_pro_allow_loraplus_compose", False):
+        raise ConfigError("Combining LoRA-Pro with LoRA+ requires lora_pro_allow_loraplus_compose")
+    optimizer = build_sota_optimizer(
         model, kind, learning_rate=lr, weight_decay=decay, role_overrides=role_overrides,
         loraplus_lr_ratio=ratio, loraplus_lr_embedding=loraplus_lr_embedding,
         loraplus_scope=getattr(lora, "loraplus_scope", "lora_ab") if loraplus_scope is None else loraplus_scope,
         loraplus_fail_if_unsupported=loraplus_fail_if_unsupported,
         **(options if kind == "adamw" else {}),
     )
+    if pro:
+        from arrietty.training.lora_pro import LoRAProOptimizer
+
+        return LoRAProOptimizer(optimizer, model, eps=lora.lora_pro_eps)
+    return optimizer
 
 
 def save_lora_checkpoint(

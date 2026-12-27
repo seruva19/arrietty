@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Literal, Sequence
 
 import numpy as np
-from scipy import signal
+import scipy
 import soundfile as sf
 
 from arrietty import audio_dsp
@@ -272,7 +272,7 @@ def _apply_channel_strip(buf: np.ndarray, sr: int, track: DawTrack) -> np.ndarra
     strip = track.channel_strip
     sos = _rbj_eq_sos(sr, strip.eq_low_db, strip.eq_mid_db, strip.eq_high_db)
     if sos is not None and len(out) > 0:
-        out = signal.sosfilt(sos, out, axis=0)
+        out = scipy.signal.sosfilt(sos, out, axis=0)
     if strip.comp_ratio > 1.0 and len(out) > 0:
         comp_out, _ = dynamics_process(
             out,
@@ -307,8 +307,8 @@ def generate_reverb_ir(sr: int, decay_sec: float = 1.6) -> np.ndarray:
 
     # Gentle 1-pole LPF damping (~4.5 kHz) for warm natural stereo tail
     cutoff = min(4500.0, 0.42 * float(rate))
-    b, a = signal.butter(1, cutoff / (0.5 * float(rate)), btype="low")
-    ir = signal.lfilter(b, a, ir, axis=0)
+    b, a = scipy.signal.butter(1, cutoff / (0.5 * float(rate)), btype="low")
+    ir = scipy.signal.lfilter(b, a, ir, axis=0)
     # Normalize each channel to unit L2 energy so convolution preserves broadband RMS (~0 dB wet gain at 0 dB send)
     ch_l2 = np.sqrt(np.sum(ir ** 2, axis=0))
     for ch in range(ir.shape[1]):
@@ -356,8 +356,8 @@ def _apply_tempo_delay(
         tap_r = out[:, 1].copy()
         max_taps = min(64, int(math.ceil(n_frames / max(1, d_l))) + 1)
         for _ in range(max_taps):
-            tap_l = signal.lfilter(b_hp, a_hp, tap_l) * fb
-            tap_r = signal.lfilter(b_hp, a_hp, tap_r) * fb
+            tap_l = scipy.signal.lfilter(b_hp, a_hp, tap_l) * fb
+            tap_r = scipy.signal.lfilter(b_hp, a_hp, tap_r) * fb
             next_l = np.zeros(n_frames, dtype=np.float64)
             next_r = np.zeros(n_frames, dtype=np.float64)
             if d_l < n_frames:
@@ -423,7 +423,7 @@ def _read_audio_clip_frames(
     g = math.gcd(target_sr, src_sr)
     up = target_sr // g
     down = src_sr // g
-    resampled = signal.resample_poly(stereo, up, down, axis=0)
+    resampled = scipy.signal.resample_poly(stereo, up, down, axis=0)
     crop_offset_sec = clip.offset_sec - (src_start / float(src_sr))
     rel_start = max(0, sec_to_frames(crop_offset_sec, target_sr))
     sliced = resampled[rel_start : rel_start + clip_frames]
@@ -672,8 +672,8 @@ def render_daw_project(
         rev_ret = return_tracks.get("reverb")
         if rev_ret is None or not rev_ret.mute:
             ir = generate_reverb_ir(sr, doc.reverb_decay_sec).astype(np.float64)
-            wet_l = signal.fftconvolve(reverb_send_buf[:, 0], ir[:, 0], mode="full")[:total_frames]
-            wet_r = signal.fftconvolve(reverb_send_buf[:, 1], ir[:, 1], mode="full")[:total_frames]
+            wet_l = scipy.signal.fftconvolve(reverb_send_buf[:, 0], ir[:, 0], mode="full")[:total_frames]
+            wet_r = scipy.signal.fftconvolve(reverb_send_buf[:, 1], ir[:, 1], mode="full")[:total_frames]
             wet_rev = np.stack([wet_l, wet_r], axis=1)
             if rev_ret is not None:
                 wet_rev = _apply_channel_strip(wet_rev, sr, rev_ret)

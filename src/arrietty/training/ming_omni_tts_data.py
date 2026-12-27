@@ -74,18 +74,26 @@ def read_rows(config: Any) -> list[dict[str, str]]:
 
 def prepare_clips(model: Any, tokenizer: Any, config: Any, device: Any) -> list[dict[str, Any]]:
     """Moments, prompt token ids and bookkeeping for every row."""
+    return [prepare_clip(model, tokenizer, config, device, row) for row in read_rows(config)]
+
+
+def clip_key(row: dict[str, str], section: Any):
+    from arrietty.training.encoder_cache import file_identity
+
+    fields = ("caption", "genre", "mood", "instrument", "theme", "task")
+    return file_identity(row["_path"]), [row.get(getattr(section, f"{field}_column")) for field in fields]
+
+
+def prepare_clip(model: Any, tokenizer: Any, config: Any, device: Any, row: dict[str, str]) -> dict[str, Any]:
     from arrietty.training.ming_omni_tts_runtime import PROMPTS, WAVE_ALIGN, encode_moments, prompt_ids
 
     section = config.ming_omni_tts
-    clips = []
-    for row in read_rows(config):
-        wave = load_wave(Path(row["_path"]), section.max_seconds)
-        steps = -(-wave.shape[-1] // WAVE_ALIGN)
-        if steps < 2:
-            raise ConfigError(f"{Path(row['_path']).name} is shorter than two LLM steps (0.64 s)")
-        seconds = wave.shape[-1] / SAMPLE_RATE
-        task, text = row_text(row, section, seconds)
-        moments = encode_moments(model, wave.to(device))[0]
-        clips.append({"path": row["_path"], "task": task, "text": text, "seconds": seconds, "moments": moments,
-                      "ids": prompt_ids(tokenizer, PROMPTS[task], text)})
-    return clips
+    wave = load_wave(Path(row["_path"]), section.max_seconds)
+    steps = -(-wave.shape[-1] // WAVE_ALIGN)
+    if steps < 2:
+        raise ConfigError(f"{Path(row['_path']).name} is shorter than two LLM steps (0.64 s)")
+    seconds = wave.shape[-1] / SAMPLE_RATE
+    task, text = row_text(row, section, seconds)
+    moments = encode_moments(model, wave.to(device))[0]
+    return {"path": row["_path"], "task": task, "text": text, "seconds": seconds, "moments": moments,
+            "ids": prompt_ids(tokenizer, PROMPTS[task], text)}

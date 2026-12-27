@@ -93,6 +93,9 @@ class LoraConfig:
     dop_enabled: bool = False
     anchor_alpha: float = 0.0
     fisher_rank_map: dict[str, int] = field(default_factory=dict)
+    lora_pro_enabled: bool = False
+    lora_pro_eps: float = 1e-6
+    lora_pro_allow_loraplus_compose: bool = False
 
     def __post_init__(self):
         if self.adapter_kind == "dora_rows":
@@ -113,6 +116,16 @@ class LoraConfig:
         if (type(self.loraplus_lr_ratio) not in (int, float)
                 or not math.isfinite(self.loraplus_lr_ratio) or self.loraplus_lr_ratio <= 0):
             raise ConfigError("LoRA+ learning rate ratio must be finite and positive")
+        if type(self.lora_pro_enabled) is not bool or type(self.lora_pro_allow_loraplus_compose) is not bool:
+            raise ConfigError("LoRA-Pro switches must be booleans")
+        if (type(self.lora_pro_eps) not in (int, float)
+                or not math.isfinite(self.lora_pro_eps) or self.lora_pro_eps <= 0):
+            raise ConfigError("lora_pro_eps must be finite and positive")
+        if self.lora_pro_enabled:
+            if self.adapter_kind != "lora" or self.init_mode == "pissa":
+                raise ConfigError("LoRA-Pro requires LoRA without PiSSA")
+            if self.loraplus_lr_ratio != 1 and not self.lora_pro_allow_loraplus_compose:
+                raise ConfigError("Combining LoRA-Pro with LoRA+ requires lora_pro_allow_loraplus_compose")
         if self.ema_mode == "power" and not 0 < self.ema_power <= 1 / math.sqrt(12):
             raise ConfigError("Power EMA requires 0 < ema_power <= 1/sqrt(12)")
         if not 0 < self.ema_power <= 1 or not 0 <= self.anchor_alpha <= 1:
@@ -177,6 +190,9 @@ class LoraConfig:
             dop_enabled=data.get("dop_enabled", False),
             anchor_alpha=float(data.get("anchor_alpha", 0.0)),
             fisher_rank_map=data.get("fisher_rank_map", {}),
+            lora_pro_enabled=data.get("lora_pro_enabled", False),
+            lora_pro_eps=data.get("lora_pro_eps", 1e-6),
+            lora_pro_allow_loraplus_compose=data.get("lora_pro_allow_loraplus_compose", False),
         )
 
 

@@ -240,6 +240,42 @@ for node_type in ('folkrnn_sampling', 'melodyt5_sampling', 'mupt_sampling', 'pro
 _NODE_KEY_HELP[('midigpt_sampling', 'prompt_policy', 'top_k')] = _TOP_K_ZERO
 
 
+for node_type, entries in {
+    'preference_rl': {
+        'grpo_mode': 'Choose the original single step, a Mix-GRPO sampling window or temporally weighted TempFlow-GRPO.',
+        'grpo_temporal_decay': 'Higher powers give noisier TempFlow steps more weight relative to cleaner steps.',
+        'grpo_min_temporal_weight': 'Set the TempFlow weight floor before normalization, from zero to less than one.',
+        'grpo_branch_steps': 'Set the number of stochastic steps per branch or Mix-GRPO window.',
+        'grpo_diversity_penalty_weight': 'Penalize similar candidates within a group. Zero disables the penalty.',
+        'grpo_ode_solver': 'Choose Euler or midpoint integration for deterministic rollout steps.',
+    },
+    'music_flow': {
+        'midi_repa_weight': 'Weight representation alignment with MIDI features. Zero disables MIDI-REPA.',
+        'self_flow_weight': 'Weight consistency across two noise levels. Positive values require an extra forward pass.',
+        'self_flow_t_gap': 'Set the distance between Self-Flow timesteps, strictly between zero and one.',
+        'self_flow_loss_mode': 'Compare Self-Flow features by cosine distance or mean squared error.',
+        'self_flow_allow_extra_forward': 'Allow the additional model pass needed to compute the Self-Flow target.',
+    },
+    'few_shot': {
+        'few_shot_preset': 'Select a preset for 5–15 or 16–50 tracks. Choose none to keep manual settings.',
+        'vram_budget_gb': 'Set the estimated peak VRAM limit in GB. Zero disables this check.',
+        'max_crop_seconds': 'Limit training clip length in seconds. Zero disables this limit.',
+        'freeze_ar_branch': 'Keep the autoregressive branch fixed on supported models.',
+        'vocal_separation_prestep': 'Request vocal separation before training when a separator is available.',
+        'spectral_delta_w_diagnostics': 'Inspect the singular values of adapter weight changes during training.',
+    },
+}.items():
+    for key, text in entries.items():
+        _NODE_KEY_HELP[(node_type, 'conditioning_policy', key)] = text
+
+for key, text in {
+    'lora_pro_enabled': 'Apply LoRA-Pro gradient correction to standard LoRA adapters without PiSSA.',
+    'lora_pro_eps': 'Set a positive regularization term to stabilize the LoRA-Pro matrix solve.',
+    'lora_pro_allow_loraplus_compose': 'Allow LoRA-Pro correction with separate LoRA+ learning rates.',
+}.items():
+    _NODE_KEY_HELP[('lora_adapter', 'adapter_builder', key)] = text
+
+
 def apply_graph_field_help(definitions: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
     '''Return independent definitions with missing field help filled in.
 

@@ -10,7 +10,7 @@ from typing import Any, Callable, Literal, Mapping, Sequence
 import uuid
 
 import numpy as np
-from scipy import signal
+import scipy
 import soundfile as sf
 
 from arrietty.config_base import ConfigError
@@ -251,7 +251,7 @@ def _read_stereo_at_sr(path: Path, target_sr: int) -> np.ndarray:
     stereo = _ensure_stereo_f32(raw)
     if int(src_sr) != int(target_sr):
         g = math.gcd(int(target_sr), int(src_sr))
-        stereo = signal.resample_poly(stereo.astype(np.float64), int(target_sr) // g, int(src_sr) // g, axis=0).astype(
+        stereo = scipy.signal.resample_poly(stereo.astype(np.float64), int(target_sr) // g, int(src_sr) // g, axis=0).astype(
             np.float32
         )
     return stereo

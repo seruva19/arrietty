@@ -406,6 +406,11 @@ def test_tango_dropout_preserves_duration_and_pools_null(monkeypatch, cached):
 @pytest.mark.parametrize(
     "backend",
     [
+        "riffusion",
+        "ming_omni_tts",
+        "m2ugen",
+        "lada_band",
+        "jukebox",
         "songecho",
         "llambada",
         "tria",
@@ -420,7 +425,7 @@ def test_tango_dropout_preserves_duration_and_pools_null(monkeypatch, cached):
         "stage",
     ],
 )
-def test_expanded_dit_and_ar_backends_declare_and_compile_two_pass_cache(tmp_path, backend):
+def test_expanded_dit_and_ar_backends_declare_and_compile_two_pass_cache(tmp_path, backend, bind_lada_codec):
     from arrietty.training.optimization_capabilities import optimization_capabilities, supports_precompute
 
     assert supports_precompute(backend) is True
@@ -434,6 +439,8 @@ def test_expanded_dit_and_ar_backends_declare_and_compile_two_pass_cache(tmp_pat
         cache_dir=str(tmp_path / "cache"),
         multi_crop_k=2,
     )
+    if backend == "lada_band":
+        bind_lada_codec(graph)
     if backend == "tria":
         src_dir = tmp_path / "tria_src"
         (src_dir / "tria" / "model").mkdir(parents=True)

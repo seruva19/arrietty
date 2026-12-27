@@ -15,7 +15,7 @@ from typing import Any
 
 import numpy as np
 import soundfile as sf
-from scipy import ndimage, signal
+import scipy
 
 from arrietty import audio_dsp
 from arrietty.config import ConfigError
@@ -121,11 +121,11 @@ def parametric_eq(
 
     if hpf_hz > 0.0:
         cutoff = min(max(float(hpf_hz), 10.0), nyquist * 0.90)
-        sections.append(signal.butter(2, cutoff / nyquist, btype="highpass", output="sos"))
+        sections.append(scipy.signal.butter(2, cutoff / nyquist, btype="highpass", output="sos"))
         active_bands.append("hpf")
     if lpf_hz > 0.0:
         cutoff = min(max(float(lpf_hz), 20.0), nyquist * 0.95)
-        sections.append(signal.butter(2, cutoff / nyquist, btype="lowpass", output="sos"))
+        sections.append(scipy.signal.butter(2, cutoff / nyquist, btype="lowpass", output="sos"))
         active_bands.append("lpf")
 
     for name, kind, freq, gain, q in (
@@ -141,7 +141,7 @@ def parametric_eq(
     processed = data.copy()
     if sections:
         sos = np.vstack(sections)
-        processed = signal.sosfilt(sos, processed, axis=0)
+        processed = scipy.signal.sosfilt(sos, processed, axis=0)
 
     if abs(float(output_gain_db)) >= 1e-4:
         processed = processed * (10.0 ** (float(output_gain_db) / 20.0))
@@ -242,7 +242,7 @@ def dynamics_process(
         pre_peak = audio_dsp.true_peak(processed)
         if pre_peak > ceiling:
             win = max(1, int(round(sr * max(float(lookahead_ms), 0.5) * 0.001)))
-            peak_env = ndimage.maximum_filter1d(np.max(np.abs(processed), axis=1), size=win, mode="nearest")
+            peak_env = scipy.ndimage.maximum_filter1d(np.max(np.abs(processed), axis=1), size=win, mode="nearest")
             smooth_peak = _smooth_envelope(peak_env, sr, attack_ms=0.5, release_ms=max(release_ms * 0.5, 25.0))
             lim_gain = np.minimum(1.0, ceiling / np.maximum(smooth_peak, 1e-9))
             processed = processed * lim_gain[:, None]
@@ -287,7 +287,7 @@ def _phase_vocoder_1d(x: np.ndarray, stretch: float, n_fft: int = 1024, hop: int
     win_len = min(n_fft, 1 << int(math.floor(math.log2(len(x)))))
     win_len = max(64, win_len)
     hop_len = max(16, win_len // 4)
-    _, _, spec = signal.stft(x, nperseg=win_len, noverlap=win_len - hop_len, window="hann")
+    _, _, spec = scipy.signal.stft(x, nperseg=win_len, noverlap=win_len - hop_len, window="hann")
     n_bins, n_frames = spec.shape
     if n_frames < 2:
         src_grid = np.arange(len(x), dtype=np.float64)
@@ -313,7 +313,7 @@ def _phase_vocoder_1d(x: np.ndarray, stretch: float, n_fft: int = 1024, hop: int
         phase_acc = phase_acc + omega + delta
         out_spec[:, idx] = mag * np.exp(1j * phase_acc)
 
-    _, reconstructed = signal.istft(out_spec, nperseg=win_len, noverlap=win_len - hop_len, window="hann")
+    _, reconstructed = scipy.signal.istft(out_spec, nperseg=win_len, noverlap=win_len - hop_len, window="hann")
     if len(reconstructed) >= target_len:
         return reconstructed[:target_len]
     return np.pad(reconstructed, (0, target_len - len(reconstructed)), mode="constant")
@@ -374,7 +374,7 @@ def time_pitch_process(
 
     if abs(p_semi) >= 1e-4:
         frac = Fraction(1.0 / pitch_factor).limit_denominator(512)
-        processed = signal.resample_poly(stretched, frac.numerator, frac.denominator, axis=0)
+        processed = scipy.signal.resample_poly(stretched, frac.numerator, frac.denominator, axis=0)
     else:
         processed = stretched
 
@@ -455,7 +455,7 @@ def edit_stitch_audio(
             continue
         if sr != rate:
             g = math.gcd(sr, rate)
-            arr = signal.resample_poly(arr, rate // g, sr // g, axis=0)
+            arr = scipy.signal.resample_poly(arr, rate // g, sr // g, axis=0)
         if arr.shape[1] != target_ch:
             if target_ch == 1:
                 arr = arr.mean(axis=1, keepdims=True)
@@ -574,8 +574,8 @@ def mid_side_process(
     if mono_bass_hz > 0.0:
         nyquist = 0.5 * sr
         cutoff = min(max(float(mono_bass_hz), 20.0), nyquist * 0.85)
-        sos = signal.butter(4, cutoff / nyquist, btype="highpass", output="sos")
-        side = signal.sosfilt(sos, side)
+        sos = scipy.signal.butter(4, cutoff / nyquist, btype="highpass", output="sos")
+        side = scipy.signal.sosfilt(sos, side)
 
     out_l = (mid + side) * out_gain
     out_r = (mid - side) * out_gain

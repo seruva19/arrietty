@@ -124,12 +124,14 @@ def train_riffusion_lora(
     # The VAE and text encoder run in fp32 regardless: the SD 1.x VAE is known to
     # produce NaNs in fp16, and neither is being trained, so there is nothing to save.
     pipeline, base = _load_pipeline(config, device=device, dtype=torch.float32)
-    unet, vae, text_encoder = pipeline.unet, pipeline.vae, pipeline.text_encoder
+    from arrietty.training.encoder_cache import EncoderCache, enabled, identity
+
+    unet = pipeline.unet
+    scaling = pipeline.vae.config.scaling_factor
     scheduler = pipeline.scheduler
 
-    for module in (vae, text_encoder):
-        module.requires_grad_(False)
-        module.eval()
+    pipeline.vae.requires_grad_(False).eval()
+    pipeline.text_encoder.requires_grad_(False).eval()
 
     unet = get_peft_model(
         unet,
@@ -148,8 +150,39 @@ def train_riffusion_lora(
             "named to_q / to_k / to_v / to_out.0; check lora.target_modules."
         )
     dataset = RiffusionManifestDataset(config, pipeline.tokenizer)
+    cache = None
+    if enabled(config):
+        cache_vae = config.trainer.precompute_vae_latents
+        cache_text = config.trainer.precompute_conditioning_embeddings
+
+        def encode(index):
+            item = dataset[index]
+            features = {}
+            if cache_vae:
+                posterior = pipeline.vae.encode(item["pixel_values"][None].to(device)).latent_dist
+                features.update(mean=posterior.mean[0], std=posterior.std[0])
+            else:
+                features["pixel_values"] = item["pixel_values"]
+            if cache_text:
+                features["hidden"] = pipeline.text_encoder(item["input_ids"][None].to(device))[0][0]
+            else:
+                features["input_ids"] = item["input_ids"]
+            return features
+
+        def teardown():
+            if cache_vae:
+                pipeline.vae = None
+            if cache_text:
+                pipeline.text_encoder = None
+
+        cache = EncoderCache(
+            config, range(len(dataset)), encode, teardown, log_event, device=device,
+            section=(config.riffusion, scaling, cache_vae, cache_text), rate=config.riffusion.sample_rate,
+            duration=config.riffusion.clip_seconds, stochastic=False,
+            key=lambda i: identity((dataset.audio_path(i), dataset.caption(i))),
+        )
     loader = torch.utils.data.DataLoader(
-        dataset,
+        cache.cpu_rows() if cache else dataset,
         batch_size=config.trainer.batch_size,
         shuffle=True,
         num_workers=config.trainer.num_workers,
@@ -179,10 +212,17 @@ def train_riffusion_lora(
         for epoch in range(config.trainer.epochs):
             optimizer.zero_grad(set_to_none=True)
             for position, batch in enumerate(loader):
-                pixels = batch["pixel_values"].to(device, dtype=torch.float32)
                 with torch.no_grad():
-                    latents = vae.encode(pixels).latent_dist.sample() * vae.config.scaling_factor
-                    encoder_hidden_states = text_encoder(batch["input_ids"].to(device))[0]
+                    if "mean" in batch:
+                        mean = batch["mean"].to(device)
+                        latents = (mean + batch["std"].to(device) * torch.randn_like(mean)) * scaling
+                    else:
+                        pixels = batch["pixel_values"].to(device, dtype=torch.float32)
+                        latents = pipeline.vae.encode(pixels).latent_dist.sample() * scaling
+                    if "hidden" in batch:
+                        encoder_hidden_states = batch["hidden"].to(device)
+                    else:
+                        encoder_hidden_states = pipeline.text_encoder(batch["input_ids"].to(device))[0]
 
                 noise = torch.randn_like(latents)
                 timesteps = torch.randint(
@@ -207,6 +247,8 @@ def train_riffusion_lora(
                     step += 1
                     update_metrics(step, total_steps, {"loss": float(loss.detach()), "epoch": epoch + 1.0})
 
+        if cache:
+            cache.finish()
         adapter = run_dir / "final_adapter"
         unet.save_pretrained(str(adapter))
         _adapter_metadata(adapter, base, config)

@@ -9,7 +9,7 @@ from typing import Any
 
 import numpy as np
 import soundfile as sf
-from scipy import signal
+import scipy
 
 from arrietty.config_base import ConfigError
 
@@ -53,7 +53,7 @@ def onset_frames(samples, rate):
     flux = np.maximum(0, np.diff(rms, prepend=0))
     if not flux.max():
         return np.empty(0, dtype=int)
-    indices, _ = signal.find_peaks(np.pad(flux, 1), height=0.12 * flux.max(), distance=18)
+    indices, _ = scipy.signal.find_peaks(np.pad(flux, 1), height=0.12 * flux.max(), distance=18)
     return starts[indices - 1]
 
 
@@ -71,7 +71,7 @@ def _pitch_and_key(samples, rate):
     mono = samples[:, np.argmax(np.mean(samples ** 2, axis=0))]
     stride = max(1, rate // 12000)
     if stride > 1:
-        mono = signal.resample_poly(mono, 1, stride)
+        mono = scipy.signal.resample_poly(mono, 1, stride)
     rate = rate / stride
     size = min(len(mono), round(rate * 0.16))
     min_lag, max_lag = max(2, int(rate / 1600)), min(size - 2, int(rate / 50))
@@ -86,8 +86,8 @@ def _pitch_and_key(samples, rate):
         frame -= frame.mean()
         if np.sqrt(np.mean(frame ** 2)) < 0.001:
             continue
-        ac = signal.correlate(frame, frame, mode="full", method="fft")[size - 1:]
-        peaks = signal.find_peaks(ac[:max_lag + 1])[0]
+        ac = scipy.signal.correlate(frame, frame, mode="full", method="fft")[size - 1:]
+        peaks = scipy.signal.find_peaks(ac[:max_lag + 1])[0]
         peaks = peaks[(peaks >= min_lag) & (ac[peaks] >= 0.45 * ac[0])]
         if peaks.size:
             lag = peaks[np.flatnonzero(ac[peaks] >= 0.9 * ac[peaks].max())[0]]
@@ -96,7 +96,7 @@ def _pitch_and_key(samples, rate):
             pitches.append(rate / (lag + delta))
 
         spectrum = np.abs(np.fft.rfft(frame * window))
-        bins = signal.find_peaks(spectrum)[0]
+        bins = scipy.signal.find_peaks(spectrum)[0]
         bins = bins[(bins * rate / size >= 55) & (bins * rate / size <= 2200)]
         if bins.size:
             bins = bins[spectrum[bins] > spectrum[bins].max() * 0.08]
@@ -233,7 +233,7 @@ def true_peak(samples):
     for lo in range(0, len(samples), 262144):
         hi = min(len(samples), lo + 262144)
         start = max(0, lo - 32)
-        oversampled = signal.resample_poly(samples[start:hi + 32], 4, 1, axis=0)
+        oversampled = scipy.signal.resample_poly(samples[start:hi + 32], 4, 1, axis=0)
         peak = max(peak, float(np.abs(oversampled[4 * (lo - start):4 * (hi - start)]).max()))
     return peak
 
@@ -469,7 +469,7 @@ def mix_stems(
         audio = raw.astype(np.float64, copy=False)
         if orig_rate != rate:
             factor = math.gcd(orig_rate, rate)
-            audio = signal.resample_poly(audio, rate // factor, orig_rate // factor, axis=0)
+            audio = scipy.signal.resample_poly(audio, rate // factor, orig_rate // factor, axis=0)
 
         if target_channels == 1:
             if audio.shape[1] > 1:

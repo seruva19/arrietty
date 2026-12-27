@@ -100,10 +100,29 @@ def validate_inference_draft(
     return "bound_compile", compiled, None
 
 
+def _validate_shipped_cache(project_root: Path, backend: str) -> None:
+    from arrietty.training.optimization_capabilities import optimization_capabilities
+
+    path = project_root / "configs" / backend / "workflow-training.json"
+    graph = json.loads(path.read_text(encoding="utf-8"))
+    nodes = [node for node in graph["nodes"] if node["type"] == "precompute_cache"]
+    if len(nodes) != 1:
+        raise ValueError(f"{backend}: expected one shipped precompute_cache node")
+    cache = nodes[0]
+    caps = optimization_capabilities(backend)
+    for key in ("vae_latents", "conditioning_embeddings"):
+        if cache["params"].get(key) is not False:
+            raise ValueError(f"{backend}: shipped {key} must default to false")
+        if getattr(caps, f"precompute_{key}") and key in cache.get("hidden_fields", []):
+            raise ValueError(f"{backend}: shipped precompute_cache hides supported {key}")
+
+
 def validate_backend(project_root: Path, backend: str, *, check_vendor: bool) -> dict[str, object]:
     from arrietty.model_backends.registry import get_backend_module
 
     backend_module = get_backend_module(backend)
+    if backend in {"riffusion", "ming_omni_tts", "m2ugen", "lada_band", "jukebox"}:
+        _validate_shipped_cache(project_root, backend)
     training_supported = bool(getattr(backend_module, "TRAINING_SUPPORTED", True))
     symbolic_output = bool(getattr(backend_module, "SYMBOLIC_DATA_ONLY", False))
     direct_audio = bool(getattr(backend_module, "DIRECT_DATA_ONLY", False))

@@ -26,6 +26,8 @@ def train(config, run_dir, log_event, update_metrics):
     import torch
     from arrietty.training.open_generation import _audio_pair, _read_audio, _render, _render_cache, _training_pairs
 
+    if config.audio_diffusion.midi_repa_weight or config.audio_diffusion.self_flow_weight:
+        raise ConfigError("Auffusion does not supply MIDI-REPA targets or Self-Flow predictions")
     model = _projection()
     adapter = music_flow.inject_native(config, model, ["0"])
     adapter.metadata["engine"] = config.audio_midi.engine

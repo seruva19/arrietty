@@ -11,7 +11,7 @@ from typing import Any
 import uuid
 
 import numpy as np
-from scipy import signal
+import scipy
 import soundfile as sf
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
@@ -595,7 +595,7 @@ def build_studio_daw_routes(project_root: Path, *, manager: Any | None = None) -
 
             if int(src_sr) != _TARGET_UPLOAD_SR:
                 g = math.gcd(_TARGET_UPLOAD_SR, int(src_sr))
-                audio = signal.resample_poly(
+                audio = scipy.signal.resample_poly(
                     audio.astype(np.float64), _TARGET_UPLOAD_SR // g, int(src_sr) // g, axis=0
                 ).astype(np.float32)
 

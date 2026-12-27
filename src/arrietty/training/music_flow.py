@@ -39,6 +39,7 @@ def pair_items(pairs, make):
 def native_requested(config):
     lora = config.lora
     return (bool(getattr(lora, "adapter_options", lambda: {})())
+            or getattr(lora, "lora_pro_enabled", False)
             or getattr(lora, "loraplus_lr_ratio", 1) != 1
             or getattr(lora, "loraplus_lr_embedding", 0) > 0
             or getattr(lora, "ema_mode", "none") in ("power", "exp")
@@ -145,7 +146,9 @@ class FlowTraining:
             or self.options.flow_shift != 1
         )
         self.repa_schedule = None
+        self.midi_repa_schedule = None
         self.custom_loss = bool(self.options.repa_weight or self.custom_time or self.policy or self.metrics or self.anchor
+                                or self.options.midi_repa_weight or self.options.self_flow_weight
                                 or self.options.min_snr_gamma
                                 or self.options.dispersive_weight or self.options.contrastive_fm_weight)
 
@@ -155,6 +158,11 @@ class FlowTraining:
         o = self.options
         self.repa_schedule = RepaSchedule(total_steps, mode=o.repa_schedule_mode, max_weight=o.repa_weight,
                                           stop_fraction=o.repa_stop_fraction, min_weight=o.repa_min_weight)
+        if o.midi_repa_weight:
+            self.midi_repa_schedule = RepaSchedule(
+                total_steps, mode=o.repa_schedule_mode, max_weight=o.midi_repa_weight,
+                stop_fraction=o.repa_stop_fraction, min_weight=o.repa_min_weight,
+            )
 
     def repa_weight_at(self, step):
         if self.repa_schedule is None:
@@ -192,7 +200,9 @@ class FlowTraining:
         return t, noise
 
     def loss(self, predict, target, time, *, weights=None, mask=None, loss_fn=None, noise_to_clean=False,
-             step=None, repa_loss_fn=None, reward_pairs=None):
+             step=None, repa_loss_fn=None, reward_pairs=None, hidden=None, midi_targets=None,
+             midi_projector=None, midi_mask=None, clean=None, noise=None, self_flow_predict_fn=None,
+             self_flow_projector=None):
         """predict() may return (prediction, mask) for stochastic masked denoisers."""
         if self.policy and getattr(self.policy, "dit_preference_algo", None) == "flow_grpo":
             raise ConfigError("Flow-GRPO is on-policy; call FlowTraining.grpo_step() instead of loss().")
@@ -202,6 +212,39 @@ class FlowTraining:
         repa_weight = 0 if self.policy else self.repa_weight_at(step or 0)
         if repa_weight and repa_loss_fn is None:
             raise ConfigError("repa_weight > 0 requires an alignment source (repa_loss_fn) on this backend")
+        if self.options.midi_repa_weight:
+            if hidden is None or midi_targets is None or not callable(midi_projector):
+                raise ConfigError("MIDI-REPA requires hidden, midi_targets and midi_projector")
+            if self.midi_repa_schedule is None and self.options.repa_schedule_mode != "constant" and step:
+                raise ConfigError("Call set_total_steps before using a nonconstant MIDI-REPA schedule")
+        original_predict = None
+        if self.options.self_flow_weight:
+            if not callable(self_flow_predict_fn) or not torch.is_tensor(clean) or not torch.is_tensor(noise):
+                raise ConfigError("Self-Flow requires clean, noise and self_flow_predict_fn")
+            noise_t = 1.0 - time if noise_to_clean else time
+            high_noise, low_noise = flow_losses.sample_self_flow_timestep_pair(
+                noise_t, t_gap=self.options.self_flow_t_gap,
+            )
+            student_t = 1.0 - high_noise if noise_to_clean else high_noise
+            teacher_t = 1.0 - low_noise if noise_to_clean else low_noise
+            if (clean.shape != noise.shape or clean.ndim < 2 or clean.device != noise.device
+                    or len(clean) != len(target) or student_t.shape != (len(clean),)
+                    or not torch.isfinite(clean).all() or not torch.isfinite(noise).all()):
+                raise ConfigError("Expected matching finite clean and noise tensors and one timestep per sample")
+            start, end = (noise, clean) if noise_to_clean else (clean, noise)
+
+            def paired_prediction(t):
+                fraction = t.to(clean).reshape(len(clean), *([1] * (clean.ndim - 1)))
+                return self_flow_predict_fn(start + fraction * (end - start), t)
+
+            # A closure built for the original time cannot predict at a clamped endpoint.
+            if not torch.equal(student_t, time):
+                original_predict = predict
+                time = student_t
+
+                def predict():
+                    return paired_prediction(student_t)
+
         reference = None
         if self.policy or self.anchor:
             # Replay stochastic masking with the same draw without advancing the training RNG twice.
@@ -214,6 +257,13 @@ class FlowTraining:
         prediction = predict()
         if isinstance(prediction, tuple):
             prediction, mask = prediction
+        elif original_predict is not None and mask is None:
+            # Only the original closure may know which frames were masked.
+            devices = [target.device.index] if target.is_cuda else []
+            with torch.no_grad(), torch.random.fork_rng(devices=devices):
+                original = original_predict()
+                if isinstance(original, tuple):
+                    mask = original[1]
         if prediction.shape != target.shape:
             raise ConfigError("Denoiser prediction and target shapes differ")
         pred, truth = prediction.float(), target.float()
@@ -315,16 +365,29 @@ class FlowTraining:
             loss = loss + self.options.contrastive_fm_weight * flow_losses.contrastive_fm_loss(pred, truth, active)
         if repa_weight:
             loss = loss + repa_weight * repa_loss_fn()
+        if self.options.midi_repa_weight:
+            alignment = flow_losses.midi_repa_loss(
+                midi_projector, hidden, midi_targets, mask=midi_mask, schedule=self.midi_repa_schedule, step=step or 0,
+            )
+            loss = loss + (self.options.midi_repa_weight if self.midi_repa_schedule is None else 1.0) * alignment
+        if self.options.self_flow_weight:
+            with torch.no_grad():
+                teacher = paired_prediction(teacher_t)
+                if isinstance(teacher, tuple):
+                    teacher = teacher[0]
+            loss = loss + self.options.self_flow_weight * flow_losses.self_flow_consistency_loss(
+                prediction, teacher, t_high=high_noise, t_low=low_noise, mask=active,
+                mode=self.options.self_flow_loss_mode,
+                projector=self_flow_projector,
+            )
         return loss
 
     def grpo_step(self, velocity, initial, decoder, scorer, *, sampler, prompt="", lyrics="",
                   steps=15, max_seconds=15.0, sample_rate=48000, latent_fps=25.0, generator=None):
         """Run one generalized on-policy Flow-GRPO step using policy hyperparameters."""
-        from arrietty.training.flow_grpo import generalized_flow_grpo_step
-
         if not self.policy or self.policy.dit_preference_algo != "flow_grpo":
             raise ConfigError("FlowTraining.grpo_step requires preference_rl.dit_preference_algo=flow_grpo")
-        return generalized_flow_grpo_step(
+        return self.policy.objective("dit")(
             self.model,
             velocity,
             initial,
@@ -333,11 +396,8 @@ class FlowTraining:
             sampler=sampler,
             prompt=prompt,
             lyrics=lyrics,
-            group_size=self.policy.grpo_group_size,
             max_seconds=max_seconds,
             steps=steps,
-            clip=self.policy.grpo_clip,
-            kl_weight=self.policy.grpo_kl_weight,
             generator=generator,
             sample_rate=sample_rate,
             latent_fps=latent_fps,

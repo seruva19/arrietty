@@ -6,6 +6,7 @@ from dataclasses import dataclass, fields
 from pathlib import Path
 
 from arrietty.config_base import ConfigError, _coerce_path
+from arrietty.configs.few_shot import FewShotPolicy
 from arrietty.configs.reward_validation import (
     AUDIOBOX_AXIS_REWARDS as AUDIOBOX_AXIS_REWARDS,
     AUDIOBOX_REWARDS as AUDIOBOX_REWARDS,
@@ -19,7 +20,7 @@ from arrietty.configs.reward_validation import (
     validate_rewards as validate_rewards,
 )
 
-
+SELF_FLOW_MIN_T = 1e-4
 MAX_MULTILORA_SLOTS = 16
 MULTILORA_MERGE_METHODS = ("linear", "slerp", "ties", "dare", "svd_orthogonal")
 
@@ -188,6 +189,12 @@ class PreferencePolicy:
     kl_anchor_weight: float = 0.1
     commercial_profile: bool = True
     cache_reference_predictions: bool = True
+    grpo_mode: str = "legacy_single_step"
+    grpo_temporal_decay: float = 2.0
+    grpo_min_temporal_weight: float = 0.1
+    grpo_branch_steps: int = 4
+    grpo_diversity_penalty_weight: float = 0.05
+    grpo_ode_solver: str = "euler"
 
     def __post_init__(self):
         for flag_name in (
@@ -224,6 +231,17 @@ class PreferencePolicy:
                 or type(self.grpo_kl_weight) not in (int, float) or not math.isfinite(self.grpo_kl_weight)
                 or self.grpo_kl_weight < 0):
             raise ConfigError("Invalid Flow-GRPO hyperparameters")
+        if self.grpo_mode not in ("legacy_single_step", "mix_grpo", "tempflow_grpo"):
+            raise ConfigError("Invalid grpo_mode")
+        if self.grpo_ode_solver not in ("euler", "midpoint"):
+            raise ConfigError("Invalid grpo_ode_solver")
+        if type(self.grpo_branch_steps) is not int or self.grpo_branch_steps < 1:
+            raise ConfigError("grpo_branch_steps must be a positive integer")
+        if (type(self.grpo_temporal_decay) not in (int, float) or not 0 < self.grpo_temporal_decay < math.inf
+                or type(self.grpo_min_temporal_weight) not in (int, float) or not 0 <= self.grpo_min_temporal_weight < 1
+                or type(self.grpo_diversity_penalty_weight) not in (int, float)
+                or not 0 <= self.grpo_diversity_penalty_weight < math.inf):
+            raise ConfigError("Invalid GRPO temporal or diversity weights")
 
     def dataset(self, *, scorer=None, project_root=None, require_prompt=True):
         from arrietty.training.preference_io import load_preference_dataset
@@ -247,11 +265,24 @@ class PreferencePolicy:
         if name == "flow_grpo":
             from arrietty.training.flow_grpo import generalized_flow_grpo_step
 
+            options = {}
+            if self.grpo_mode != "legacy_single_step":
+                options.update(ode_solver=self.grpo_ode_solver, diversity_penalty_weight=self.grpo_diversity_penalty_weight)
+                if self.grpo_mode == "mix_grpo":
+                    options.update(sde_window_size=self.grpo_branch_steps)
+                else:
+                    options.update(
+                        branch_steps=self.grpo_branch_steps,
+                        temporal_decay=self.grpo_temporal_decay,
+                        min_temporal_weight=self.grpo_min_temporal_weight,
+                    )
             return partial(
                 generalized_flow_grpo_step,
+                mode=self.grpo_mode,
                 group_size=self.grpo_group_size,
                 clip=self.grpo_clip,
                 kl_weight=self.grpo_kl_weight,
+                **options,
             )
         if name == "dpo":
             return partial(
@@ -320,7 +351,8 @@ class VocalOptions:
         chunk_geometry(self)
 
 
-MUSIC_POLICIES = {"vocal_options": VocalOptions, "multilora_stack": MultiLoraStack, "reward_scorer": RewardPolicy, "preference_rl": PreferencePolicy}
+MUSIC_POLICIES = {"vocal_options": VocalOptions, "multilora_stack": MultiLoraStack, "reward_scorer": RewardPolicy,
+                  "preference_rl": PreferencePolicy, "few_shot": FewShotPolicy}
 
 
 def music_policies(payload, base_dir):
@@ -390,8 +422,19 @@ class FlowOptions:
     dispersive_weight: float = 0.0
     contrastive_fm_weight: float = 0.0
     apg_enabled: bool = False
+    midi_repa_weight: float = 0.0
+    self_flow_weight: float = 0.0
+    self_flow_t_gap: float = 0.15
+    self_flow_loss_mode: str = "cosine"
+    self_flow_allow_extra_forward: bool = False
 
     def __post_init__(self):
+        if type(self.self_flow_t_gap) not in (int, float) or not 0 < self.self_flow_t_gap < 1 - 2 * SELF_FLOW_MIN_T:
+            raise ConfigError(f"self_flow_t_gap must be in (0, {1 - 2 * SELF_FLOW_MIN_T})")
+        if self.self_flow_loss_mode not in ("cosine", "mse"):
+            raise ConfigError("self_flow_loss_mode must be cosine or mse")
+        if type(self.self_flow_allow_extra_forward) is not bool:
+            raise ConfigError("self_flow_allow_extra_forward must be boolean")
         validate_repa_schedule_fields(self.repa_schedule_mode, self.repa_weight, self.repa_stop_fraction,
                                       self.repa_min_weight, self.repa_grad_cos_every)
         if self.timestep_sampling not in ("uniform", "mode", "logit_normal"):
@@ -403,8 +446,11 @@ class FlowOptions:
         if type(self.timestep_metrics) is not bool or type(self.apg_enabled) is not bool:
             raise ConfigError("timestep_metrics and apg_enabled must be boolean")
         if any(type(x) not in (int, float) or not math.isfinite(x) or x < 0 for x in
-               (self.flow_shift, self.min_snr_gamma, self.dispersive_weight, self.contrastive_fm_weight)) or not self.flow_shift:
+               (self.flow_shift, self.min_snr_gamma, self.dispersive_weight, self.contrastive_fm_weight,
+                self.midi_repa_weight, self.self_flow_weight)) or not self.flow_shift:
             raise ConfigError("Use a positive flow_shift and nonnegative flow loss weights")
+        if self.self_flow_weight and not self.self_flow_allow_extra_forward:
+            raise ConfigError("Self-Flow requires self_flow_allow_extra_forward=True")
 
 
 def flow_options(data):

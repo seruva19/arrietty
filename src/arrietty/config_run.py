@@ -107,6 +107,7 @@ from arrietty.configs.acemusic_flash import AceMusicFlashConfig, validate_acemus
 from arrietty.configs.mulacover import MuLaCoverConfig, validate_mulacover_config
 from arrietty.configs.vidmuse import VidMuseConfig
 from arrietty.configs.quality import QualityConfig
+from arrietty.configs.few_shot import FewShotPolicy
 from arrietty.configs.music_policies import VOCAL_BACKENDS, VocalOptions, MultiLoraStack, RewardPolicy, PreferencePolicy, music_policies
 from arrietty.configs.training import AcestepConfig, DatasetConfig, LoraConfig, TrainerConfig
 from arrietty.training.optimization_capabilities import (
@@ -263,6 +264,7 @@ class RunConfig:
     vocal_options: VocalOptions | None = None
     reward_scorer: RewardPolicy | None = None
     preference_rl: PreferencePolicy | None = None
+    few_shot: FewShotPolicy | None = None
 
     @classmethod
     def from_dict(cls, payload: dict[str, Any], *, source_path: Path | None = None, base_dir: Path | None = None, validate: bool = True) -> "RunConfig":
@@ -286,8 +288,12 @@ class RunConfig:
             from dataclasses import asdict
 
             flash = dict(flash or {})
+            section_mode = flash.get("grpo_mode")
             for policy in policies.values():
                 flash.update(asdict(policy))
+            # Shared defaults must not hide an unsupported explicit Flash request.
+            if section_mode == "tempflow_grpo":
+                flash["grpo_mode"] = section_mode
             # Explicit native adapter controls opt in, leaving legacy backend settings intact otherwise.
             if lora.adapter_kind != "lora":
                 flash["adapter_type"] = "dora_rows" if lora.adapter_kind == "dora" else lora.adapter_kind

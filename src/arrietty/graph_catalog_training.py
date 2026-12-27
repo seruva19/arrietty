@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import fields
 from typing import Any
 
+from arrietty.configs.few_shot import FEW_SHOT_PRESETS
 from arrietty.configs.music_policies import VOCAL_BACKENDS, MUSIC_POLICIES, FLOW_BACKENDS, DIFFUSION_BACKENDS, VENDOR_BRIDGES, FlowOptions, HostPreparation
 from arrietty.configs.training import LoraConfig
 
@@ -29,6 +30,11 @@ from arrietty.graph_shared import (
 
 
 _OPTIONS = {
+    "grpo_mode": ["legacy_single_step", "mix_grpo", "tempflow_grpo"],
+    "grpo_ode_solver": ["euler", "midpoint"],
+    "self_flow_loss_mode": ["cosine", "mse"],
+    "preset": ["none", *FEW_SHOT_PRESETS],
+    "few_shot_preset": ["none", *FEW_SHOT_PRESETS],
     "loraplus_scope": ["lora_ab", "all_b_factors"],
     "repa_schedule_mode": ["constant", "haste_stop", "cosine_decay"],
     "timestep_sampling": ["uniform", "logit_normal", "mode"],
@@ -51,10 +57,21 @@ _MUSIC_NODES = {
     "multilora_stack": ("Multi-LoRA Stack", "Compose up to 16 adapters with separate text and flow strengths."),
     "reward_scorer": ("Reward Scorer", "Score audio candidates with DSP and optional neural signals."),
     "preference_rl": ("Preference RL", "Configure token and flow objectives for preference training."),
+    "few_shot": ("Few-Shot", "Choose training settings and diagnostics for small datasets."),
 }
 
 
 _LABELS = {
+    "grpo_mode": "GRPO mode",
+    "grpo_ode_solver": "GRPO ODE solver",
+    "lora_pro_enabled": "Enable LoRA-Pro",
+    "lora_pro_eps": "LoRA-Pro epsilon",
+    "lora_pro_allow_loraplus_compose": "Allow LoRA-Pro with LoRA+",
+    "midi_repa_weight": "MIDI-REPA weight",
+    "self_flow_t_gap": "Self-Flow timestep gap",
+    "vram_budget_gb": "VRAM budget (GB)",
+    "freeze_ar_branch": "Freeze autoregressive branch",
+    "spectral_delta_w_diagnostics": "Spectral diagnostics for weight changes",
     "multilora_merge_method": "Merge method",
     "multilora_export_path": "Export merged weights",
     "multilora_export_format": "Export format",
@@ -109,26 +126,34 @@ def _field(key, label, default, section):
             "repa_grad_cos_every",
             "num_timestep_buckets",
             "grpo_group_size",
+            "grpo_branch_steps",
             "iterative_dpo_rounds",
             "iterative_dpo_candidates_per_prompt",
         }
         field.update(kind="number", step=1 if key in int_keys else 0.01)
     if key == "audiobox_chunk_seconds":
         field["min"] = 0
+    elif key == "lora_pro_eps":
+        field.update(min=1e-8, step=1e-8)
+    elif key == "grpo_branch_steps":
+        field["min"] = 1
     return field
 
 
 def music_policy_ports(backend=None, *, training=True):
     return [{"key": key, "kind": key, "label": title, "required": False,
              "allowed_source_roles": ["conditioning_policy"]} for key, (title, _) in _MUSIC_NODES.items()
-            if (key in MUSIC_POLICIES and (key != "vocal_options" or (training and backend in VOCAL_BACKENDS))) or (key == "music_flow" and backend in FLOW_BACKENDS | DIFFUSION_BACKENDS)
+            if (key in MUSIC_POLICIES and (key != "few_shot" or training)
+                and (key != "vocal_options" or (training and backend in VOCAL_BACKENDS)))
+            or (key == "music_flow" and backend in FLOW_BACKENDS | DIFFUSION_BACKENDS)
             or (key == "music_preparation" and training and backend in VENDOR_BRIDGES)]
 
 
 def _music_nodes():
     for key, policy in dict(MUSIC_POLICIES, music_flow=FlowOptions, music_preparation=HostPreparation).items():
         title, description = _MUSIC_NODES[key]
-        controls = [_field(f.name, f.name.replace("_", " ").capitalize(), f.default, title)
+        controls = [_field("few_shot_preset" if key == "few_shot" and f.name == "preset" else f.name,
+                           f.name.replace("_", " ").capitalize(), f.default, title)
                     for f in fields(policy) if f.name != "multilora_slots"]
         if key == "multilora_stack":
             from arrietty.configs.music_policies import MAX_MULTILORA_SLOTS
@@ -203,6 +228,7 @@ def training_node_definitions(defaults: dict[str, str]) -> dict[str, dict[str, A
                   for f in fields(LoraConfig) if f.name in (
                       "adapter_kind", "use_rslora", "init_mode", "block_scope", "fisher_ppx_enabled",
                       "ema_mode", "ema_power", "dop_enabled", "anchor_alpha",
+                      "lora_pro_enabled", "lora_pro_eps", "lora_pro_allow_loraplus_compose",
                   )],
                 {"key": "fisher_rank_map", "kind": "multiline", "label": "Fisher rank map (JSON)",
                  "section": "Native adapters", "default": ""},

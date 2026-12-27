@@ -102,14 +102,27 @@ def train_m2ugen_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, upd
         scheduler = build_lr_scheduler(optimizer, total_steps=total, warmup_steps=warmup,
                                        scheduler_type=config.trainer.scheduler_type)
         autocast = torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=config.trainer.precision in ("bf16", "fp16"))
+        from arrietty.training.encoder_cache import EncoderCache
+
+        cache = None
         targets = {}
-        if model.music is not None:  # the caption targets do not change; encode each once and free the decoder
+        if model.music is not None:
+            captions = {i: ex["caption"] for i, ex in enumerate(examples) if ex["caption"]}
+
+            def release_decoder():
+                model.music, model.processor = None, None
+                torch.cuda.empty_cache()
+
             with autocast:
-                for index, example in enumerate(examples):
-                    if example["caption"]:
-                        targets[index] = model.caption_target([example["caption"]]).float()
-            model.music, model.processor = None, None
-            torch.cuda.empty_cache()
+                if config.trainer.precompute_conditioning_embeddings and captions:
+                    cache = EncoderCache(
+                        config, captions.values(), lambda text: model.caption_target([text]).float(),
+                        release_decoder, log_event, device=device, section=config.m2ugen,
+                    )
+                    targets = dict(zip(captions, cache.cpu_rows(), strict=True))
+                else:
+                    targets = {i: model.caption_target([text]).float() for i, text in captions.items()}
+                    release_decoder()
         log_event("info", "launch", "Launching arrietty-native M2UGen LoRA.", {
             **report(examples), "trainable_parameters": sum(p.numel() for p in trainable), "steps": total})
 
@@ -124,7 +137,7 @@ def train_m2ugen_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, upd
                 chosen = order[position * batch_size:(position + 1) * batch_size]
                 batch = collate([examples[i] for i in chosen], device)
                 captioned = [i for i in chosen if i in targets]
-                stacked = torch.cat([targets[i] for i in captioned]) if captioned else None
+                stacked = torch.cat([targets[i] for i in captioned]).to(device) if captioned else None
                 with autocast:
                     c_loss, mse = model.loss(batch["tokens"], batch["labels"], batch["captions"], stacked)
                 loss = c_loss + mse
@@ -144,6 +157,8 @@ def train_m2ugen_lora(config: RunConfig, *, run_dir: Path, log_event: LogFn, upd
             if config.trainer.save_every > 0 and epoch % config.trainer.save_every == 0 and epoch < config.trainer.epochs:
                 _save(model, run_dir / "checkpoints" / f"epoch-{epoch:04d}", config)
 
+        if cache:
+            cache.finish()
         final = run_dir / "final_adapter"
         _save(model, final, config)
         peak = float(torch.cuda.max_memory_allocated(device) / 2**30) if device.type == "cuda" else 0.0

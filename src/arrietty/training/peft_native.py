@@ -19,6 +19,13 @@ from torch.nn import functional as F
 from arrietty.block_swap_config import block_swap_requested
 from arrietty.config_base import ConfigError
 from arrietty.training import lora_utils
+from arrietty.training.lora_pro import (
+    LoRAProOptimizer as LoRAProOptimizer,
+    apply_lora_pro_gradients as apply_lora_pro_gradients,
+    discover_lora_pro_pairs as discover_lora_pro_pairs,
+    lora_pro_equivalent_gradients as lora_pro_equivalent_gradients,
+    solve_sylvester_spd as solve_sylvester_spd,
+)
 from arrietty.training.loraplus import (
     _classify_adapter_param as _classify_adapter_param,
     optimizer_groups as optimizer_groups,

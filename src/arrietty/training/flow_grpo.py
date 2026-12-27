@@ -1,4 +1,4 @@
-"""Generalized on-policy Flow-GRPO and MixGRPO steps for rectified-flow audio/music denoisers."""
+"""On-policy Flow-GRPO, MixGRPO and TempFlow-GRPO steps for rectified-flow audio/music denoisers."""
 
 from __future__ import annotations
 
@@ -83,6 +83,28 @@ def _group_diversity_penalty(embeddings: torch.Tensor) -> tuple[torch.Tensor, fl
     return penalty, float(mean_cos.detach().cpu())
 
 
+def _validate_temporal_weights(decay: float, min_weight: float) -> None:
+    if type(decay) not in (int, float) or not 0 < decay < math.inf:
+        raise ConfigError("Temporal decay must be finite and positive")
+    if type(min_weight) not in (int, float) or not 0 <= min_weight < 1:
+        raise ConfigError("Minimum temporal weight must be in [0, 1)")
+
+
+def temporal_noise_weights(
+    timesteps: torch.Tensor, *, decay: float = 2.0, min_weight: float = 0.1
+) -> torch.Tensor:
+    """Normalize the noise schedule to unit mean over the replayed steps."""
+    _validate_temporal_weights(decay, min_weight)
+    if (not torch.is_tensor(timesteps) or timesteps.dtype == torch.bool or timesteps.is_complex()
+            or not timesteps.numel() or not torch.isfinite(timesteps).all()):
+        raise ConfigError("Expected nonempty finite real timesteps")
+    t = timesteps if timesteps.dtype == torch.float64 else timesteps.float()
+    raw = min_weight + (1 - min_weight) * t.clamp(0, 1).pow(decay)
+    if raw.sum() <= 0:
+        raise ConfigError("Temporal weights must have positive mass")
+    return raw / raw.mean()
+
+
 def mix_grpo_step(
     model: Any,
     velocity: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
@@ -114,6 +136,106 @@ def mix_grpo_step(
     return_metrics: bool = False,
 ) -> torch.Tensor | tuple[torch.Tensor, dict[str, float]]:
     """MixGRPO: sliding SDE window (3-5 steps) with ODE outside + full window replay + diversity penalty."""
+    return _hybrid_grpo_step(
+        model, velocity, initial, decoder, scorer, sampler=sampler, prompt=prompt, lyrics=lyrics,
+        group_size=group_size, max_seconds=max_seconds, steps=steps,
+        sde_window_size=sde_window_size, window_start=window_start,
+        ode_solver=ode_solver, clip=clip, kl_weight=kl_weight, target_kl=target_kl,
+        diversity_penalty_weight=diversity_penalty_weight, generator=generator,
+        sample_rate=sample_rate, latent_fps=latent_fps, drift_fn=drift_fn, shift_fn=shift_fn,
+        variance_fn=variance_fn, disable_adapters_fn=disable_adapters_fn,
+        clipped_policy_loss_fn=clipped_policy_loss_fn, return_metrics=return_metrics,
+    )
+
+
+def tempflow_grpo_step(
+    model: Any,
+    velocity: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
+    initial: torch.Tensor,
+    decoder: Callable[[torch.Tensor], torch.Tensor],
+    scorer: Any,
+    *,
+    sampler: Callable[..., torch.Tensor] | None = None,
+    prompt: str = "",
+    lyrics: str = "",
+    group_size: int = 4,
+    max_seconds: float = 15.0,
+    steps: int = 15,
+    branch_steps: int = 4,
+    temporal_decay: float = 2.0,
+    min_temporal_weight: float = 0.1,
+    ode_solver: str = "euler",
+    clip: float = 0.2,
+    kl_weight: float = 0.1,
+    target_kl: float | None = None,
+    diversity_penalty_weight: float = 0.05,
+    generator: torch.Generator | None = None,
+    sample_rate: int = 48000,
+    latent_fps: float = 25.0,
+    drift_fn: Callable[[torch.Tensor, torch.Tensor, torch.Tensor], torch.Tensor] = _default_sde_drift,
+    shift_fn: Callable[[torch.Tensor, torch.Tensor, torch.Tensor], torch.Tensor] = _default_sde_shift,
+    variance_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor] = _default_sde_variance,
+    disable_adapters_fn: Callable[[Any], Any] | None = None,
+    clipped_policy_loss_fn: Callable[..., torch.Tensor] | None = None,
+    return_metrics: bool = False,
+) -> torch.Tensor | tuple[torch.Tensor, dict[str, float]]:
+    """Replay the earliest stochastic transitions with noise-dependent policy weights."""
+    _validate_temporal_weights(temporal_decay, min_temporal_weight)
+    if type(group_size) is not int or group_size < 2 or type(steps) is not int or steps < 2:
+        raise ConfigError("TempFlow-GRPO requires a group size and step count of at least two")
+    if type(branch_steps) is not int or branch_steps < 1:
+        raise ConfigError("branch_steps must be a positive integer")
+    if type(max_seconds) not in (int, float) or not 0 < max_seconds <= 30:
+        raise ConfigError("max_seconds must be in (0, 30]")
+    if ode_solver not in ("euler", "midpoint"):
+        raise ConfigError("TempFlow-GRPO requires euler or midpoint")
+    if type(diversity_penalty_weight) not in (int, float) or not 0 <= diversity_penalty_weight < math.inf:
+        raise ConfigError("diversity_penalty_weight must be finite and non-negative")
+    if target_kl is not None and (type(target_kl) not in (int, float) or not 0 < target_kl < math.inf):
+        raise ConfigError("target_kl must be finite and positive")
+    return _hybrid_grpo_step(
+        model, velocity, initial, decoder, scorer, sampler=sampler, prompt=prompt, lyrics=lyrics,
+        group_size=group_size, max_seconds=max_seconds, steps=steps,
+        sde_window_size=branch_steps, window_start=0, temporal=(temporal_decay, min_temporal_weight),
+        ode_solver=ode_solver, clip=clip, kl_weight=kl_weight, target_kl=target_kl,
+        diversity_penalty_weight=diversity_penalty_weight, generator=generator,
+        sample_rate=sample_rate, latent_fps=latent_fps, drift_fn=drift_fn, shift_fn=shift_fn,
+        variance_fn=variance_fn, disable_adapters_fn=disable_adapters_fn,
+        clipped_policy_loss_fn=clipped_policy_loss_fn, return_metrics=return_metrics,
+    )
+
+
+def _hybrid_grpo_step(
+    model: Any,
+    velocity: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
+    initial: torch.Tensor,
+    decoder: Callable[[torch.Tensor], torch.Tensor],
+    scorer: Any,
+    *,
+    sampler: Callable[..., torch.Tensor] | None = None,
+    prompt: str = "",
+    lyrics: str = "",
+    group_size: int = 4,
+    max_seconds: float = 15.0,
+    steps: int = 15,
+    sde_window_size: int = 4,
+    window_start: int | None = None,
+    temporal: tuple[float, float] | None = None,
+    ode_solver: str = "euler",
+    clip: float = 0.2,
+    kl_weight: float = 0.1,
+    target_kl: float | None = None,
+    diversity_penalty_weight: float = 0.05,
+    generator: torch.Generator | None = None,
+    sample_rate: int = 48000,
+    latent_fps: float = 25.0,
+    drift_fn: Callable[[torch.Tensor, torch.Tensor, torch.Tensor], torch.Tensor] = _default_sde_drift,
+    shift_fn: Callable[[torch.Tensor, torch.Tensor, torch.Tensor], torch.Tensor] = _default_sde_shift,
+    variance_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor] = _default_sde_variance,
+    disable_adapters_fn: Callable[[Any], Any] | None = None,
+    clipped_policy_loss_fn: Callable[..., torch.Tensor] | None = None,
+    return_metrics: bool = False,
+) -> torch.Tensor | tuple[torch.Tensor, dict[str, float]]:
     if not 0 < max_seconds <= 30 or group_size < 2 or steps < 2:
         raise ConfigError("MixGRPO requires 0<max_seconds<=30, group size >=2 and at least two steps")
     if latent_fps > 0 and len(initial) > int(max_seconds * latent_fps):
@@ -251,7 +373,15 @@ def mix_grpo_step(
             clip_windows.append(transitions)
 
         scores = score_for_preference(scorer, clips, prompt=prompt, lyrics=lyrics)
-        advantages = group_advantages(initial.new_tensor([r.score for r in scores], dtype=torch.float32))
+        weights = None
+        if temporal is None:
+            advantages = group_advantages(initial.new_tensor([r.score for r in scores], dtype=torch.float32))
+        else:
+            rewards = initial.new_tensor([r.score for r in scores], dtype=torch.float64)
+            std = rewards.std(unbiased=False)
+            advantages = (torch.zeros_like(rewards) if std <= 1e-6 else (rewards - rewards.mean()) / std).float()
+            branch_times = torch.stack([step[1] for step in clip_windows[0]])
+            weights = temporal_noise_weights(branch_times, decay=temporal[0], min_weight=temporal[1])
 
     policy_loss_fn = clipped_policy_loss_fn or clipped_policy_loss
     step_policy_losses: list[torch.Tensor] = []
@@ -277,7 +407,8 @@ def mix_grpo_step(
             ratios_step.append(((2 * residual - shift) * shift).sum() / (2 * variance))
             reference_shift = shift_fn(dt, t, pred - ref)
             penalties.append(reference_shift.square().sum() / (2 * variance))
-        step_policy_losses.append(policy_loss_fn(torch.stack(ratios_step), advantages, clip))
+        step_loss = policy_loss_fn(torch.stack(ratios_step), advantages, clip)
+        step_policy_losses.append(step_loss if weights is None else step_loss * weights[step_offset])
         window_preds.append(torch.stack(preds_step, dim=0))
 
     mean_policy_loss = torch.stack(step_policy_losses).mean()
@@ -293,6 +424,21 @@ def mix_grpo_step(
 
     if not return_metrics:
         return total_loss
+    if weights is not None:
+        return total_loss, {
+            "tempflow_grpo_loss": float(total_loss.detach()),
+            "policy_loss": float(mean_policy_loss.detach()),
+            "mean_kl": float(mean_kl.detach()),
+            "effective_kl_weight": eff_kl_weight,
+            "diversity_penalty": float(div_pen.detach()),
+            "mean_group_cosine": mean_cos,
+            "early_step_weight": float(weights[0]),
+            "late_step_weight": float(weights[-1]),
+            "advantage_mean": float(advantages.mean()),
+            "advantage_std": float(advantages.std(unbiased=False)),
+            "branch_steps": float(eff_window),
+            "replayed_transitions": float(eff_window * group_size),
+        }
     mean_sde_steps = sum(actual_sde_steps_per_clip) / float(max(1, len(actual_sde_steps_per_clip)))
     mean_ode_steps = sum(actual_ode_steps_per_clip) / float(max(1, len(actual_ode_steps_per_clip)))
     total_traced_steps = max(1.0, mean_sde_steps + mean_ode_steps)
@@ -330,8 +476,11 @@ def generalized_flow_grpo_step(
     kl_weight: float = 0.1,
     mode: str = "legacy_single_step",
     sde_window_size: int = 4,
+    branch_steps: int = 4,
+    temporal_decay: float = 2.0,
+    min_temporal_weight: float = 0.1,
     ode_solver: str = "euler",
-    diversity_penalty_weight: float = 0.0,
+    diversity_penalty_weight: float | None = None,
     target_kl: float | None = None,
     return_metrics: bool = False,
     generator: torch.Generator | None = None,
@@ -343,11 +492,19 @@ def generalized_flow_grpo_step(
     disable_adapters_fn: Callable[[Any], Any] | None = None,
     clipped_policy_loss_fn: Callable[..., torch.Tensor] | None = None,
 ) -> torch.Tensor | tuple[torch.Tensor, dict[str, float]]:
-    """On-policy Flow-GRPO step supporting ``mode='legacy_single_step'`` (default) and ``'mix_grpo'``."""
-    if mode not in ("mix_grpo", "legacy_single_step"):
+    """Run single-step replay (default), MixGRPO or TempFlow-GRPO."""
+    if mode not in ("mix_grpo", "tempflow_grpo", "legacy_single_step"):
         raise ConfigError(f"Unsupported Flow-GRPO mode: {mode!r}")
-    if mode == "mix_grpo":
-        return mix_grpo_step(
+    if diversity_penalty_weight is None:
+        diversity_penalty_weight = 0.05 if mode == "tempflow_grpo" else 0.0
+    if mode != "legacy_single_step":
+        if mode == "tempflow_grpo":
+            hybrid_step = tempflow_grpo_step
+            options = dict(branch_steps=branch_steps, temporal_decay=temporal_decay, min_temporal_weight=min_temporal_weight)
+        else:
+            hybrid_step = mix_grpo_step
+            options = dict(sde_window_size=sde_window_size)
+        return hybrid_step(
             model,
             velocity,
             initial,
@@ -359,7 +516,7 @@ def generalized_flow_grpo_step(
             group_size=group_size,
             max_seconds=max_seconds,
             steps=steps,
-            sde_window_size=sde_window_size,
+            **options,
             ode_solver=ode_solver,
             clip=clip,
             kl_weight=kl_weight,

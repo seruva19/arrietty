@@ -258,6 +258,7 @@ class BackendManifest:
     config_spec: ConfigSpec | None = None
     platform: PlatformConstraintSpec = field(default_factory=PlatformConstraintSpec)
     upstream_pin: UpstreamPin | None = None
+    precompute_exclusion: str | None = None
 
     def __post_init__(self) -> None:
         if not self.id or not self.id.strip():
@@ -274,6 +275,14 @@ class BackendManifest:
             raise ValueError(
                 f"{self.id}: must declare either optimization_capabilities or optimization_exclusion"
             )
+        if self.precompute_exclusion is not None:
+            if self.precompute_exclusion not in (
+                "audio_only_unconditional", "output_projection_only", "external_subprocess_or_jax",
+            ):
+                raise ValueError(f"{self.id}: invalid precompute_exclusion")
+            caps = self.optimization_capabilities
+            if caps and (caps.precompute_vae_latents or caps.precompute_conditioning_embeddings):
+                raise ValueError(f"{self.id}: precompute support and exclusion are mutually exclusive")
         task = self.card.get("task") if isinstance(self.card, Mapping) else None
         if not isinstance(task, Mapping):
             raise ValueError(f"{self.id}: card.task must be a mapping")

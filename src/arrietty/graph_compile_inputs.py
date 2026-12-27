@@ -69,6 +69,11 @@ def connected_music_policies(optional_inputs, payload=None):
         if not optional_inputs.get(key):
             continue
         params = dict(_params(optional_inputs[key]))
+        if key == "few_shot" and "few_shot_preset" in params:
+            preset = params.pop("few_shot_preset")
+            if "preset" in params and params["preset"] != preset:
+                raise ConfigError("Conflicting few-shot preset and few_shot_preset values")
+            params["preset"] = preset
         if key == "multilora_stack":
             from arrietty.configs.music_policies import MAX_MULTILORA_SLOTS
 

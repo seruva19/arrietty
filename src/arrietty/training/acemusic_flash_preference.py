@@ -75,6 +75,8 @@ def flow_grpo_step(
     """
     from arrietty.training.flow_grpo import generalized_flow_grpo_step
 
+    if mode == "tempflow_grpo":
+        raise ConfigError("ACEMusic Flash does not support tempflow_grpo")
     if not 0 < max_seconds <= 15:
         raise ConfigError("Flow GRPO requires <=15s, group size >=2 and at least two steps")
     return generalized_flow_grpo_step(
@@ -231,13 +233,15 @@ class _PreferenceBatches:
     def dit_loss(self, model, silence, batch, section, decoder, metrics, load, *, index):
         from arrietty.training.acemusic_flash_losses import sample_timestep
 
+        grpo = section.dit_preference_algo == "flow_grpo"
+        if grpo and getattr(section, "grpo_mode", None) == "tempflow_grpo":
+            raise ConfigError("ACEMusic Flash does not support tempflow_grpo")
         record, paths = batch
         samples = [load(p) for p in paths]
         device = silence.device
         frames = min(
             section.dit_max_audio_frames, *(int(s.get("valid_frames", len(s["latents"]))) for s in samples)
         )
-        grpo = section.dit_preference_algo == "flow_grpo"
         if grpo:
             frames = min(frames, int(section.flow_grpo_max_seconds * 25))
         frames -= frames % 2
@@ -596,7 +600,7 @@ def train_acemusic_flash_preference(
 
     config = deepcopy(config)
     section = config.acemusic_flash
-    _validate_options(section)
+    _validate_options(section, getattr(config, "preference_rl", None))
     if section.training_target == "both":
         if section.lm_preference_algo == "none":
             section.training_target = "dit"

@@ -80,6 +80,7 @@ An em dash (—) marks a missing or empty value; it does not assert whether runt
   - [Adapter Targeting (<code>adapter&#95;targeting</code>)](#node-adapter-targeting-3eaed7550475)
   - [Block Swap &#183; DynamicVRAM (<code>block&#95;swap</code>)](#node-block-swap-c70a1bec49a2)
   - [Concept Steering Extractor (<code>concept&#95;steering&#95;extractor</code>)](#node-concept-steering-extractor-805d999fffb0)
+  - [Few&#45;Shot (<code>few&#95;shot</code>)](#node-few-shot-7a8c90211389)
   - [Frozen Model Quantization (<code>frozen&#95;model&#95;quantization</code>)](#node-frozen-model-quantization-8658f72b7848)
   - [LoRA Adapter (<code>lora&#95;adapter</code>)](#node-lora-adapter-ca230b81353a)
   - [LR Scheduler (<code>lr&#95;scheduler</code>)](#node-lr-scheduler-f015fbedd2f6)
@@ -2425,6 +2426,39 @@ Zero&#45;train MusicRFM forward&#45;only activation steering vector extractor &#
 | --- | --- | --- |
 | <code>steering&#95;vector</code> | <code>steering vector</code> | <code>steering&#95;vector</code> |
 
+<a id="node-few-shot-7a8c90211389"></a>
+### Few&#45;Shot (<code>few&#95;shot</code>)
+
+Choose training settings and diagnostics for small datasets&#46;
+
+**Type:** <code>few&#95;shot</code><br>
+**Category:** <code>training</code><br>
+**Role:** <code>conditioning&#95;policy</code><br>
+**Singleton:** <code>false</code><br>
+**UI hidden:** —<br>
+**Ordered UI catalog:** not included
+
+**Fields**
+
+| Key | Label | Kind | Section | Default | Options | Help | Additional metadata |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| <code>few&#95;shot&#95;preset</code> | <code>Preset</code> | <code>select</code> | <code>Few&#45;Shot</code> | <code>&#34;none&#34;</code> | <code>&#91;&#34;none&#34;&#44;&#34;micro&#95;5&#95;15&#34;&#44;&#34;small&#95;16&#95;50&#34;&#93;</code> | Select a preset for 5&#8211;15 or 16&#8211;50 tracks&#46; Choose none to keep manual settings&#46; | — |
+| <code>vram&#95;budget&#95;gb</code> | <code>VRAM budget &#40;GB&#41;</code> | <code>number</code> | <code>Few&#45;Shot</code> | <code>0&#46;0</code> | — | Set the estimated peak VRAM limit in GB&#46; Zero disables this check&#46; | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>max&#95;crop&#95;seconds</code> | <code>Max crop seconds</code> | <code>number</code> | <code>Few&#45;Shot</code> | <code>0&#46;0</code> | — | Limit training clip length in seconds&#46; Zero disables this limit&#46; | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>freeze&#95;ar&#95;branch</code> | <code>Freeze autoregressive branch</code> | <code>boolean</code> | <code>Few&#45;Shot</code> | <code>false</code> | — | Keep the autoregressive branch fixed on supported models&#46; | — |
+| <code>vocal&#95;separation&#95;prestep</code> | <code>Vocal separation prestep</code> | <code>boolean</code> | <code>Few&#45;Shot</code> | <code>false</code> | — | Request vocal separation before training when a separator is available&#46; | — |
+| <code>spectral&#95;delta&#95;w&#95;diagnostics</code> | <code>Spectral diagnostics for weight changes</code> | <code>boolean</code> | <code>Few&#45;Shot</code> | <code>false</code> | — | Inspect the singular values of adapter weight changes during training&#46; | — |
+
+**Inputs**
+
+No ports declared.
+
+**Outputs**
+
+| Key | Label | Kind |
+| --- | --- | --- |
+| <code>few&#95;shot</code> | <code>Few&#45;Shot</code> | <code>few&#95;shot</code> |
+
 <a id="node-frozen-model-quantization-8658f72b7848"></a>
 ### Frozen Model Quantization (<code>frozen&#95;model&#95;quantization</code>)
 
@@ -2469,21 +2503,24 @@ Trainable adapter shape&#46; Targeting can stay on the adapter or be split into 
 
 **Fields**
 
-| Key | Label | Kind | Section | Default | Options | Additional metadata |
-| --- | --- | --- | --- | --- | --- | --- |
-| <code>rank</code> | <code>Rank</code> | <code>number</code> | <code>LoRA</code> | <code>64</code> | — | <code>&#123;&#34;min&#34;&#58; 1&#44;&#34;step&#34;&#58; 1&#125;</code> |
-| <code>alpha</code> | <code>Alpha</code> | <code>number</code> | <code>LoRA</code> | <code>128</code> | — | <code>&#123;&#34;min&#34;&#58; 1&#44;&#34;step&#34;&#58; 1&#125;</code> |
-| <code>dropout</code> | <code>Dropout</code> | <code>number</code> | <code>LoRA</code> | <code>0&#46;1</code> | — | <code>&#123;&#34;max&#34;&#58; 1&#44;&#34;min&#34;&#58; 0&#44;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>adapter&#95;kind</code> | <code>Adapter kind</code> | <code>select</code> | <code>Native adapters</code> | <code>&#34;lora&#34;</code> | <code>&#91;&#34;lora&#34;&#44;&#34;dora&#34;&#44;&#34;lokr&#34;&#44;&#34;loha&#34;&#44;&#34;oft&#34;&#44;&#34;lora&#95;xs&#34;&#93;</code> | — |
-| <code>use&#95;rslora</code> | <code>Use rank&#45;stabilized LoRA</code> | <code>boolean</code> | <code>Native adapters</code> | <code>false</code> | — | — |
-| <code>init&#95;mode</code> | <code>Initialization</code> | <code>select</code> | <code>Native adapters</code> | <code>&#34;default&#34;</code> | <code>&#91;&#34;default&#34;&#44;&#34;pissa&#34;&#93;</code> | — |
-| <code>block&#95;scope</code> | <code>B&#45;LoRA block scope</code> | <code>select</code> | <code>Native adapters</code> | <code>&#34;all&#34;</code> | <code>&#91;&#34;all&#34;&#44;&#34;style&#34;&#44;&#34;timbre&#34;&#93;</code> | — |
-| <code>fisher&#95;ppx&#95;enabled</code> | <code>Enable Fisher PP&#43;&#43; rank allocation</code> | <code>boolean</code> | <code>Native adapters</code> | <code>false</code> | — | — |
-| <code>ema&#95;mode</code> | <code>EMA mode</code> | <code>select</code> | <code>Native adapters</code> | <code>&#34;none&#34;</code> | <code>&#91;&#34;none&#34;&#44;&#34;power&#34;&#44;&#34;exp&#34;&#93;</code> | — |
-| <code>ema&#95;power</code> | <code>EMA power</code> | <code>number</code> | <code>Native adapters</code> | <code>0&#46;1</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>dop&#95;enabled</code> | <code>Enable output preservation &#40;DOP&#41;</code> | <code>boolean</code> | <code>Native adapters</code> | <code>false</code> | — | — |
-| <code>anchor&#95;alpha</code> | <code>Anchor alpha</code> | <code>number</code> | <code>Native adapters</code> | <code>0&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>fisher&#95;rank&#95;map</code> | <code>Fisher rank map &#40;JSON&#41;</code> | <code>multiline</code> | <code>Native adapters</code> | — | — | — |
+| Key | Label | Kind | Section | Default | Options | Help | Additional metadata |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| <code>rank</code> | <code>Rank</code> | <code>number</code> | <code>LoRA</code> | <code>64</code> | — | — | <code>&#123;&#34;min&#34;&#58; 1&#44;&#34;step&#34;&#58; 1&#125;</code> |
+| <code>alpha</code> | <code>Alpha</code> | <code>number</code> | <code>LoRA</code> | <code>128</code> | — | — | <code>&#123;&#34;min&#34;&#58; 1&#44;&#34;step&#34;&#58; 1&#125;</code> |
+| <code>dropout</code> | <code>Dropout</code> | <code>number</code> | <code>LoRA</code> | <code>0&#46;1</code> | — | — | <code>&#123;&#34;max&#34;&#58; 1&#44;&#34;min&#34;&#58; 0&#44;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>adapter&#95;kind</code> | <code>Adapter kind</code> | <code>select</code> | <code>Native adapters</code> | <code>&#34;lora&#34;</code> | <code>&#91;&#34;lora&#34;&#44;&#34;dora&#34;&#44;&#34;lokr&#34;&#44;&#34;loha&#34;&#44;&#34;oft&#34;&#44;&#34;lora&#95;xs&#34;&#93;</code> | — | — |
+| <code>use&#95;rslora</code> | <code>Use rank&#45;stabilized LoRA</code> | <code>boolean</code> | <code>Native adapters</code> | <code>false</code> | — | — | — |
+| <code>init&#95;mode</code> | <code>Initialization</code> | <code>select</code> | <code>Native adapters</code> | <code>&#34;default&#34;</code> | <code>&#91;&#34;default&#34;&#44;&#34;pissa&#34;&#93;</code> | — | — |
+| <code>block&#95;scope</code> | <code>B&#45;LoRA block scope</code> | <code>select</code> | <code>Native adapters</code> | <code>&#34;all&#34;</code> | <code>&#91;&#34;all&#34;&#44;&#34;style&#34;&#44;&#34;timbre&#34;&#93;</code> | — | — |
+| <code>fisher&#95;ppx&#95;enabled</code> | <code>Enable Fisher PP&#43;&#43; rank allocation</code> | <code>boolean</code> | <code>Native adapters</code> | <code>false</code> | — | — | — |
+| <code>ema&#95;mode</code> | <code>EMA mode</code> | <code>select</code> | <code>Native adapters</code> | <code>&#34;none&#34;</code> | <code>&#91;&#34;none&#34;&#44;&#34;power&#34;&#44;&#34;exp&#34;&#93;</code> | — | — |
+| <code>ema&#95;power</code> | <code>EMA power</code> | <code>number</code> | <code>Native adapters</code> | <code>0&#46;1</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>dop&#95;enabled</code> | <code>Enable output preservation &#40;DOP&#41;</code> | <code>boolean</code> | <code>Native adapters</code> | <code>false</code> | — | — | — |
+| <code>anchor&#95;alpha</code> | <code>Anchor alpha</code> | <code>number</code> | <code>Native adapters</code> | <code>0&#46;0</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>lora&#95;pro&#95;enabled</code> | <code>Enable LoRA&#45;Pro</code> | <code>boolean</code> | <code>Native adapters</code> | <code>false</code> | — | Apply LoRA&#45;Pro gradient correction to standard LoRA adapters without PiSSA&#46; | — |
+| <code>lora&#95;pro&#95;eps</code> | <code>LoRA&#45;Pro epsilon</code> | <code>number</code> | <code>Native adapters</code> | <code>1e&#45;06</code> | — | Set a positive regularization term to stabilize the LoRA&#45;Pro matrix solve&#46; | <code>&#123;&#34;min&#34;&#58; 1e&#45;08&#44;&#34;step&#34;&#58; 1e&#45;08&#125;</code> |
+| <code>lora&#95;pro&#95;allow&#95;loraplus&#95;compose</code> | <code>Allow LoRA&#45;Pro with LoRA&#43;</code> | <code>boolean</code> | <code>Native adapters</code> | <code>false</code> | — | Allow LoRA&#45;Pro correction with separate LoRA&#43; learning rates&#46; | — |
+| <code>fisher&#95;rank&#95;map</code> | <code>Fisher rank map &#40;JSON&#41;</code> | <code>multiline</code> | <code>Native adapters</code> | — | — | — | — |
 
 **Inputs**
 
@@ -2726,22 +2763,27 @@ Select timestep sampling&#44; loss weights&#44; metrics and projected guidance&#
 
 **Fields**
 
-| Key | Label | Kind | Section | Default | Options | Additional metadata |
-| --- | --- | --- | --- | --- | --- | --- |
-| <code>repa&#95;weight</code> | <code>Repa weight</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>repa&#95;schedule&#95;mode</code> | <code>Repa schedule mode</code> | <code>select</code> | <code>Music Flow</code> | <code>&#34;constant&#34;</code> | <code>&#91;&#34;constant&#34;&#44;&#34;haste&#95;stop&#34;&#44;&#34;cosine&#95;decay&#34;&#93;</code> | — |
-| <code>repa&#95;stop&#95;fraction</code> | <code>Repa stop fraction</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;5</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>repa&#95;min&#95;weight</code> | <code>Repa min weight</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>repa&#95;grad&#95;cos&#95;every</code> | <code>Repa grad cos every</code> | <code>number</code> | <code>Music Flow</code> | <code>0</code> | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
-| <code>timestep&#95;sampling</code> | <code>Timestep sampling</code> | <code>select</code> | <code>Music Flow</code> | <code>&#34;uniform&#34;</code> | <code>&#91;&#34;uniform&#34;&#44;&#34;logit&#95;normal&#34;&#44;&#34;mode&#34;&#93;</code> | — |
-| <code>timestep&#95;mode</code> | <code>Timestep mode</code> | <code>select</code> | <code>Music Flow</code> | <code>&#34;continuous&#34;</code> | <code>&#91;&#34;continuous&#34;&#44;&#34;discrete&#34;&#93;</code> | — |
-| <code>num&#95;timestep&#95;buckets</code> | <code>Timestep buckets</code> | <code>number</code> | <code>Music Flow</code> | <code>0</code> | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
-| <code>min&#95;snr&#95;gamma</code> | <code>Min&#45;SNR gamma</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>flow&#95;shift</code> | <code>Flow shift</code> | <code>number</code> | <code>Music Flow</code> | <code>1&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>timestep&#95;metrics</code> | <code>Timestep metrics</code> | <code>boolean</code> | <code>Music Flow</code> | <code>false</code> | — | — |
-| <code>dispersive&#95;weight</code> | <code>Dispersive weight</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>contrastive&#95;fm&#95;weight</code> | <code>Contrastive fm weight</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>apg&#95;enabled</code> | <code>Apg enabled</code> | <code>boolean</code> | <code>Music Flow</code> | <code>false</code> | — | — |
+| Key | Label | Kind | Section | Default | Options | Help | Additional metadata |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| <code>repa&#95;weight</code> | <code>Repa weight</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;0</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>repa&#95;schedule&#95;mode</code> | <code>Repa schedule mode</code> | <code>select</code> | <code>Music Flow</code> | <code>&#34;constant&#34;</code> | <code>&#91;&#34;constant&#34;&#44;&#34;haste&#95;stop&#34;&#44;&#34;cosine&#95;decay&#34;&#93;</code> | — | — |
+| <code>repa&#95;stop&#95;fraction</code> | <code>Repa stop fraction</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;5</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>repa&#95;min&#95;weight</code> | <code>Repa min weight</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;0</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>repa&#95;grad&#95;cos&#95;every</code> | <code>Repa grad cos every</code> | <code>number</code> | <code>Music Flow</code> | <code>0</code> | — | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
+| <code>timestep&#95;sampling</code> | <code>Timestep sampling</code> | <code>select</code> | <code>Music Flow</code> | <code>&#34;uniform&#34;</code> | <code>&#91;&#34;uniform&#34;&#44;&#34;logit&#95;normal&#34;&#44;&#34;mode&#34;&#93;</code> | — | — |
+| <code>timestep&#95;mode</code> | <code>Timestep mode</code> | <code>select</code> | <code>Music Flow</code> | <code>&#34;continuous&#34;</code> | <code>&#91;&#34;continuous&#34;&#44;&#34;discrete&#34;&#93;</code> | — | — |
+| <code>num&#95;timestep&#95;buckets</code> | <code>Timestep buckets</code> | <code>number</code> | <code>Music Flow</code> | <code>0</code> | — | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
+| <code>min&#95;snr&#95;gamma</code> | <code>Min&#45;SNR gamma</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;0</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>flow&#95;shift</code> | <code>Flow shift</code> | <code>number</code> | <code>Music Flow</code> | <code>1&#46;0</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>timestep&#95;metrics</code> | <code>Timestep metrics</code> | <code>boolean</code> | <code>Music Flow</code> | <code>false</code> | — | — | — |
+| <code>dispersive&#95;weight</code> | <code>Dispersive weight</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;0</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>contrastive&#95;fm&#95;weight</code> | <code>Contrastive fm weight</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;0</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>apg&#95;enabled</code> | <code>Apg enabled</code> | <code>boolean</code> | <code>Music Flow</code> | <code>false</code> | — | — | — |
+| <code>midi&#95;repa&#95;weight</code> | <code>MIDI&#45;REPA weight</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;0</code> | — | Weight representation alignment with MIDI features&#46; Zero disables MIDI&#45;REPA&#46; | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>self&#95;flow&#95;weight</code> | <code>Self flow weight</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;0</code> | — | Weight consistency across two noise levels&#46; Positive values require an extra forward pass&#46; | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>self&#95;flow&#95;t&#95;gap</code> | <code>Self&#45;Flow timestep gap</code> | <code>number</code> | <code>Music Flow</code> | <code>0&#46;15</code> | — | Set the distance between Self&#45;Flow timesteps&#44; strictly between zero and one&#46; | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>self&#95;flow&#95;loss&#95;mode</code> | <code>Self flow loss mode</code> | <code>select</code> | <code>Music Flow</code> | <code>&#34;cosine&#34;</code> | <code>&#91;&#34;cosine&#34;&#44;&#34;mse&#34;&#93;</code> | Compare Self&#45;Flow features by cosine distance or mean squared error&#46; | — |
+| <code>self&#95;flow&#95;allow&#95;extra&#95;forward</code> | <code>Self flow allow extra forward</code> | <code>boolean</code> | <code>Music Flow</code> | <code>false</code> | — | Allow the additional model pass needed to compute the Self&#45;Flow target&#46; | — |
 
 **Inputs**
 
@@ -2840,31 +2882,37 @@ Configure token and flow objectives for preference training&#46;
 
 **Fields**
 
-| Key | Label | Kind | Section | Default | Options | Additional metadata |
-| --- | --- | --- | --- | --- | --- | --- |
-| <code>preference&#95;rl&#95;enabled</code> | <code>Enable preference training</code> | <code>boolean</code> | <code>Preference RL</code> | <code>false</code> | — | — |
-| <code>preference&#95;source</code> | <code>Preference source</code> | <code>select</code> | <code>Preference RL</code> | <code>&#34;hybrid&#34;</code> | <code>&#91;&#34;hybrid&#34;&#44;&#34;auto&#34;&#44;&#34;reviews&#34;&#93;</code> | — |
-| <code>preference&#95;dataset&#95;path</code> | <code>Preference dataset path</code> | <code>path</code> | <code>Preference RL</code> | — | — | — |
-| <code>reviews&#95;dir</code> | <code>Reviews dir</code> | <code>path</code> | <code>Preference RL</code> | — | — | — |
-| <code>lm&#95;preference&#95;algo</code> | <code>LM objective</code> | <code>select</code> | <code>Preference RL</code> | <code>&#34;simpo&#34;</code> | <code>&#91;&#34;none&#34;&#44;&#34;dpo&#34;&#44;&#34;simpo&#34;&#44;&#34;orpo&#34;&#44;&#34;kto&#34;&#44;&#34;tkto&#34;&#93;</code> | — |
-| <code>dit&#95;preference&#95;algo</code> | <code>DiT objective</code> | <code>select</code> | <code>Preference RL</code> | <code>&#34;crpo&#34;</code> | <code>&#91;&#34;none&#34;&#44;&#34;flow&#95;dpo&#34;&#44;&#34;mr&#95;flow&#95;dpo&#34;&#44;&#34;crpo&#34;&#44;&#34;spo&#34;&#44;&#34;flow&#95;grpo&#34;&#93;</code> | — |
-| <code>simpo&#95;beta</code> | <code>SimPO beta</code> | <code>number</code> | <code>Preference RL</code> | <code>2&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>simpo&#95;gamma</code> | <code>SimPO margin</code> | <code>number</code> | <code>Preference RL</code> | <code>1&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>orpo&#95;lambda</code> | <code>ORPO lambda</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;1</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>kto&#95;beta</code> | <code>KTO beta</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;1</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>crpo&#95;beta</code> | <code>CRPO beta</code> | <code>number</code> | <code>Preference RL</code> | <code>500&#46;0</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>crpo&#95;sft&#95;weight</code> | <code>CRPO supervised loss weight</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;25</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>grpo&#95;group&#95;size</code> | <code>Grpo group size</code> | <code>number</code> | <code>Preference RL</code> | <code>4</code> | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
-| <code>grpo&#95;clip</code> | <code>Grpo clip</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;2</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>grpo&#95;kl&#95;weight</code> | <code>Grpo kl weight</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;1</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>iterative&#95;dpo&#95;enabled</code> | <code>Enable Iterative Multi&#45;Reward DPO</code> | <code>boolean</code> | <code>Preference RL</code> | <code>false</code> | — | — |
-| <code>iterative&#95;dpo&#95;rounds</code> | <code>Iterative DPO rounds</code> | <code>number</code> | <code>Preference RL</code> | <code>1</code> | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
-| <code>iterative&#95;dpo&#95;candidates&#95;per&#95;prompt</code> | <code>Iterative DPO candidates per prompt</code> | <code>number</code> | <code>Preference RL</code> | <code>4</code> | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
-| <code>iterative&#95;dpo&#95;min&#95;margin</code> | <code>Iterative DPO minimum margin</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;05</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>dpo&#95;beta</code> | <code>DPO beta</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;1</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>kl&#95;anchor&#95;weight</code> | <code>KL anchor weight</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;1</code> | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
-| <code>commercial&#95;profile</code> | <code>Commercial license firewall</code> | <code>boolean</code> | <code>Preference RL</code> | <code>true</code> | — | — |
-| <code>cache&#95;reference&#95;predictions</code> | <code>Cache reference predictions</code> | <code>boolean</code> | <code>Preference RL</code> | <code>true</code> | — | — |
+| Key | Label | Kind | Section | Default | Options | Help | Additional metadata |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| <code>preference&#95;rl&#95;enabled</code> | <code>Enable preference training</code> | <code>boolean</code> | <code>Preference RL</code> | <code>false</code> | — | — | — |
+| <code>preference&#95;source</code> | <code>Preference source</code> | <code>select</code> | <code>Preference RL</code> | <code>&#34;hybrid&#34;</code> | <code>&#91;&#34;hybrid&#34;&#44;&#34;auto&#34;&#44;&#34;reviews&#34;&#93;</code> | — | — |
+| <code>preference&#95;dataset&#95;path</code> | <code>Preference dataset path</code> | <code>path</code> | <code>Preference RL</code> | — | — | — | — |
+| <code>reviews&#95;dir</code> | <code>Reviews dir</code> | <code>path</code> | <code>Preference RL</code> | — | — | — | — |
+| <code>lm&#95;preference&#95;algo</code> | <code>LM objective</code> | <code>select</code> | <code>Preference RL</code> | <code>&#34;simpo&#34;</code> | <code>&#91;&#34;none&#34;&#44;&#34;dpo&#34;&#44;&#34;simpo&#34;&#44;&#34;orpo&#34;&#44;&#34;kto&#34;&#44;&#34;tkto&#34;&#93;</code> | — | — |
+| <code>dit&#95;preference&#95;algo</code> | <code>DiT objective</code> | <code>select</code> | <code>Preference RL</code> | <code>&#34;crpo&#34;</code> | <code>&#91;&#34;none&#34;&#44;&#34;flow&#95;dpo&#34;&#44;&#34;mr&#95;flow&#95;dpo&#34;&#44;&#34;crpo&#34;&#44;&#34;spo&#34;&#44;&#34;flow&#95;grpo&#34;&#93;</code> | — | — |
+| <code>simpo&#95;beta</code> | <code>SimPO beta</code> | <code>number</code> | <code>Preference RL</code> | <code>2&#46;0</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>simpo&#95;gamma</code> | <code>SimPO margin</code> | <code>number</code> | <code>Preference RL</code> | <code>1&#46;0</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>orpo&#95;lambda</code> | <code>ORPO lambda</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;1</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>kto&#95;beta</code> | <code>KTO beta</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;1</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>crpo&#95;beta</code> | <code>CRPO beta</code> | <code>number</code> | <code>Preference RL</code> | <code>500&#46;0</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>crpo&#95;sft&#95;weight</code> | <code>CRPO supervised loss weight</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;25</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>grpo&#95;group&#95;size</code> | <code>Grpo group size</code> | <code>number</code> | <code>Preference RL</code> | <code>4</code> | — | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
+| <code>grpo&#95;clip</code> | <code>Grpo clip</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;2</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>grpo&#95;kl&#95;weight</code> | <code>Grpo kl weight</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;1</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>iterative&#95;dpo&#95;enabled</code> | <code>Enable Iterative Multi&#45;Reward DPO</code> | <code>boolean</code> | <code>Preference RL</code> | <code>false</code> | — | — | — |
+| <code>iterative&#95;dpo&#95;rounds</code> | <code>Iterative DPO rounds</code> | <code>number</code> | <code>Preference RL</code> | <code>1</code> | — | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
+| <code>iterative&#95;dpo&#95;candidates&#95;per&#95;prompt</code> | <code>Iterative DPO candidates per prompt</code> | <code>number</code> | <code>Preference RL</code> | <code>4</code> | — | — | <code>&#123;&#34;step&#34;&#58; 1&#125;</code> |
+| <code>iterative&#95;dpo&#95;min&#95;margin</code> | <code>Iterative DPO minimum margin</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;05</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>dpo&#95;beta</code> | <code>DPO beta</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;1</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>kl&#95;anchor&#95;weight</code> | <code>KL anchor weight</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;1</code> | — | — | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>commercial&#95;profile</code> | <code>Commercial license firewall</code> | <code>boolean</code> | <code>Preference RL</code> | <code>true</code> | — | — | — |
+| <code>cache&#95;reference&#95;predictions</code> | <code>Cache reference predictions</code> | <code>boolean</code> | <code>Preference RL</code> | <code>true</code> | — | — | — |
+| <code>grpo&#95;mode</code> | <code>GRPO mode</code> | <code>select</code> | <code>Preference RL</code> | <code>&#34;legacy&#95;single&#95;step&#34;</code> | <code>&#91;&#34;legacy&#95;single&#95;step&#34;&#44;&#34;mix&#95;grpo&#34;&#44;&#34;tempflow&#95;grpo&#34;&#93;</code> | Choose the original single step&#44; a Mix&#45;GRPO sampling window or temporally weighted TempFlow&#45;GRPO&#46; | — |
+| <code>grpo&#95;temporal&#95;decay</code> | <code>Grpo temporal decay</code> | <code>number</code> | <code>Preference RL</code> | <code>2&#46;0</code> | — | Higher powers give noisier TempFlow steps more weight relative to cleaner steps&#46; | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>grpo&#95;min&#95;temporal&#95;weight</code> | <code>Grpo min temporal weight</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;1</code> | — | Set the TempFlow weight floor before normalization&#44; from zero to less than one&#46; | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>grpo&#95;branch&#95;steps</code> | <code>Grpo branch steps</code> | <code>number</code> | <code>Preference RL</code> | <code>4</code> | — | Set the number of stochastic steps per branch or Mix&#45;GRPO window&#46; | <code>&#123;&#34;min&#34;&#58; 1&#44;&#34;step&#34;&#58; 1&#125;</code> |
+| <code>grpo&#95;diversity&#95;penalty&#95;weight</code> | <code>Grpo diversity penalty weight</code> | <code>number</code> | <code>Preference RL</code> | <code>0&#46;05</code> | — | Penalize similar candidates within a group&#46; Zero disables the penalty&#46; | <code>&#123;&#34;step&#34;&#58; 0&#46;01&#125;</code> |
+| <code>grpo&#95;ode&#95;solver</code> | <code>GRPO ODE solver</code> | <code>select</code> | <code>Preference RL</code> | <code>&#34;euler&#34;</code> | <code>&#91;&#34;euler&#34;&#44;&#34;midpoint&#34;&#93;</code> | Choose Euler or midpoint integration for deterministic rollout steps&#46; | — |
 
 **Inputs**
 

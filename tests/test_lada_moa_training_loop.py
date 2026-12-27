@@ -6,6 +6,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+from arrietty.configs.training import TrainerConfig
 from arrietty.training import lada_band as training
 from arrietty.training.lada_band_runtime import load_lada_band_adapter
 
@@ -54,7 +55,8 @@ def test_moa_trainer_saves_reloadable_periodic_and_final_adapters(tmp_path, monk
         moa_target_modules="q_proj,v_proj,o_proj", moa_layers=(0,), moa_last_n_layers=0,
         duration_seconds=1.0, condition_dropout=0.0, rtd_weight=0.0,
     )
-    trainer = SimpleNamespace(
+    trainer = TrainerConfig(
+        checkpoints_dir=tmp_path, backend="lada_band", model_variant="lada-band-1b",
         device="cpu", gradient_checkpointing=False, learning_rate=1e-3,
         weight_decay=0.0, batch_size=1, gradient_accumulation=1, epochs=1,
         warmup_steps=0, scheduler_type="constant", max_grad_norm=1.0, save_every=1,

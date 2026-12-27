@@ -157,6 +157,49 @@ def test_current_catalog_types_and_template_versions(project_root: Path) -> None
         assert template["graph"]["version"] == GRAPH_VERSION, template["name"]
 
 
+@pytest.mark.parametrize("preset_key", ["preset", "few_shot_preset"])
+def test_studio_training_policy_roundtrip(project_root: Path, preset_key: str) -> None:
+    from arrietty.config import RunConfig
+    from arrietty.graph_catalog import _node_type_map
+
+    catalog = _node_type_map(project_root)
+    graph = _template_graph(project_root, "tangoflux", catalog)
+    adapter = next(node for node in graph["nodes"] if node["type"] == "lora_adapter")
+    policies = {
+        "preference_rl": dict(grpo_mode="tempflow_grpo", grpo_temporal_decay=1.5, grpo_min_temporal_weight=0.2,
+                              grpo_branch_steps=6, grpo_diversity_penalty_weight=0.12, grpo_ode_solver="midpoint"),
+        "music_flow": dict(midi_repa_weight=0.3, self_flow_weight=0.2, self_flow_t_gap=0.25,
+                           self_flow_loss_mode="mse", self_flow_allow_extra_forward=True),
+        "few_shot": dict(preset="small_16_50", vram_budget_gb=12, max_crop_seconds=25, freeze_ar_branch=True,
+                         vocal_separation_prestep=True, spectral_delta_w_diagnostics=True),
+        "lora_adapter": dict(lora_pro_enabled=True, lora_pro_eps=2e-6, lora_pro_allow_loraplus_compose=True),
+    }
+    for kind, values in policies.items():
+        fields = {field["key"]: field for field in catalog[kind]["fields"]}
+        for key in values:
+            field = fields["few_shot_preset" if key == "preset" else key]
+            assert field["help"].strip()
+            if isinstance(values[key], str):
+                assert field["kind"] == "select" and values[key] in field["options"]
+        if kind == "lora_adapter":
+            adapter["params"].update(values)
+            continue
+        params = dict(values)
+        if kind == "few_shot":
+            params[preset_key] = params.pop("preset")
+        if kind == "preference_rl":
+            assert fields["grpo_branch_steps"]["step"] == 1
+            assert fields["grpo_mode"]["default"] == "legacy_single_step"
+        graph["nodes"].append(dict(id=kind, type=kind, params=params))
+        graph["edges"].append(dict(source=kind, source_port=kind, target="trainer", target_port=kind))
+
+    config = compile_graph_spec(graph, project_root).config
+    for cfg in (config, RunConfig.from_dict(config.to_dict(), validate=False)):
+        for kind, values in policies.items():
+            section = getattr(cfg, {"lora_adapter": "lora", "music_flow": "tangoflux"}.get(kind, kind))
+            assert {key: getattr(section, key) for key in values} == values
+
+
 def test_public_catalog_sink_ports_match_current_contract(project_root: Path) -> None:
     from arrietty.graph_nodes import _node_type_catalog
     from arrietty.graph_paths import _default_paths
@@ -185,6 +228,8 @@ def test_public_catalog_sink_ports_match_current_contract(project_root: Path) ->
             controls.append(("vocal_options", "Vocal Training"))
         controls.extend([("multilora_stack", "Multi-LoRA Stack"), ("reward_scorer", "Reward Scorer"),
                          ("preference_rl", "Preference RL")])
+        if training:
+            controls.append(("few_shot", "Few-Shot"))
         return [dict(key=key, kind=key, label=label, required=False, allowed_source_roles=["conditioning_policy"])
                 for key, label in controls]
 

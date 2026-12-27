@@ -177,6 +177,16 @@ def train_jukebox_lora(
     validate_jukebox_model(model)
     targets = apply_jukebox_lora(model, rank=config.lora.rank, alpha=config.lora.alpha)
     dataset = JukeboxCodeDataset(config.dataset.manifest_csv, cache_column=config.jukebox.cache_column)
+    from arrietty.training.encoder_cache import EncoderCache, identity
+
+    cache = None
+    if config.trainer.precompute_vae_latents:
+        cache = EncoderCache(
+            config, dataset.verified_rows(), lambda row: row[1], lambda: None, log_event,
+            device=device, section=config.jukebox, rate=ARCHITECTURE.sample_rate,
+            key=lambda row: identity(row[0]),
+        )
+        dataset = cache.cpu_rows()
     generator = torch.Generator().manual_seed(config.eval.seed)
     loader = DataLoader(
         dataset,
@@ -258,6 +268,8 @@ def train_jukebox_lora(
                     base_sha256=loaded.prior_sha256,
                 )
         after = _fixed_loss(model, fixed, device)
+        if cache:
+            cache.finish()
         final = save_jukebox_adapter(
             model,
             run_dir / "final_adapter",

@@ -576,7 +576,8 @@ def _compile_trainer_graph(
             raise ConfigError("Fisher rank map must be a JSON object of module names and ranks") from exc
     lora_payload: dict[str, Any] = {
         **{key: adapter[key] for key in ("adapter_kind", "use_rslora", "init_mode", "block_scope",
-                                         "fisher_ppx_enabled", "ema_mode", "ema_power", "dop_enabled", "anchor_alpha")
+                                         "fisher_ppx_enabled", "ema_mode", "ema_power", "dop_enabled", "anchor_alpha",
+                                         "lora_pro_enabled", "lora_pro_eps", "lora_pro_allow_loraplus_compose")
            if key in adapter},
         **{key: _params(optimizer_node).get(key, adapter.get(key, default)) for key, default in (
             ("loraplus_lr_ratio", 1.0), ("loraplus_scope", "lora_ab"), ("loraplus_lr_embedding", 0.0),
