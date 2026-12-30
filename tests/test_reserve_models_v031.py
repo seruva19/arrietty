@@ -33,8 +33,8 @@ EXTENDED_SIX = (
 
 def test_catalog_reaches_165_with_all_six_extended_backends() -> None:
     ids = all_backend_ids()
-    assert len(ids) == 172
-    assert len(BACKEND_MANIFESTS) == 172
+    assert len(ids) == 173
+    assert len(BACKEND_MANIFESTS) == 173
     for backend in EXTENDED_SIX:
         assert backend in ids
         assert backend in BACKEND_MANIFESTS

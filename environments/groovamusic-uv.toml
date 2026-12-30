@@ -1,0 +1,19 @@
+# Isolated uv environment constraints for GroovaMusic (GroovaMusic Academic Research License, Ant Group).
+# 2.98B autoregressive continuous-latent Producer + 48 kHz stereo BigVGAN v2 MSVAE decoder (native SDPA, no flash-attn/sglang).
+index-strategy = "unsafe-first-match"
+constraint-dependencies = [
+  "torch>=2.5",
+  "numpy>=1.26.4,<3",
+  "transformers>=5.3.0,<=5.8.1",
+  "tokenizers==0.22.2",
+  "huggingface-hub>=1.0",
+  "safetensors>=0.5.2,<1",
+  "pydantic>=2.10.5,<3",
+  "einops>=0.8.2,<1",
+  "soundfile>=0.12",
+]
+
+[[index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true

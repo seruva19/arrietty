@@ -19,7 +19,7 @@ NEW_2026_BACKEND_IDS = ("audio_omni", "open_qwen_music", "musicgen_stem", "stage
 
 def test_new_2026_backends_registered_and_licensed():
     ids = set(all_backend_ids())
-    assert len(ids) == 172
+    assert len(ids) == 173
     for bid in NEW_2026_BACKEND_IDS:
         assert bid in ids
         assert bid in backend_manifest.BACKEND_MANIFESTS

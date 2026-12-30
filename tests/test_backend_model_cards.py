@@ -33,7 +33,7 @@ def _reference_exists(reference: str) -> bool:
 def test_exact_registry_coverage() -> None:
     ids = set(all_backend_ids())
     assert len(ids) >= 106
-    assert len(_WEIGHT_SOURCES) == 172
+    assert len(_WEIGHT_SOURCES) == 173
     assert set(_WEIGHT_SOURCES) == ids
     assert set(backend_model_card_ids()) == ids
     assert set(all_backend_model_cards()) == ids
@@ -257,8 +257,8 @@ def test_training_classes_and_explicit_limits() -> None:
 
 def test_comparison_titles_match_training_kinds_for_entire_catalog() -> None:
     cards = all_backend_model_cards()
-    assert len(cards) == 172
-    assert sum(len(card['variants']) for card in cards.values()) == 294
+    assert len(cards) == 173
+    assert sum(len(card['variants']) for card in cards.values()) == 295
     observed: set[str] = set()
     for backend, card in cards.items():
         relevant = [
@@ -403,18 +403,19 @@ def test_smoke_data_is_scoped_and_not_a_requirement() -> None:
         ('musicon_gen', 'musicongen', 'generate', 'native', 3604.9),
     }
     expected_t4_backends = {
-        'auffusion', 'bs_roformer', 'clearervoice', 'demucs', 'flashsr', 'melodyflow',
+        'auffusion', 'bs_roformer', 'clearervoice', 'demucs', 'flashsr', 'groovamusic', 'melodyflow',
         'mimi', 'mimo_audio', 'moss_soundeffect_v2', 'scnet', 'step_audio_editx',
         'vevo_1_5', 'yourmt3_plus',
     }
     assert {b for b, _ in t4_obs} == expected_t4_backends
-    assert len(t4_obs) == 54
+    assert len(t4_obs) == 55
     assert len(observations) == len(rtx_obs) + len(t4_obs) + len(a100_obs) + len(l4_obs)
     t4_index = {
         (b, o['variant'], o['mode'], o['peak_allocated_mib'])
         for b, o in t4_obs
     }
     for required_obs in (
+        ('groovamusic', 'groovamusic_producer_3b', 'generate', 6350.7),
         ('scnet', 'scnet_4stems_bleedless', 'generate', 650.9),
         ('scnet', 'scnet_4stems_bleedless', 'train', 2717.6),
         ('mimo_audio', 'mimo_audio_7b_instruct', 'generate', 5760.5),

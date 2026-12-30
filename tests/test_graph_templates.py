@@ -38,6 +38,7 @@ def test_all_backends_registered() -> None:
         "acemusic_flash",
         "acestep",
         "openbeats1",
+        "groovamusic",
         "qwen3_tts",
         "voxcpm2",
         "audioldm",
@@ -697,7 +698,7 @@ def test_catalog_exposes_model_specific_inference_nodes(project_root: Path) -> N
         definition["backend"]: backend_comparison_title(definition["backend"])
         for definition in inference
     }
-    assert len(comparison_titles) == 172
+    assert len(comparison_titles) == 173
     assert set(comparison_titles.values()) == {"Base vs LoRA", "Base vs Fine-tuned", "Base vs Conditioning Preset"}
     for definition in inference:
         comparison_title = comparison_titles[definition["backend"]]

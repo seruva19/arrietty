@@ -46,7 +46,7 @@ def backend_exports(backend, title):
             "apollo", "text2midi", "mt3", "clamp3", "yourmt3_plus", "clearervoice", "flashsr", "scnet", "deformer",
             "foleyworld", "controlfoley", "omniaudio_360", "prismaudio", "vevo_1_5", "step_audio_editx",
             "mimo_audio", "kimi_audio", "moss_soundeffect_v2", "stable_audio_open_small",
-            "audio_omni", "open_qwen_music", "openbeats1", "musicgen_stem", "stage", "qwen3_tts", "voxcpm2",
+            "audio_omni", "open_qwen_music", "openbeats1", "groovamusic", "musicgen_stem", "stage", "qwen3_tts", "voxcpm2",
         }),
         ("native_checkpoint", "Local model checkpoint", "path",
          backend in {
@@ -56,7 +56,7 @@ def backend_exports(backend, title):
          or music or foley_svc or open_generation),
         ("prompt", "Text prompt", "string", open_generation or backend in VIDEO_INPUT
          or backend in {"text2midi", "sam_audio", "clamp3", "muq", "vevo_1_5", "step_audio_editx"}),
-        ("lyrics", "Lyrics", "string", vocal or backend in {"jam_0_5", "vevo_1_5", "step_audio_editx", "open_qwen_music", "openbeats1", "qwen3_tts", "voxcpm2"}),
+        ("lyrics", "Lyrics", "string", vocal or backend in {"jam_0_5", "vevo_1_5", "step_audio_editx", "open_qwen_music", "openbeats1", "groovamusic", "qwen3_tts", "voxcpm2"}),
         ("reference_audio", "Timbre reference WAV", "path", vocal or backend in {"controlfoley", "vevo_1_5", "qwen3_tts", "voxcpm2"}),
         ("score_path", "Upstream aligned score", "path", backend in {"soulx_singer", "vocalrender"}),
         ("reference_score", "Reference alignment JSON", "path", backend == "soulx_singer"),

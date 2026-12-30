@@ -162,7 +162,7 @@ AUTO_DOWNLOAD_UNSUPPORTED_BACKENDS: frozenset[str] = frozenset({
     "musilingo", "songprep", "songformer",
     "apollo", "audio_omni", "auffusion", "basic_pitch", "bs_roformer", "clamp3",
     "clearervoice", "controlfoley",
-    "demucs", "deformer", "flashsr", "fluidsynth", "foleyworld", "humaneness_sv", "hunyuanvideo_foley",
+    "demucs", "deformer", "flashsr", "fluidsynth", "foleyworld", "groovamusic", "humaneness_sv", "hunyuanvideo_foley",
     "jam_0_5", "kimi_audio", "make_an_audio_2", "melodyflow", "mert_v2", "mimi", "mimo_audio", "mmaudio",
     "mmt", "moss_soundeffect_v2", "mt3", "muq", "muscriptor", "musicgen_stem", "omniaudio_360", "open_qwen_music", "openbeats1", "prismaudio", "qwen3_tts", "sam_audio", "scnet", "sheetsage2",
     "so_vits_svc", "soulx_singer", "stable_audio_open_small", "stage", "step_audio_editx", "text2midi", "thinksound",

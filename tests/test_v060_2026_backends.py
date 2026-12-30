@@ -7,7 +7,7 @@ from arrietty.backend_manifest import BACKEND_MANIFESTS
 
 
 def test_backend_catalog_has_172_backends_and_new_2026_manifests() -> None:
-    assert len(BACKEND_MANIFESTS) == 172, f"Expected 172 backends (169 + 3), got {len(BACKEND_MANIFESTS)}"
+    assert len(BACKEND_MANIFESTS) == 173, f"Expected 173 backends, got {len(BACKEND_MANIFESTS)}"
     for backend_id in ("openbeats1", "qwen3_tts", "voxcpm2"):
         assert backend_id in BACKEND_MANIFESTS, f"Missing 2026 backend manifest: {backend_id}"
 

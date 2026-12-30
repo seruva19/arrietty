@@ -203,7 +203,7 @@ def test_catalog_has_compact_card_summaries_and_no_graph_bodies(tmp_path: Path) 
         catalog = response.json()
         summaries = catalog["backend_summary"]
         ids = backend_model_card_ids()
-        assert len(ids) == len(summaries) == 172
+        assert len(ids) == len(summaries) == 173
         assert set(summaries) == set(ids)
         assert {
             backend for backend, summary in summaries.items()
@@ -215,7 +215,7 @@ def test_catalog_has_compact_card_summaries_and_no_graph_bodies(tmp_path: Path) 
             "sonicverse", "futga", "blap", "lp_music_caps",
             "musilingo", "songprep", "songformer",
         }
-        assert len(catalog["templates"]) == 926
+        assert len(catalog["templates"]) == 929
         assert all("graph" not in template for template in catalog["templates"])
         assert all(template["backend"] in summaries for template in catalog["templates"])
         for backend in ids:
@@ -337,14 +337,14 @@ def test_every_catalog_template_compiles_through_studio_api_in_another_project(t
         variant_field = next(field for field in model_definition["fields"] if field["key"] == "model_variant")
         variants = variant_field.get("options") or [variant_field["default"]]
         required_variants.update((str(module.BACKEND), str(variant)) for variant in variants)
-    assert len(required_variants) == 294
+    assert len(required_variants) == 295
     with TestClient(create_app(tmp_path, trusted_test_client=True), base_url="http://127.0.0.1") as client:
         catalog_response = client.get("/api/graphs/catalog")
         assert catalog_response.status_code == 200
         templates = catalog_response.json()["templates"]
         # Every registered model variant has training, simple inference, and review coverage.
         template_names = {entry["name"] for entry in templates}
-        assert len(templates) == 926
+        assert len(templates) == 929
         assert template_names >= PRESET_TEMPLATE_NAMES
         assert template_names >= set(SPECIALIZED_TRAINING_VARIANTS)
         assert {"EzAudio S3 Inpainting Inference", "EzAudio S3 Inference"} <= template_names

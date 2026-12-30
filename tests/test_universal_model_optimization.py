@@ -157,8 +157,8 @@ def test_shared_session_effective_coverage_is_complete():
     }
     excluded = set(BACKEND_OPTIMIZATION_EXCLUSIONS)
     registered = set(BACKENDS)
-    assert len(BACKENDS) == 172
-    assert len(covered) == 153
+    assert len(BACKENDS) == 173
+    assert len(covered) == 154
     assert len(excluded) == 19
     assert covered.isdisjoint(excluded)
     assert (covered | excluded) == registered

@@ -33,7 +33,7 @@ def _native_render(config, scratch, *, symbolic):
             "--prompt", settings.prompt, "--seed", str(config.eval.seed),
             "--device", str(config.trainer.device), "--output", str(output),
         ]
-        if config.trainer.backend in {"jam_0_5", "open_qwen_music", "openbeats1", "qwen3_tts", "voxcpm2"}:
+        if config.trainer.backend in {"jam_0_5", "open_qwen_music", "openbeats1", "groovamusic", "qwen3_tts", "voxcpm2"}:
             command.extend(["--lyrics", settings.lyrics])
         if settings.reference_audio is not None:
             command.extend(["--reference-audio", str(_input(settings.reference_audio, "reference audio").resolve())])
@@ -62,6 +62,15 @@ def _native_render(config, scratch, *, symbolic):
                 command.append("--allow-unsupported-quantization")
             if not bool(getattr(config.trainer, "block_swap_fail_if_unsupported", True)):
                 command.append("--allow-unsupported-block-swap")
+            if config.trainer.backend == "groovamusic":
+                precision = str(getattr(config.trainer, "precision", "") or "").strip().lower()
+                if precision in {"fp32", "float32", "no"}:
+                    command.extend(["--dtype", "fp32"])
+                elif (
+                    precision in {"bf16", "bfloat16", "fp16", "float16", "auto"}
+                    and str(config.trainer.device).strip().lower() != "cpu"
+                ):
+                    command.extend(["--dtype", precision])
         try:
             subprocess.run(command, cwd=runner.parent, check=True, timeout=900, capture_output=True, text=True)
         except subprocess.CalledProcessError as exc:
@@ -250,7 +259,7 @@ def train_open_generation(config, *, run_dir, log_event, update_metrics):
     manifest = _input(config.dataset.manifest_csv, "training CSV")
     if config.trainer.backend in {
         "auffusion", "stable_audio_open_small", "melodyflow",
-        "open_qwen_music", "openbeats1", "musicgen_stem", "stage",
+        "open_qwen_music", "openbeats1", "groovamusic", "musicgen_stem", "stage",
     } and encoder_cache.enabled(config):
         cache = _render_cache(config, manifest, run_dir, log_event)
 

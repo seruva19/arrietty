@@ -116,7 +116,7 @@ _REQUIRED = {
 def test_all_registered_backend_variants_have_help(catalog):
     modules = list(iter_backend_modules())
     backends = {str(module.BACKEND) for module in modules}
-    assert len(modules) == len(backends) == 172
+    assert len(modules) == len(backends) == 173
     seen = {}
     for node_type, node in catalog.items():
         backend = node.get('backend')

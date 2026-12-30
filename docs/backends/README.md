@@ -8,8 +8,8 @@ License flags are summaries, not rights guarantees; code, weights, components, a
 | --- | --- |
 | `standard` | 57 |
 | `conditional` | 83 |
-| `non_commercial` | 32 |
-| `non_commercial=True` | 68 |
+| `non_commercial` | 33 |
+| `non_commercial=True` | 69 |
 | `gated=True` | 14 |
 
 Flags overlap with status. 36 conditional backends also carry the non-commercial flag.
@@ -122,6 +122,7 @@ Stable Audio 3 and MuseControlLite default to official Stability AI sources. [St
 | [FluxMusic](fluxmusic/README.md) | Caption-conditioned music generation. | LoRA (supported) | Conditional · Non-commercial |
 | [FunMusic](funmusic/README.md) | Prompt-list music generation with InspireMusic. | LoRA (supported) | Conditional · Non-commercial |
 | [GANSynth](gansynth/README.md) | Generate pitched instrument-note audio. | Full fine-tune (supported) | Conditional |
+| [GroovaMusic](groovamusic/README.md) | 2.98B autoregressive continuous-latent Producer + 48 kHz stereo BigVGAN v2 MSVAE song generation with optional ABC CoT planning. | Output projection (supported) | Non-commercial |
 | [HeartMuLa](heartlib/README.md) | Generate music from tags and lyrics. | LoRA (supported) | Declared |
 | [JAM-0.5](jam_0_5/README.md) | Flow-matching full-song generation from lyrics and a style prompt. | Output projection (supported) | Conditional · Non-commercial |
 | [JASCO](jasco/README.md) | Generate music with text, chord and optional drum controls. | LoRA (supported) | Non-commercial · Gated |

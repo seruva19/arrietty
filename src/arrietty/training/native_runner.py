@@ -1047,12 +1047,11 @@ def _optimize_context(model, args: argparse.Namespace, device: str):
     from contextlib import nullcontext
     from types import SimpleNamespace
 
-    import torch
-    from arrietty.training.model_optimization import freeze_loaded_model, optimize_loaded_model
-
     qmode, swap_count, res_blocks, res_frac, q_fail, swap_fail = _optimization_request(args)
     if qmode == "none" and swap_count <= 0 and res_blocks < 0 and res_frac >= 1.0:
         return nullcontext()
+    import torch
+    from arrietty.training.model_optimization import freeze_loaded_model, optimize_loaded_model
     if not isinstance(model, torch.nn.Module):
         _reject_unapplied_optimization(args, reason="loaded backbone is not an nn.Module")
         return nullcontext()
@@ -2404,6 +2403,173 @@ def run_openbeats1(args: argparse.Namespace) -> None:
     sf.write(str(out_path), audio_np.astype(np.float32), int(getattr(vae.config, "sample_rate", 48000)))
 
 
+def _resolve_groovamusic_root(checkpoint: Path) -> Path:
+    ckpt = checkpoint.resolve()
+    root = ckpt if ckpt.is_dir() else ckpt.parent
+    if (root / "groova").is_dir() and (root / "msvae").is_dir():
+        return root
+    if root.name == "groova" and (root.parent / "msvae").is_dir():
+        return root.parent
+    raise FileNotFoundError(
+        f"GroovaMusic checkpoint directory must contain groova/ and msvae/ subdirectories: {root}"
+    )
+
+
+def run_groovamusic(args: argparse.Namespace) -> None:
+    import gc
+    import json
+    import torch
+    from safetensors import safe_open
+
+    root = _resolve_groovamusic_root(Path(args.checkpoint))
+    groova_dir = root / "groova"
+    msvae_dir = root / "msvae"
+    required = (
+        groova_dir / "config.json",
+        groova_dir / "model.safetensors",
+        groova_dir / "tokenizer.json",
+        groova_dir / "tokenizer_config.json",
+        msvae_dir / "bigvgan_v2_48khz_25hz_base_vae64.json",
+        msvae_dir / "model.safetensors",
+    )
+    missing = [str(path) for path in required if not path.is_file()]
+    if missing:
+        raise FileNotFoundError(f"GroovaMusic checkpoint is incomplete; missing: {', '.join(missing)}")
+
+    if args.upstream_source:
+        sys.path.insert(0, str(Path(args.upstream_source).resolve()))
+
+    from groova.codec.decoder import MsvaeDecoder
+    from groova.config import GroovaConfig
+    from groova.model.groova import GroovaModel
+    from tokenizers import Tokenizer
+
+    device = torch.device(args.device or ("cuda" if torch.cuda.is_available() else "cpu"))
+    dtype = _resolve_torch_dtype(args.dtype, str(device))
+    phase_offload = str(getattr(args, "phase_offload_mode", "none") or "none").strip().lower() != "none"
+
+    config = GroovaConfig.model_validate_json((groova_dir / "config.json").read_text(encoding="utf-8"))
+    tokenizer = Tokenizer.from_file(str(groova_dir / "tokenizer.json"))
+    tokenizer_config = json.loads((groova_dir / "tokenizer_config.json").read_text(encoding="utf-8"))
+    special_ids = tokenizer_config["groova_special_tokens"]
+
+    # Stream the 11.1 GiB FP32 safetensors directly into target dtype/device to stay within
+    # low-RAM hosts (e.g., 12.7 GiB Colab T4) while preserving strict key completeness.
+    prev_dtype = torch.get_default_dtype()
+    try:
+        torch.set_default_dtype(dtype)
+        with torch.device(device):
+            model = GroovaModel(config, tokenizer, msvae=None, special_token_ids=special_ids, device=device)
+    finally:
+        torch.set_default_dtype(prev_dtype)
+
+    params_and_bufs = {**dict(model.named_parameters()), **dict(model.named_buffers())}
+    expected_keys = set(model.state_dict().keys())
+    loaded_keys: set[str] = set()
+    with safe_open(str(groova_dir / "model.safetensors"), framework="pt", device="cpu") as weights:
+        for key in weights.keys():
+            if key not in expected_keys:
+                raise KeyError(f"Unexpected GroovaMusic weight key: {key}")
+            tensor = weights.get_tensor(key)
+            target = params_and_bufs[key]
+            if tuple(tensor.shape) != tuple(target.shape):
+                raise RuntimeError(
+                    f"Shape mismatch for GroovaMusic weight {key}: "
+                    f"expected {tuple(target.shape)}, got {tuple(tensor.shape)}"
+                )
+            target.data.copy_(tensor.to(device=device, dtype=target.dtype))
+            del tensor, target
+            loaded_keys.add(key)
+    del params_and_bufs
+    missing_keys = sorted(expected_keys - loaded_keys)
+    if missing_keys:
+        raise RuntimeError(f"Missing GroovaMusic weight keys ({len(missing_keys)}): {missing_keys[:5]}")
+
+    model.eval()
+    if os.environ.get("ARRIETTY_GROOVAMUSIC_COMPILE", "").strip() == "1":
+        try:
+            model.feat_decoder.estimator = torch.compile(
+                model.feat_decoder.estimator, mode="reduce-overhead"
+            )
+        except Exception:
+            pass
+
+    style_prompt = (args.prompt or "Smooth soulful R&B groove with warm electric piano and soft bassline").strip()
+    lyrics = (args.lyrics or "[verse]\nSoft lights glow across the quiet midnight street").strip()
+    cot = os.environ.get("ARRIETTY_GROOVAMUSIC_COT", "").strip().lower() in {"1", "true", "yes"}
+    max_len = int(os.environ.get("ARRIETTY_GROOVAMUSIC_MAX_LEN", str(GroovaModel.DEFAULT_MAX_LEN)))
+    min_len = min(int(os.environ.get("ARRIETTY_GROOVAMUSIC_MIN_LEN", "10")), max(0, max_len - 1))
+    steps = int(os.environ.get("ARRIETTY_GROOVAMUSIC_STEPS", "40"))
+    cfg_value = float(os.environ.get("ARRIETTY_GROOVAMUSIC_CFG", "1.5"))
+
+    if phase_offload:
+        class _LatentCapture:
+            def __init__(self) -> None:
+                self.latents = None
+
+            def decode(self, latents: torch.Tensor) -> torch.Tensor:
+                self.latents = latents.detach().cpu()
+                return self.latents
+
+        capture = _LatentCapture()
+        model.msvae = capture
+        with _optimize_context(model, args, str(device)):
+            model.generate(
+                target_lyrics=lyrics,
+                natural_prompt=style_prompt,
+                seed=int(args.seed),
+                min_len=min_len,
+                max_len=max_len,
+                inference_timesteps=steps,
+                cfg_value=cfg_value,
+                cot=cot,
+            )
+        latents = capture.latents
+        del capture, model
+        gc.collect()
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+        msvae = MsvaeDecoder(msvae_dir, device)
+        with torch.inference_mode():
+            waveform = msvae.decode(latents.to(torch.float32)).cpu()
+        del msvae
+    else:
+        msvae = MsvaeDecoder(msvae_dir, device)
+        msvae.to(dtype).to(torch.float32)
+        model.msvae = msvae
+        with _optimize_context(model, args, str(device)):
+            waveform = model.generate(
+                target_lyrics=lyrics,
+                natural_prompt=style_prompt,
+                seed=int(args.seed),
+                min_len=min_len,
+                max_len=max_len,
+                inference_timesteps=steps,
+                cfg_value=cfg_value,
+                cot=cot,
+            )
+
+    audio_t = waveform[0] if waveform.ndim == 3 and waveform.size(0) == 1 else waveform
+    audio_np = audio_t.detach().float().cpu().numpy()
+    if audio_np.ndim == 2 and audio_np.shape[0] <= 2:
+        audio_np = audio_np.T
+    if not audio_np.size or not np.isfinite(audio_np).all():
+        raise RuntimeError("GroovaMusic generated an empty or non-finite waveform.")
+    if audio_np.ndim != 2 or audio_np.shape[1] != 2:
+        raise RuntimeError(
+            f"GroovaMusic expected 48 kHz stereo waveform with shape (samples, 2), got {tuple(audio_np.shape)}."
+        )
+    sample_rate = int(MsvaeDecoder.sample_rate)
+    if sample_rate != 48000:
+        raise RuntimeError(f"GroovaMusic expected 48000 Hz sample rate, got {sample_rate}.")
+    peak = float(np.max(np.abs(audio_np)))
+    if peak > 1.0:
+        audio_np = audio_np / peak
+    out_path = Path(args.output)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    sf.write(str(out_path), np.clip(audio_np, -1.0, 1.0).astype(np.float32), sample_rate)
+
+
 DISPATCH = {
     "auffusion": run_auffusion,
     "mmaudio": run_mmaudio,
@@ -2420,6 +2586,7 @@ DISPATCH = {
     "audio_omni": run_audio_omni,
     "open_qwen_music": run_open_qwen_music,
     "openbeats1": run_openbeats1,
+    "groovamusic": run_groovamusic,
     "musicgen_stem": run_musicgen_stem,
     "stage": run_stage,
     "qwen3_tts": run_qwen3_tts,

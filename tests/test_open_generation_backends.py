@@ -54,7 +54,7 @@ def test_saved_forms_compile(backend, mode):
     assert (config.trainer.backend, config.trainer.model_variant) == (backend, variant)
     assert config.run_mode == ("train" if mode == "training" else "generate")
     assert config.audio_midi.prompt
-    lyrics_backends = {"jam_0_5", "open_qwen_music", "openbeats1", "qwen3_tts", "voxcpm2"}
+    lyrics_backends = {"jam_0_5", "open_qwen_music", "openbeats1", "groovamusic", "qwen3_tts", "voxcpm2"}
     assert bool(config.audio_midi.lyrics) == (backend in lyrics_backends)
     assert not config.trainer.auto_download_checkpoints
     if mode == "inference-review":
@@ -77,7 +77,7 @@ def completed_run(manager, config, **kwargs):
 @pytest.mark.parametrize(
     "backend",
     [b for b in OPEN_GENERATION_VARIANTS if b not in {
-        "audio_omni", "open_qwen_music", "openbeats1", "musicgen_stem", "stage", "qwen3_tts", "voxcpm2",
+        "audio_omni", "open_qwen_music", "openbeats1", "groovamusic", "musicgen_stem", "stage", "qwen3_tts", "voxcpm2",
     }],
 )
 def test_saved_training_and_review_lifecycle(backend, media, tmp_path):
@@ -189,7 +189,7 @@ def test_native_runner_receives_conditioning(backend, media, tmp_path):
         "a = p.parse_args()\n"
         f"assert a.backend == {backend!r} and a.variant == {OPEN_GENERATION_VARIANTS[backend][0]!r}\n"
         "assert a.device == 'cuda' and a.prompt\n"
-        "assert bool(a.lyrics) == (a.backend in {'jam_0_5', 'open_qwen_music', 'openbeats1', 'qwen3_tts', 'voxcpm2'})\n"
+        "assert bool(a.lyrics) == (a.backend in {'jam_0_5', 'open_qwen_music', 'openbeats1', 'groovamusic', 'qwen3_tts', 'voxcpm2'})\n"
         "assert bool(a.input) == (a.backend in {'mmt', 'melodyflow'})\n"
         "shutil.copyfile(a.input or a.checkpoint, a.output)\n",
         encoding="utf-8",

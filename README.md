@@ -21,7 +21,7 @@
   <tr>
     <td width="50%" align="center">
       <img src="docs/assets/arrietty-chooser-dark.png" alt="Arrietty model hub with Generate selected">
-      <br><sub><b>Model Hub</b> — 172 backends by category and subtask</sub>
+      <br><sub><b>Model Hub</b> — 173 backends by category and subtask</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/assets/arrietty-inference-dark.png" alt="ACE-Step Base inference graph with two columns of input nodes connected to the inference node">
@@ -84,11 +84,11 @@ The Studio UI loads only local assets and sends no telemetry. Online model runs 
 
 ## Backends
 
-172 registered backends across 6 task categories in the [backend catalog](docs/backends/README.md):
+173 registered backends across 6 task categories in the [backend catalog](docs/backends/README.md):
 
 | Category | Backends | Representative models |
 | --- | :---: | --- |
-| Music & Song Generation | 50 | ACE-Step, ACE Music V1 Flash, YuE, YuE2, DiffRhythm, HeartMuLa, MusicGen, Stable Audio Open |
+| Music & Song Generation | 51 | ACE-Step, ACE Music V1 Flash, YuE, YuE2, DiffRhythm, HeartMuLa, MusicGen, Stable Audio Open |
 | MIDI & Symbolic Music | 36 | NotaGen, MIDI-GPT, Aria, Anticipatory Music Transformer, Folk-RNN |
 | Analysis & Transcription | 26 | Qwen3-Omni-30B Captioner, Audio Flamingo 3, YourMT3+, Basic Pitch, SongFormer |
 | Vocals, Singing & Speech | 25 | RVC, Seed-VC, DiffSinger, NNSVS, YingMusic-Singer-Plus, VoxCPM2 |
@@ -101,7 +101,7 @@ The Studio UI loads only local assets and sends no telemetry. Online model runs 
 - **Arrange workspace:** Multitrack audio and MIDI timeline with an embedded Piano Roll (`ScoreEditor`), browser WebAudio playback, sample-exact Python WAV/FLAC bounce, `.dawproject` and REAPER `.rpp` export, and integrated AI jobs (`BS-RoFormer` / `DeFormer` stems, `Basic Pitch` / `YourMT3+` MIDI extraction, and `ACE-Step 1.5` `repaint`, `cover`, `extend`, `lego_add`, and `lego_extract`; `v0.6.0` live Arrange GPU checks verified `Basic Pitch`, `BS-RoFormer`, and all 5 `ACE-Step 1.5` modes).
 - **Shared training engine:** A single PyTorch training and optimization stack covers 153 backends (check individual pages in the catalog for exact support), including `LoRA`, `DoRA`, `LoKr`, `LoHa`, `OFT`, `LoRA-XS`, `PiSSA`, `DOP`, frozen `NF4`/`Int8` quantization, `ConvRot8`, `Block Swap`, `Muon`/`CAME`/`Prodigy`, `SimPO`/`ORPO`/`KTO`/`Flow-GRPO`, Concept Sliders, and Multi-LoRA merging. Optional `torchao` FP8/NVFP4 paths are not exercised by CPU CI.
 - **Base inference:** 170 backends support standalone inference without a trained adapter by design once their weights and runtime are present (170 includes `YuE2`, which selects base mode via `--base-model`; `MuseControlLite` requires a trained control adapter).
-- **Verification status:** All 172 backends pass CPU contract and workflow checks. The [GPU verification log](docs/common/gpu-verification.md) records named GPU runs for 68 backends — including 19 backends and all 7 Arrange AI modes verified on `v0.6.0` on an NVIDIA RTX PRO 6000 Blackwell (96 GB), alongside earlier `v0.3–v0.5` T4, L4, A100, and RTX 5090 runs.
+- **Verification status:** All 173 backends pass CPU contract and workflow checks. The [GPU verification log](docs/common/gpu-verification.md) records named GPU runs for 68 backends — including 19 backends and all 7 Arrange AI modes verified on `v0.6.0` on an NVIDIA RTX PRO 6000 Blackwell (96 GB), alongside earlier `v0.3–v0.5` T4, L4, A100, and RTX 5090 runs.
 - **Local-only security:** `arrietty serve` binds to `127.0.0.1` by default (with opt-in authenticated Docker bridge mode) using per-session token auth, strict framing/origin headers (`X-Frame-Options: DENY`, `frame-ancestors 'none'`), and zero application telemetry. Keep it on loopback rather than exposing it directly behind an unauthenticated tunnel; see [Security](docs/common/security.md).
 
 ## Documentation

@@ -38,7 +38,7 @@ def _legacy_host(monkeypatch):
 
 
 def test_policy_registry_covers_every_backend_and_exact_extra():
-    assert len(ALL_BACKENDS) == len(set(ALL_BACKENDS)) == 172
+    assert len(ALL_BACKENDS) == len(set(ALL_BACKENDS)) == 173
     assert set(ALL_BACKENDS) == set(all_backend_ids())
     assert set(BACKEND_INSTALL_POLICIES) == set(ALL_BACKENDS)
     assert all(policy.backend == backend for backend, policy in BACKEND_INSTALL_POLICIES.items())
@@ -86,7 +86,7 @@ def test_resolved_policy_families_are_explicit_and_do_not_create_a_global_torch_
     assert {backend for backend, policy in BACKEND_INSTALL_POLICIES.items()
             if policy.profile == "moonbeam-torch26-cu124"} == set(MOONBEAM_CU124_BACKENDS)
     assert set(MOONBEAM_CU124_BACKENDS) == {"moonbeam"}
-    assert sum(policy.resolved for policy in BACKEND_INSTALL_POLICIES.values()) == 172
+    assert sum(policy.resolved for policy in BACKEND_INSTALL_POLICIES.values()) == 173
     assert all(policy.resolved for policy in BACKEND_INSTALL_POLICIES.values())
 
 
@@ -150,6 +150,7 @@ def test_dependency_profile_families_do_not_shadow_each_other():
         "musicgen_stem": "musicgen-stem-uv",
         "open_qwen_music": "open-qwen-music-uv",
         "openbeats1": "openbeats1-uv",
+        "groovamusic": "groovamusic-uv",
         "qwen3_tts": "qwen3-tts-uv",
         "stage": "stage-uv",
         "voxcpm2": "voxcpm2-uv",

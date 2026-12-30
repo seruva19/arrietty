@@ -52,7 +52,18 @@ def _portable(value: Any, *, base: Path, relative_to: Path) -> Any:
     try:
         candidate.relative_to(base)
     except ValueError:
-        return value
+        cache_link = base / "cache"
+        try:
+            cache_target = cache_link.resolve()
+        except OSError:
+            cache_target = None
+        if cache_target is not None and cache_target != cache_link:
+            try:
+                candidate = cache_link / candidate.relative_to(cache_target)
+            except ValueError:
+                return value
+        else:
+            return value
     try:
         relative = os.path.relpath(candidate, relative_to)
     except ValueError:

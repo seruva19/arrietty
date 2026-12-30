@@ -183,6 +183,10 @@ PROFILE_FILES = MappingProxyType({
         "openbeats1-uv.toml",
         "657e44caf663d8fced0dd76141ccb71a3c6c59d550533b05f91fb0da77a29879",
     ),
+    "groovamusic-uv": (
+        "groovamusic-uv.toml",
+        "70fe40831f239a5d81962bb773cdcc7491753b3547bc791f78ff24ef79b96a9a",
+    ),
     "qwen3-tts-uv": (
         "qwen3_tts-uv.toml",
         "7871d9c030ac7432800209c21ad72e19132b8e1ed6986a2b5505a0461fbd574d",

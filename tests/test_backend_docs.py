@@ -176,7 +176,7 @@ def test_complete_model_card_rendering_for_all_backends():
     generator = _generator()
     cards = all_backend_model_cards()
     modules = {str(module.BACKEND): module for module in iter_backend_modules()}
-    assert len(cards) == 172
+    assert len(cards) == 173
     assert cards.keys() == modules.keys()
     for backend, card in cards.items():
         page = generator.render_backend(modules[backend])
@@ -315,7 +315,7 @@ def test_index_groups_every_card_by_task_with_training_and_rights():
             sections[current].append(line)
     groups = sorted({card['task']['group'] for card in cards.values()}, key=str.casefold)
     assert list(sections) == [generator.markdown_label(group) for group in groups]
-    assert sum(map(len, sections.values())) == 172
+    assert sum(map(len, sections.values())) == 173
     kind_labels = {'lora': 'LoRA', 'full_finetune': 'Full fine-tune', 'adapter': 'Adapter',
                    'scratch': 'From scratch', 'native_training': 'Native training'}
     license_labels = {'standard': 'Declared', 'conditional': 'Conditional',

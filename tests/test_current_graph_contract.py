@@ -208,8 +208,8 @@ def test_public_catalog_sink_ports_match_current_contract(project_root: Path) ->
     catalog = {definition["type"]: definition for definition in _node_type_catalog(project_root)}
     modules = list(iter_backend_modules())
     backends = {str(module.BACKEND) for module in modules}
-    assert len(modules) == len(backends) == 172
-    assert sum(definition.get("role") == "inference_sink" for definition in catalog.values()) == 172
+    assert len(modules) == len(backends) == 173
+    assert sum(definition.get("role") == "inference_sink" for definition in catalog.values()) == 173
     assert {
         definition["backend"]
         for definition in catalog.values()

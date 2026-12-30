@@ -55,6 +55,7 @@ OPEN_GENERATION_VARIANTS = {
     'audio_omni': ('audio_omni_base',),
     'open_qwen_music': ('open_qwen_music_3b',),
     'openbeats1': ('openbeats1_3b',),
+    'groovamusic': ('groovamusic_producer_3b',),
     'musicgen_stem': ('musicgen_stem_6cb', 'musicgen_stem_7cb'),
     'stage': ('stage_stem_base',),
     'qwen3_tts': (

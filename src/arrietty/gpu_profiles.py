@@ -224,6 +224,7 @@ _KNOWN_MODEL_PARAMS_B: dict[str, float] = {
     "kimi_audio": 7.0,
     "open_qwen_music": 3.0,
     "openbeats1": 3.0,
+    "groovamusic": 3.0,
     "audio_omni": 2.0,
     "qwen3_tts": 1.7,
     "voxcpm2": 1.5,
